@@ -1,20 +1,56 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import AnalyticsMetricGrid from '../../../components/superAdmin/superAdminAnalytics/AnalyticsMetricGrid';
 import AnalyticsChartsSection from '../../../components/superAdmin/superAdminAnalytics/AnalyticsChartsSection';
+import CustomDropdown from '../../../components/shared/CustomDropdown';
 import { fetchAnalyticsDataService } from '../../../services/superAdmin/analyticsService';
+import { fetchLocations, createLocation } from '../../../services/superAdmin/locationService';
+import { downloadCsv } from '../../../utils/exportCsv';
 
 export default function SuperAdminAnalytics({ onToast }) {
   const [dateRange, setDateRange] = useState('30');
   const [selectedState, setSelectedState] = useState('all');
+  const [selectedDistrict, setSelectedDistrict] = useState('all');
+  const [stateOptions, setStateOptions] = useState([]);
+  const [districtOptions, setDistrictOptions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [analyticsData, setAnalyticsData] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    fetchLocations({ location_type: 'STATE' }).then((data) => {
+      if (active && Array.isArray(data)) {
+        setStateOptions(data);
+      }
+    });
+    return () => { active = false; };
+  }, []);
+
+  const selectedStateObj = useMemo(
+    () => stateOptions.find((s) => String(s.name || '').toLowerCase() === String(selectedState || '').toLowerCase()),
+    [stateOptions, selectedState]
+  );
+
+  useEffect(() => {
+    if (!selectedStateObj?.id || selectedState === 'all') {
+      setDistrictOptions([]);
+      return;
+    }
+    let active = true;
+    fetchLocations({ location_type: 'DISTRICT', parent_id: selectedStateObj.id }).then((data) => {
+      if (active && Array.isArray(data)) {
+        setDistrictOptions(data);
+      }
+    });
+    return () => { active = false; };
+  }, [selectedStateObj?.id, selectedState]);
 
   const loadAnalytics = useCallback(async () => {
     setIsLoading(true);
     try {
       const data = await fetchAnalyticsDataService({
         range: dateRange,
-        state: selectedState
+        state: selectedState,
+        district: selectedDistrict
       });
       setAnalyticsData(data);
     } catch (err) {
@@ -23,21 +59,68 @@ export default function SuperAdminAnalytics({ onToast }) {
     } finally {
       setIsLoading(false);
     }
-  }, [dateRange, selectedState, onToast]);
+  }, [dateRange, selectedState, selectedDistrict, onToast]);
 
   useEffect(() => {
     loadAnalytics();
   }, [loadAnalytics]);
 
-  const handleExportReport = () => {
-    if (onToast) {
-      onToast("Generating analytics executive summary report...");
+  const handleCreateState = async (name) => {
+    const res = await createLocation({ name, location_type: 'STATE', parent_id: null, is_active: true });
+    if (!res.success || !res.data?.id) {
+      if (onToast) onToast(res.message || 'Failed to add state.');
+      return false;
     }
-    setTimeout(() => {
-      if (onToast) {
-        onToast("Platform analytics report exported successfully.");
-      }
-    }, 1200);
+    const created = res.data;
+    setStateOptions((prev) =>
+      [...prev, created].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
+    );
+    setSelectedState(created.name);
+    setSelectedDistrict('all');
+    setDistrictOptions([]);
+    return true;
+  };
+
+  const handleCreateDistrict = async (name) => {
+    if (!selectedStateObj?.id) return false;
+    const res = await createLocation({
+      name,
+      location_type: 'DISTRICT',
+      parent_id: selectedStateObj.id,
+      is_active: true
+    });
+    if (!res.success || !res.data?.id) {
+      if (onToast) onToast(res.message || 'Failed to add district.');
+      return false;
+    }
+    const created = res.data;
+    setDistrictOptions((prev) =>
+      [...prev, created].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
+    );
+    setSelectedDistrict(created.name);
+    return true;
+  };
+
+  const handleExportReport = () => {
+    if (!analyticsData?.metrics) {
+      if (onToast) onToast("Analytics data is still loading.");
+      return;
+    }
+    const m = analyticsData.metrics;
+    const headers = ['Metric', 'Value', 'Details'];
+    const rows = [
+      ['State Filter', selectedState === 'all' ? 'All States' : selectedState, `District: ${selectedDistrict === 'all' ? 'All Districts' : selectedDistrict}`],
+      ['Date Range', dateRange === 'all' ? 'All time' : `Last ${dateRange} days`, ''],
+      ['Active Jobs', m.active_jobs?.value ?? 0, m.active_jobs?.subtitle || ''],
+      ['Applications', m.applications?.value ?? 0, m.applications?.subtitle || ''],
+      ['Verified Employers', m.verified_employers?.value ?? 0, m.verified_employers?.subtitle || ''],
+      ['Candidate Registrations', m.candidate_registrations?.value ?? 0, m.candidate_registrations?.subtitle || ''],
+    ];
+    const dateStamp = new Date().toISOString().slice(0, 10);
+    downloadCsv(`platform-analytics-${dateStamp}.csv`, headers, rows);
+    if (onToast) {
+      onToast("Platform analytics report exported successfully.");
+    }
   };
 
   return (
@@ -57,16 +140,40 @@ export default function SuperAdminAnalytics({ onToast }) {
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
           <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
             {/* State filter */}
-            <select
-              value={selectedState}
-              onChange={(e) => setSelectedState(e.target.value)}
-              className="w-full sm:w-auto rounded-xl border border-slate-200 bg-white px-3 sm:px-3.5 py-2.5 text-xs font-bold text-slate-700 shadow-2xs focus:border-teal-500 focus:outline-none transition-colors cursor-pointer"
-              aria-label="Filter by state"
-            >
-              <option value="all">All States</option>
-              <option value="tamil-nadu">Tamil Nadu</option>
-              <option value="kerala">Kerala</option>
-            </select>
+            <div className="w-full sm:w-44">
+              <CustomDropdown
+                id="analytics-state-filter"
+                value={selectedState}
+                searchable={true}
+                placeholder="All States"
+                options={[
+                  { value: 'all', label: 'All States' },
+                  ...stateOptions.map((st) => ({ value: st.name, label: st.name })),
+                ]}
+                onChange={(e) => {
+                  setSelectedState(e.target.value || 'all');
+                  setSelectedDistrict('all');
+                }}
+                onCreateOption={handleCreateState}
+              />
+            </div>
+
+            {/* District filter */}
+            <div className="w-full sm:w-44">
+              <CustomDropdown
+                id="analytics-district-filter"
+                value={selectedDistrict}
+                searchable={true}
+                disabled={selectedState === 'all'}
+                placeholder={selectedState === 'all' ? 'All Districts' : 'Select District'}
+                options={[
+                  { value: 'all', label: 'All Districts' },
+                  ...districtOptions.map((d) => ({ value: d.name, label: d.name })),
+                ]}
+                onChange={(e) => setSelectedDistrict(e.target.value || 'all')}
+                onCreateOption={handleCreateDistrict}
+              />
+            </div>
 
             {/* Time range selector */}
             <select

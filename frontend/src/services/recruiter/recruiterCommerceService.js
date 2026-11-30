@@ -39,12 +39,14 @@ function getDefaultCommerceSummary() {
   };
 }
 
-export function saveRecruiterCommerceSummary(data) {
+export function saveRecruiterCommerceSummary(data, { silent = false } = {}) {
   const key = getRecruiterCommerceStorageKey();
   try {
     sessionStorage.setItem(key, JSON.stringify(data));
     localStorage.setItem(key, JSON.stringify(data));
-    window.dispatchEvent(new Event('recruiter_commerce_updated'));
+    if (!silent) {
+      window.dispatchEvent(new Event('recruiter_commerce_updated'));
+    }
   } catch (e) {
     console.error("Failed to save recruiter commerce summary:", e);
   }
@@ -56,14 +58,14 @@ export function getRecruiterCommerceSummary() {
     const stored = localStorage.getItem(key) || sessionStorage.getItem(key);
     if (stored) {
       const parsed = JSON.parse(stored);
-      if (parsed && parsed.current_plan && parsed.credits) {
+      if (parsed && parsed.credits) {
         if (!Array.isArray(parsed.usage_jobs)) parsed.usage_jobs = [];
         return parsed;
       }
     }
   } catch {}
   const defaults = getDefaultCommerceSummary();
-  saveRecruiterCommerceSummary(defaults);
+  saveRecruiterCommerceSummary(defaults, { silent: true });
   return defaults;
 }
 

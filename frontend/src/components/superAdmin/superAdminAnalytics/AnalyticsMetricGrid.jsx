@@ -78,12 +78,6 @@ export default function AnalyticsMetricGrid({ metrics = {} }) {
             <span className="text-3xl font-black text-slate-900 tracking-tight">
               {c.value.toLocaleString()}
             </span>
-            <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-extrabold border ${c.badgeColor}`}>
-              <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 10l7-7m0 0l7 7m-7-7v18" />
-              </svg>
-              {c.change}
-            </span>
           </div>
 
           <div className="border-t border-slate-100 pt-2.5">
