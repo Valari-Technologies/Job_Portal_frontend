@@ -48,6 +48,11 @@ export default function CandidateLocationSelector({
   city = '',
   locality = '',
   onChange,
+  gridClassName = 'grid grid-cols-1 sm:grid-cols-2 gap-3',
+  labelClassName = 'text-xs font-extrabold text-slate-700 block mb-1',
+  requiredState = false,
+  requiredDistrict = false,
+  errors = {},
 }) {
   const [catalogStates, setCatalogStates] = useState([]);
   const [catalogDistricts, setCatalogDistricts] = useState([]);
@@ -146,9 +151,9 @@ export default function CandidateLocationSelector({
 
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
-          <label className="text-xs font-extrabold text-slate-700 block mb-1">State</label>
+      <div className={gridClassName}>
+        <div data-error={!!errors?.state}>
+          <label className={labelClassName}>State{requiredState ? ' *' : ''}</label>
           <CustomDropdown
             id="candidate-location-state"
             value={state || ''}
@@ -156,6 +161,7 @@ export default function CandidateLocationSelector({
             disabled={loadingStates}
             placeholder={loadingStates ? 'Loading states...' : 'Select State'}
             options={mergeOptions(catalogStates, customStates, state)}
+            error={!!errors?.state}
             onChange={(e) => emitChange({ state: e.target.value, district: '', city: '', locality: '' })}
             onCreateOption={(name) => {
               setCustomStates((prev) => [...prev, name]);
@@ -163,10 +169,11 @@ export default function CandidateLocationSelector({
               return true;
             }}
           />
+          {errors?.state && <p className="text-xs text-red-500 font-semibold mt-1">{errors.state}</p>}
         </div>
 
-        <div>
-          <label className="text-xs font-extrabold text-slate-700 block mb-1">District</label>
+        <div data-error={!!errors?.district}>
+          <label className={labelClassName}>District{requiredDistrict ? ' *' : ''}</label>
           <CustomDropdown
             id="candidate-location-district"
             value={district || ''}
@@ -174,6 +181,7 @@ export default function CandidateLocationSelector({
             disabled={!state}
             placeholder={state ? 'Select District' : 'Select State first'}
             options={mergeOptions(catalogDistricts, customDistricts, district)}
+            error={!!errors?.district}
             onChange={(e) => emitChange({ state, district: e.target.value, city: '', locality: '' })}
             onCreateOption={(name) => {
               setCustomDistricts((prev) => [...prev, name]);
@@ -181,10 +189,11 @@ export default function CandidateLocationSelector({
               return true;
             }}
           />
+          {errors?.district && <p className="text-xs text-red-500 font-semibold mt-1">{errors.district}</p>}
         </div>
 
         <div>
-          <label className="text-xs font-extrabold text-slate-700 block mb-1">City / Town</label>
+          <label className={labelClassName}>City / Town</label>
           <CustomDropdown
             id="candidate-location-city"
             value={city || ''}
@@ -202,7 +211,7 @@ export default function CandidateLocationSelector({
         </div>
 
         <div>
-          <label className="text-xs font-extrabold text-slate-700 block mb-1">Locality</label>
+          <label className={labelClassName}>Locality</label>
           <CustomDropdown
             id="candidate-location-locality"
             value={locality || ''}

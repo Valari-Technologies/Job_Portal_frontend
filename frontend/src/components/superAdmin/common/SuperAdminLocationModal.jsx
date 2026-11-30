@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { MapPin, X, Check, Globe } from 'lucide-react';
 import CustomDropdown from '../../shared/CustomDropdown';
-import { fetchLocations, createLocation } from '../../../services/superAdmin/locationService';
+import { fetchLocations } from '../../../services/superAdmin/locationService';
 import { formatLocationString, parseLocationString } from '../../../data/indiaLocations';
 import {
   getRecentAdminLocations,
@@ -79,49 +79,33 @@ export default function SuperAdminLocationModal({
     }
   };
 
-  const handleCreateState = async (name) => {
+  const handleCreateState = (name) => {
+    const trimmed = String(name || '').trim();
+    if (!trimmed) return false;
     setCreateError(null);
-    const res = await createLocation({
-      name,
-      location_type: 'STATE',
-      parent_id: null,
-      is_active: true,
+    setStatesList((prev) => {
+      if (prev.some((s) => String(s.name || '').toLowerCase() === trimmed.toLowerCase())) return prev;
+      return [...prev, { id: null, name: trimmed }].sort((a, b) =>
+        String(a.name || '').localeCompare(String(b.name || ''))
+      );
     });
-    if (!res.success || !res.data?.id) {
-      setCreateError(res.message || 'Failed to add state.');
-      return false;
-    }
-    const created = res.data;
-    setStatesList((prev) =>
-      [...prev, created].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
-    );
-    setSelectedState(created.name);
+    setSelectedState(trimmed);
     setSelectedDistrict('');
     setDistrictsList([]);
     return true;
   };
 
-  const handleCreateDistrict = async (name) => {
-    if (!selectedStateObj?.id) {
-      setCreateError('Please select a valid State first.');
-      return false;
-    }
+  const handleCreateDistrict = (name) => {
+    const trimmed = String(name || '').trim();
+    if (!trimmed) return false;
     setCreateError(null);
-    const res = await createLocation({
-      name,
-      location_type: 'DISTRICT',
-      parent_id: selectedStateObj.id,
-      is_active: true,
+    setDistrictsList((prev) => {
+      if (prev.some((d) => String(d.name || '').toLowerCase() === trimmed.toLowerCase())) return prev;
+      return [...prev, { id: null, name: trimmed }].sort((a, b) =>
+        String(a.name || '').localeCompare(String(b.name || ''))
+      );
     });
-    if (!res.success || !res.data?.id) {
-      setCreateError(res.message || 'Failed to add district.');
-      return false;
-    }
-    const created = res.data;
-    setDistrictsList((prev) =>
-      [...prev, created].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
-    );
-    setSelectedDistrict(created.name);
+    setSelectedDistrict(trimmed);
     return true;
   };
 
@@ -293,7 +277,7 @@ export default function SuperAdminLocationModal({
                 onCreateOption={handleCreateDistrict}
               />
               <p className="text-[11px] text-slate-400 font-medium">
-                Type to search or press Enter to add a new State or District to Catalog.
+                Type to search or press Enter to filter by any State or District.
               </p>
             </div>
 

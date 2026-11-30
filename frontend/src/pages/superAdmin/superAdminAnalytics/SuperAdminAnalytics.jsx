@@ -3,7 +3,7 @@ import AnalyticsMetricGrid from '../../../components/superAdmin/superAdminAnalyt
 import AnalyticsChartsSection from '../../../components/superAdmin/superAdminAnalytics/AnalyticsChartsSection';
 import CustomDropdown from '../../../components/shared/CustomDropdown';
 import { fetchAnalyticsDataService } from '../../../services/superAdmin/analyticsService';
-import { fetchLocations, createLocation } from '../../../services/superAdmin/locationService';
+import { fetchLocations } from '../../../services/superAdmin/locationService';
 import { downloadCsv } from '../../../utils/exportCsv';
 
 export default function SuperAdminAnalytics({ onToast }) {
@@ -65,39 +65,31 @@ export default function SuperAdminAnalytics({ onToast }) {
     loadAnalytics();
   }, [loadAnalytics]);
 
-  const handleCreateState = async (name) => {
-    const res = await createLocation({ name, location_type: 'STATE', parent_id: null, is_active: true });
-    if (!res.success || !res.data?.id) {
-      if (onToast) onToast(res.message || 'Failed to add state.');
-      return false;
-    }
-    const created = res.data;
-    setStateOptions((prev) =>
-      [...prev, created].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
-    );
-    setSelectedState(created.name);
+  const handleCreateState = (name) => {
+    const trimmed = String(name || '').trim();
+    if (!trimmed) return false;
+    setStateOptions((prev) => {
+      if (prev.some((s) => String(s.name || '').toLowerCase() === trimmed.toLowerCase())) return prev;
+      return [...prev, { id: null, name: trimmed }].sort((a, b) =>
+        String(a.name || '').localeCompare(String(b.name || ''))
+      );
+    });
+    setSelectedState(trimmed);
     setSelectedDistrict('all');
     setDistrictOptions([]);
     return true;
   };
 
-  const handleCreateDistrict = async (name) => {
-    if (!selectedStateObj?.id) return false;
-    const res = await createLocation({
-      name,
-      location_type: 'DISTRICT',
-      parent_id: selectedStateObj.id,
-      is_active: true
+  const handleCreateDistrict = (name) => {
+    const trimmed = String(name || '').trim();
+    if (!trimmed) return false;
+    setDistrictOptions((prev) => {
+      if (prev.some((d) => String(d.name || '').toLowerCase() === trimmed.toLowerCase())) return prev;
+      return [...prev, { id: null, name: trimmed }].sort((a, b) =>
+        String(a.name || '').localeCompare(String(b.name || ''))
+      );
     });
-    if (!res.success || !res.data?.id) {
-      if (onToast) onToast(res.message || 'Failed to add district.');
-      return false;
-    }
-    const created = res.data;
-    setDistrictOptions((prev) =>
-      [...prev, created].sort((a, b) => String(a.name || '').localeCompare(String(b.name || '')))
-    );
-    setSelectedDistrict(created.name);
+    setSelectedDistrict(trimmed);
     return true;
   };
 

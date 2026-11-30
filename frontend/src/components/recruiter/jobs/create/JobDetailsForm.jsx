@@ -4,7 +4,7 @@ import { Plus, X, ArrowRight, Zap, AlertCircle } from 'lucide-react';
 import { JobWizardContext } from './JobWizardContext.js';
 import { getActiveIndustries, getSpecializationsByIndustry } from '../../../../services/candidate/candidateOnboardingService';
 import { fetchActivePublicSkills } from '../../../../services/superAdmin/categorySkillService';
-import { INDIA_STATES, getDistrictsForState } from '../../../../data/indiaLocations';
+import CandidateLocationSelector from '../../../candidate/profile/CandidateLocationSelector';
 import CustomDropdown from '../../../shared/CustomDropdown';
 import { checkRecruiterPlanStatus } from '../../../../services/recruiter/recruiterCommerceService';
 
@@ -96,30 +96,20 @@ export default function JobDetailsForm() {
     return () => { isMounted = false; };
   }, [formState.industry, formState.industryId, industriesList]);
 
-  const availableDistricts = formState.state ? getDistrictsForState(formState.state) : [];
-
-  const handleStateChange = (selectedState) => {
-    const dists = getDistrictsForState(selectedState);
-    const newDistrict = dists.includes(formState.district) ? formState.district : '';
+  const handleJobLocationChange = ({ state, district, city, locality }) => {
     setFormState(prev => ({
       ...prev,
-      state: selectedState,
-      district: newDistrict,
-      city: !prev.city || prev.city === prev.district ? '' : prev.city
+      state,
+      district,
+      city,
+      locality,
     }));
-    if (errors.state) {
-      setErrors(prev => ({ ...prev, state: null }));
-    }
-  };
-
-  const handleDistrictChange = (selectedDistrict) => {
-    setFormState(prev => ({
-      ...prev,
-      district: selectedDistrict,
-      city: !prev.city ? selectedDistrict : prev.city
-    }));
-    if (errors.district) {
-      setErrors(prev => ({ ...prev, district: null }));
+    if (errors.state || errors.district) {
+      setErrors(prev => ({
+        ...prev,
+        ...(state ? { state: null } : {}),
+        ...(district ? { district: null } : {}),
+      }));
     }
   };
 
@@ -415,47 +405,18 @@ export default function JobDetailsForm() {
             {errors.workMode && <p className="text-xs text-red-500 font-semibold">{errors.workMode}</p>}
           </div>
 
-          {/* State */}
-          <div className="space-y-1.5" data-error={!!errors.state}>
-            <label htmlFor="state" className="text-[13px] font-bold text-slate-700">State *</label>
-            <CustomDropdown 
-              id="state"
-              value={formState.state || ''}
-              placeholder="Select State"
-              searchable={true}
-              onChange={(e) => handleStateChange(e.target.value)}
-              options={INDIA_STATES}
-              error={!!errors.state}
-            />
-            {errors.state && <p className="text-xs text-red-500 font-semibold">{errors.state}</p>}
-          </div>
-
-          {/* District */}
-          <div className="space-y-1.5" data-error={!!errors.district}>
-            <label htmlFor="district" className="text-[13px] font-bold text-slate-700">District *</label>
-            <CustomDropdown 
-              id="district"
-              value={formState.district || ''}
-              disabled={!formState.state || availableDistricts.length === 0}
-              placeholder={formState.state ? 'Select District' : 'Select State first'}
-              searchable={true}
-              onChange={(e) => handleDistrictChange(e.target.value)}
-              options={availableDistricts}
-              error={!!errors.district}
-            />
-            {errors.district && <p className="text-xs text-red-500 font-semibold">{errors.district}</p>}
-          </div>
-
-          {/* City / Town */}
-          <div className="space-y-1.5">
-            <label htmlFor="city" className="text-[13px] font-bold text-slate-700">City / Town</label>
-            <input 
-              id="city"
-              type="text"
-              value={formState.city || ''}
-              onChange={(e) => setFormState(prev => ({ ...prev, city: e.target.value }))}
-              placeholder={formState.district ? `e.g. ${formState.district} City, North ${formState.district}` : "e.g. Chennai, Tambaram"}
-              className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:border-indigo-500 min-h-[44px]"
+          <div className="md:col-span-2">
+            <CandidateLocationSelector
+              state={formState.state || ''}
+              district={formState.district || ''}
+              city={formState.city || ''}
+              locality={formState.locality || ''}
+              onChange={handleJobLocationChange}
+              gridClassName="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4"
+              labelClassName="text-[13px] font-bold text-slate-700 block mb-1.5"
+              requiredState={true}
+              requiredDistrict={true}
+              errors={errors}
             />
           </div>
         </div>
