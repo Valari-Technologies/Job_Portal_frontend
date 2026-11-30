@@ -41,7 +41,9 @@ export default function LocationDetailsPanel({ selectedLocation, allLocations = 
             </div>
             <div className="space-y-1">
               <span className="text-xs font-black text-slate-450 uppercase block">Jobs / Candidates</span>
-              <span className="font-bold text-slate-805">0 active</span>
+              <span className="font-bold text-slate-805">
+                {selectedLocation.active_jobs ?? 0} jobs / {selectedLocation.candidates_count ?? 0} candidates
+              </span>
             </div>
           </div>
         </div>

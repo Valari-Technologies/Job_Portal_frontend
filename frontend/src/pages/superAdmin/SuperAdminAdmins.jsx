@@ -1,57 +1,64 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Plus, UserCheck, AlertCircle, RefreshCw, MoreVertical, Eye } from 'lucide-react';
-import { fetchAdminsService } from '../../services/superAdmin/superAdminService';
+import { Search, Plus, UserCheck, AlertCircle, RefreshCw, Eye, CheckCircle2, Ban } from 'lucide-react';
+import { fetchAdminsService, updateUserStatusService } from '../../services/superAdmin/superAdminService';
 import SuperAdminPagination from '../../components/superAdmin/common/SuperAdminPagination';
 import Avatar from '../../components/shared/Avatar';
+import TableActionMenu from '../../components/shared/TableActionMenu';
+import AdminSidePanel from '../../components/superAdmin/superAdminAdmins/AdminSidePanel';
 
-function AdminActionMenu({ admin }) {
-  const [open, setOpen] = useState(false);
-  const menuRef = useRef(null);
-
-  useEffect(() => {
-    function handleClickOutside(event) {
-      if (menuRef.current && !menuRef.current.contains(event.target)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+function AdminActionMenu({ admin, onViewDetails, onToggleStatus }) {
+  const isSuspended = String(admin?.status || admin?.account_status || '').toUpperCase() === 'SUSPENDED';
+  const isActive = String(admin?.status || admin?.account_status || 'ACTIVE').toUpperCase() === 'ACTIVE';
 
   return (
-    <div className="relative inline-block text-left" ref={menuRef} onClick={(e) => e.stopPropagation()}>
-      <button
-        type="button"
-        onClick={() => setOpen(!open)}
-        className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
-        aria-label="Actions menu"
-      >
-        <MoreVertical className="h-4.5 w-4.5" />
-      </button>
-
-      {open && (
-        <div className="absolute right-0 top-full mt-1 w-36 rounded-xl border border-slate-150 bg-white p-1.5 shadow-lg z-30 space-y-0.5 animate-fadeIn text-left">
-          <button
-            type="button"
-            onClick={() => setOpen(false)}
-            className="w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-50 hover:text-teal-600 rounded-lg transition-colors cursor-pointer"
-          >
-            <Eye className="h-3.5 w-3.5 text-slate-400" />
-            <span>View details</span>
-          </button>
-        </div>
-      )}
-    </div>
+    <TableActionMenu
+      items={[
+        {
+          label: 'View details',
+          icon: <Eye className="h-3.5 w-3.5 text-slate-400" />,
+          onClick: () => {
+            if (onViewDetails) onViewDetails(admin);
+          },
+        },
+        {
+          label: isActive ? 'Suspend account' : 'Activate account',
+          icon: isActive
+            ? <Ban className="h-3.5 w-3.5 text-amber-600" />
+            : <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />,
+          className: isActive
+            ? 'w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-amber-700 hover:bg-amber-50 rounded-lg transition-colors cursor-pointer'
+            : 'w-full flex items-center gap-2.5 px-3 py-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 rounded-lg transition-colors cursor-pointer',
+          onClick: () => {
+            if (onToggleStatus) {
+              onToggleStatus(admin, isActive && !isSuspended ? 'SUSPENDED' : 'ACTIVE');
+            }
+          },
+        },
+      ]}
+    />
   );
 }
 
-export default function SuperAdminAdmins() {
+export default function SuperAdminAdmins({ onToast }) {
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState('');
   const [admins, setAdmins] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [selectedAdmin, setSelectedAdmin] = useState(null);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [localToast, setLocalToast] = useState('');
+
+  const showToast = (msg) => {
+    if (onToast) {
+      onToast(msg);
+      return;
+    }
+    setLocalToast(msg);
+    setTimeout(() => setLocalToast(''), 3500);
+  };
 
   // Pagination config: 6 admins per page
   const PAGE_SIZE = 6;
@@ -105,8 +112,44 @@ export default function SuperAdminAdmins() {
     }
   };
 
+  const handleViewAdmin = (adm) => {
+    setSelectedAdmin(adm);
+    setPanelOpen(true);
+  };
+
+  const handleUpdateAdminStatus = async (adm, newStatus) => {
+    if (!adm || isUpdatingStatus) return;
+    setIsUpdatingStatus(true);
+    const result = await updateUserStatusService(adm.id, newStatus);
+    setIsUpdatingStatus(false);
+
+    if (!result.success) {
+      showToast(result.message || 'Failed to update admin status.');
+      return;
+    }
+
+    const confirmedStatus = String(result.data?.status || newStatus).toUpperCase();
+    setAdmins((prev) =>
+      prev.map((a) =>
+        a.id === adm.id ? { ...a, status: confirmedStatus, account_status: confirmedStatus } : a
+      )
+    );
+    setSelectedAdmin((prev) =>
+      prev && prev.id === adm.id
+        ? { ...prev, status: confirmedStatus, account_status: confirmedStatus }
+        : prev
+    );
+    const name = adm.name || adm.full_name || adm.email || 'Admin';
+    showToast(`Admin ${name} status updated to ${confirmedStatus}.`);
+  };
+
   return (
     <div className="space-y-6 font-sans">
+      {localToast && (
+        <div className="fixed bottom-5 right-5 z-50 rounded-xl bg-slate-900 px-4 py-3 text-xs font-bold text-white shadow-xl">
+          {localToast}
+        </div>
+      )}
       {/* Header bar */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
@@ -196,7 +239,11 @@ export default function SuperAdminAdmins() {
                   const createdByName = adm.created_by?.name || adm.created_by?.email || 'System';
 
                   return (
-                    <tr key={adm.id || adm.email} className="hover:bg-slate-50/40">
+                    <tr
+                      key={adm.id || adm.email}
+                      onClick={() => handleViewAdmin(adm)}
+                      className="hover:bg-slate-50/60 transition-colors cursor-pointer"
+                    >
                       <td className="px-5 py-3.5 text-xs font-bold text-slate-900">
                         <div className="flex items-center gap-2.5">
                           <Avatar
@@ -215,6 +262,8 @@ export default function SuperAdminAdmins() {
                         <span className={`inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-black uppercase ${
                           isStatusActive
                             ? 'border border-green-200 bg-green-50 text-green-700'
+                            : statusVal.toUpperCase() === 'SUSPENDED'
+                            ? 'border border-rose-200 bg-rose-50 text-rose-700'
                             : 'border border-slate-200 bg-slate-50 text-slate-500'
                         }`}>
                           {statusVal}
@@ -223,7 +272,11 @@ export default function SuperAdminAdmins() {
                       <td className="px-4 py-3.5 text-xs font-semibold text-slate-500">{formatDate(adm.created_at)}</td>
                       <td className="px-4 py-3.5 text-xs font-semibold text-slate-500">{createdByName}</td>
                       <td className="px-4 py-2 text-right whitespace-nowrap w-16">
-                        <AdminActionMenu admin={adm} />
+                        <AdminActionMenu
+                          admin={adm}
+                          onViewDetails={handleViewAdmin}
+                          onToggleStatus={handleUpdateAdminStatus}
+                        />
                       </td>
                     </tr>
                   );
@@ -245,6 +298,14 @@ export default function SuperAdminAdmins() {
           </div>
         )}
       </div>
+
+      <AdminSidePanel
+        isOpen={panelOpen}
+        onClose={() => setPanelOpen(false)}
+        admin={selectedAdmin}
+        onUpdateStatus={handleUpdateAdminStatus}
+        isUpdating={isUpdatingStatus}
+      />
     </div>
   );
 }

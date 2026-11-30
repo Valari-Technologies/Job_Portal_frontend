@@ -252,7 +252,9 @@ export default function LocationHierarchy({
                     </td>
 
                     {/* Active Jobs */}
-                    <td className="px-6 py-4 text-sm font-extrabold text-slate-800">0</td>
+                    <td className="px-6 py-4 text-sm font-extrabold text-slate-800">
+                      {loc.active_jobs ?? 0}
+                    </td>
 
                     {/* Status */}
                     <td className="px-6 py-4">
