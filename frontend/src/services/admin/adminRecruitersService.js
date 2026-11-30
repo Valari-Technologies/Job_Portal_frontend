@@ -36,7 +36,14 @@ export async function getAdminRecruiters(params = {}) {
       phone: r.phone_number || r.company_phone || 'N/A',
       industry: r.industry || r.designation || 'Human Resources',
       designation: r.designation || 'HR Manager',
-      account_status: r.status === 'ACTIVE' ? 'Active' : (r.status === 'INACTIVE' ? 'Inactive' : (r.account_status || r.status || 'Active')),
+      account_status:
+        r.status === 'ACTIVE'
+          ? 'Active'
+          : r.status === 'INACTIVE'
+          ? 'Inactive'
+          : r.status === 'SUSPENDED'
+          ? 'Suspended'
+          : (r.account_status || r.status || 'Active'),
       raw: r
     }));
 

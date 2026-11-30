@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit, X, Upload, CheckCircle2 } from 'lucide-react';
+import { Plus, Edit, X, Upload, CheckCircle2, RefreshCw } from 'lucide-react';
 import { getAdminRecruiters, updateAdminRecruiter } from '../../services/admin/adminRecruitersService';
 
 function fileToDataUrl(file) {
@@ -37,16 +37,19 @@ export default function AdminRecruiters() {
   const [editError, setEditError] = useState(null);
   const [editSuccess, setEditSuccess] = useState(null);
 
-  const fetchRecruiters = () => {
+  const fetchRecruiters = useCallback(() => {
     getAdminRecruiters().then((res) => {
       setData(res);
       setLoading(false);
     });
-  };
+  }, []);
 
   useEffect(() => {
     fetchRecruiters();
-  }, []);
+    const handleFocus = () => fetchRecruiters();
+    window.addEventListener('focus', handleFocus);
+    return () => window.removeEventListener('focus', handleFocus);
+  }, [fetchRecruiters]);
 
   const handleEditClick = (rec) => {
     setEditingRecruiter(rec);
@@ -144,6 +147,14 @@ export default function AdminRecruiters() {
         </div>
         
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={fetchRecruiters}
+            className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 px-3.5 py-2.5 text-sm font-semibold text-slate-700 transition-colors cursor-pointer min-h-[44px] shadow-2xs"
+          >
+            <RefreshCw className="h-4 w-4 text-slate-500" />
+            <span>Refresh</span>
+          </button>
           <button 
             onClick={() => navigate('/admin/create-recruiter')}
             className="flex items-center gap-2 rounded-xl bg-[#4A1DDF] hover:bg-[#3B15CA] px-4.5 py-2.5 text-sm font-bold text-white transition-colors cursor-pointer min-h-[44px] shadow-sm"
