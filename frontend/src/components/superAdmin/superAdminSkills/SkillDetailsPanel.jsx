@@ -1,4 +1,4 @@
-export default function SkillDetailsPanel({ selectedSkill, onEditSkill, onToggleStatus }) {
+export default function SkillDetailsPanel({ selectedSkill }) {
   return (
     <div className="rounded-2xl border border-slate-155 bg-white p-5 sm:p-6 shadow-2xs">
       <h3 className="text-base font-extrabold text-slate-800 border-b border-slate-100 pb-3 mb-5">Skill details</h3>
@@ -29,25 +29,6 @@ export default function SkillDetailsPanel({ selectedSkill, onEditSkill, onToggle
               <span className="font-bold text-slate-800">{selectedSkill.is_active ? 'Active' : 'Inactive'}</span>
             </div>
           </div>
-
-          <div className="flex gap-2 pt-3 border-t border-slate-100">
-            <button 
-              onClick={() => onEditSkill && onEditSkill(selectedSkill)}
-              className="flex-1 rounded-xl bg-teal-600 hover:bg-teal-700 py-2.5 text-xs font-extrabold text-white transition-colors cursor-pointer shadow-xs"
-            >
-              Edit skill
-            </button>
-            <button 
-              onClick={() => onToggleStatus && onToggleStatus(selectedSkill)}
-              className={`flex-1 rounded-xl border py-2.5 text-xs font-extrabold transition-colors cursor-pointer ${
-                selectedSkill.is_active 
-                  ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100' 
-                  : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-              }`}
-            >
-              {selectedSkill.is_active ? 'Deactivate' : 'Activate'}
-            </button>
-          </div>
         </div>
       ) : (
         <div className="py-6 text-center space-y-3.5">
@@ -59,15 +40,9 @@ export default function SkillDetailsPanel({ selectedSkill, onEditSkill, onToggle
           <div className="space-y-1">
             <h4 className="text-sm font-extrabold text-slate-800">No skill selected</h4>
             <p className="text-xs font-bold text-slate-500 max-w-xs mx-auto leading-normal">
-              Select a skill from the list to view its category, status, and actions.
+              Select a skill from the list to view its category and status.
             </p>
           </div>
-          <button 
-            disabled 
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-slate-400 cursor-not-allowed mt-2"
-          >
-            Edit skill
-          </button>
         </div>
       )}
     </div>

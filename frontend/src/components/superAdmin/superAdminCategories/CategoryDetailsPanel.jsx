@@ -1,4 +1,4 @@
-export default function CategoryDetailsPanel({ selectedCategory, onEditCategory, onToggleStatus }) {
+export default function CategoryDetailsPanel({ selectedCategory }) {
   return (
     <div className="rounded-2xl border border-slate-155 bg-white p-5 sm:p-6 shadow-2xs">
       <h3 className="text-base font-extrabold text-slate-800 border-b border-slate-100 pb-3 mb-5">Category details</h3>
@@ -40,25 +40,6 @@ export default function CategoryDetailsPanel({ selectedCategory, onEditCategory,
               </div>
             )}
           </div>
-
-          <div className="flex gap-2 pt-3 border-t border-slate-100">
-            <button 
-              onClick={() => onEditCategory && onEditCategory(selectedCategory)}
-              className="flex-1 rounded-xl bg-teal-600 hover:bg-teal-700 py-2.5 text-xs font-extrabold text-white transition-colors cursor-pointer shadow-xs"
-            >
-              Edit category
-            </button>
-            <button 
-              onClick={() => onToggleStatus && onToggleStatus(selectedCategory)}
-              className={`flex-1 rounded-xl border py-2.5 text-xs font-extrabold transition-colors cursor-pointer ${
-                selectedCategory.is_active 
-                  ? 'border-amber-200 bg-amber-50 text-amber-700 hover:bg-amber-100' 
-                  : 'border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-              }`}
-            >
-              {selectedCategory.is_active ? 'Deactivate' : 'Activate'}
-            </button>
-          </div>
         </div>
       ) : (
         <div className="py-6 text-center space-y-3.5">
@@ -70,15 +51,9 @@ export default function CategoryDetailsPanel({ selectedCategory, onEditCategory,
           <div className="space-y-1">
             <h4 className="text-sm font-extrabold text-slate-800">No category selected</h4>
             <p className="text-xs font-bold text-slate-500 max-w-xs mx-auto leading-normal">
-              Select a category from the list to view its details, description, hierarchy and actions.
+              Select a category from the list to view its details, description, and hierarchy.
             </p>
           </div>
-          <button 
-            disabled 
-            className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 text-xs font-bold text-slate-400 cursor-not-allowed mt-2"
-          >
-            Edit category
-          </button>
         </div>
       )}
     </div>
