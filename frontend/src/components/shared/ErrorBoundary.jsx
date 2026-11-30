@@ -26,16 +26,7 @@ export default class ErrorBoundary extends React.Component {
     this.setState({ errorInfo });
   }
 
-  handleReset = () => {
-    this.setState({
-      hasError: false,
-      error: null,
-      errorInfo: null,
-      showDetails: false
-    });
-  };
-
-  handleReload = () => {
+  handleRetry = () => {
     window.location.reload();
   };
 
@@ -83,19 +74,11 @@ export default class ErrorBoundary extends React.Component {
             <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
               <button
                 type="button"
-                onClick={this.handleReset}
+                onClick={this.handleRetry}
                 className="px-5 py-2.5 rounded-xl bg-[#3B00FF] hover:bg-[#3000D6] text-white text-xs font-black flex items-center gap-2 shadow-md shadow-[#3B00FF]/20 transition-all cursor-pointer"
               >
                 <RotateCcw className="h-4 w-4" />
                 <span>Try Again</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={this.handleReload}
-                className="px-5 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all cursor-pointer"
-              >
-                Reload Page
               </button>
 
               <a
