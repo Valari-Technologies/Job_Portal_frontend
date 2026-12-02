@@ -7,7 +7,7 @@ import {
   verifyEmployerDecisionService
 } from '../../../services/superAdmin/employerVerificationService';
 
-export default function SuperAdminEmployerVerification() {
+export default function SuperAdminEmployerVerification({ onToast }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const location = useLocation();
   const targetEmployerId = searchParams.get('employerId') || searchParams.get('id') || location.state?.employerId;
@@ -96,8 +96,11 @@ export default function SuperAdminEmployerVerification() {
   const handleDecisionSubmit = async (employerId, payload) => {
     const res = await verifyEmployerDecisionService(employerId, payload);
     if (res.success) {
+      if (onToast) {
+        onToast(res.data?.message || `Employer verification updated to ${payload.decision}.`);
+      }
       handleBackToQueue();
-      loadVerificationQueue();
+      await loadVerificationQueue();
     }
     return res;
   };

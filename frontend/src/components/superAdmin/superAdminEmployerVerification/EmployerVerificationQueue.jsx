@@ -258,26 +258,26 @@ export function EmployerVerificationQueue({
                   {/* Action Buttons */}
                   <div className="flex flex-wrap items-center justify-between border-t border-slate-100 pt-4 gap-3">
                     <div className="flex items-center space-x-2">
+                      {r.verification_status !== 'APPROVED' && (
+                        <button
+                          onClick={() => onQuickAction && onQuickAction(r, 'APPROVE')}
+                          className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors shadow-2xs cursor-pointer"
+                        >
+                          Approve
+                        </button>
+                      )}
                       {r.verification_status === 'PENDING' && (
-                        <>
-                          <button
-                            onClick={() => onQuickAction && onQuickAction(r, 'APPROVE')}
-                            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors shadow-2xs"
-                          >
-                            Approve
-                          </button>
-                          <button
-                            onClick={() => onQuickAction && onQuickAction(r, 'REJECT')}
-                            className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl transition-colors shadow-2xs"
-                          >
-                            Reject
-                          </button>
-                        </>
+                        <button
+                          onClick={() => onQuickAction && onQuickAction(r, 'REJECT')}
+                          className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl transition-colors shadow-2xs cursor-pointer"
+                        >
+                          Reject
+                        </button>
                       )}
                       {r.verification_status !== 'SUSPENDED' && (
                         <button
                           onClick={() => onQuickAction && onQuickAction(r, 'SUSPEND')}
-                          className="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs rounded-xl border border-amber-200 transition-colors"
+                          className="px-3 py-2 bg-amber-50 hover:bg-amber-100 text-amber-800 font-bold text-xs rounded-xl border border-amber-200 transition-colors cursor-pointer"
                         >
                           Suspend Account
                         </button>
