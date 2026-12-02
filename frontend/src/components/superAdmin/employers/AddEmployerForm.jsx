@@ -191,24 +191,38 @@ export default function AddEmployerForm() {
         const errorMsg = res.message || 'Failed to create employer account.';
         setApiError(errorMsg);
         if (res.errors) {
+          const fmtErr = (val) => (Array.isArray(val) ? val.join(' ') : val);
           const fieldErrors = {};
-          if (res.errors.email) fieldErrors.accountEmail = Array.isArray(res.errors.email) ? res.errors.email.join(' ') : res.errors.email;
-          if (res.errors.account_email) fieldErrors.accountEmail = Array.isArray(res.errors.account_email) ? res.errors.account_email.join(' ') : res.errors.account_email;
-          if (res.errors.password) fieldErrors.password = Array.isArray(res.errors.password) ? res.errors.password.join(' ') : res.errors.password;
+          if (res.errors.email) fieldErrors.accountEmail = fmtErr(res.errors.email);
+          if (res.errors.account_email) fieldErrors.accountEmail = fmtErr(res.errors.account_email);
+          if (res.errors.password) fieldErrors.password = fmtErr(res.errors.password);
           if (res.errors.confirmPassword || res.errors.confirm_password) {
-            const confErr = res.errors.confirmPassword || res.errors.confirm_password;
-            fieldErrors.confirmPassword = Array.isArray(confErr) ? confErr.join(' ') : confErr;
+            fieldErrors.confirmPassword = fmtErr(res.errors.confirmPassword || res.errors.confirm_password);
           }
-          if (res.errors.company_name) fieldErrors.companyName = Array.isArray(res.errors.company_name) ? res.errors.company_name.join(' ') : res.errors.company_name;
-          if (res.errors.company_email) fieldErrors.companyEmail = Array.isArray(res.errors.company_email) ? res.errors.company_email.join(' ') : res.errors.company_email;
-          if (res.errors.company_phone) fieldErrors.companyPhone = Array.isArray(res.errors.company_phone) ? res.errors.company_phone.join(' ') : res.errors.company_phone;
+          if (res.errors.full_name || res.errors.primary_contact_name) {
+            fieldErrors.primaryContactName = fmtErr(res.errors.full_name || res.errors.primary_contact_name);
+          }
+          if (res.errors.designation) fieldErrors.designation = fmtErr(res.errors.designation);
+          if (res.errors.company_name) fieldErrors.companyName = fmtErr(res.errors.company_name);
+          if (res.errors.company_email) fieldErrors.companyEmail = fmtErr(res.errors.company_email);
+          if (res.errors.company_phone) fieldErrors.companyPhone = fmtErr(res.errors.company_phone);
           if (res.errors.mobile_number || res.errors.phone_number) {
-            const phoneErr = res.errors.mobile_number || res.errors.phone_number;
-            fieldErrors.mobileNumber = Array.isArray(phoneErr) ? phoneErr.join(' ') : phoneErr;
+            fieldErrors.mobileNumber = fmtErr(res.errors.mobile_number || res.errors.phone_number);
           }
           if (res.errors.website || res.errors.company_website) {
-            const webErr = res.errors.website || res.errors.company_website;
-            fieldErrors.website = Array.isArray(webErr) ? webErr.join(' ') : webErr;
+            fieldErrors.website = fmtErr(res.errors.website || res.errors.company_website);
+          }
+          if (res.errors.linkedin_url || res.errors.linkedin) {
+            fieldErrors.linkedinUrl = fmtErr(res.errors.linkedin_url || res.errors.linkedin);
+          }
+          if (res.errors.company_description) {
+            fieldErrors.companyDescription = fmtErr(res.errors.company_description);
+          }
+          if (res.errors.company_logo || res.errors.profile_photo) {
+            fieldErrors.companyLogo = fmtErr(res.errors.company_logo || res.errors.profile_photo);
+          }
+          if (res.errors.location_id || res.errors.company_address) {
+            fieldErrors.location = fmtErr(res.errors.location_id || res.errors.company_address);
           }
           setErrors(prev => ({ ...prev, ...fieldErrors }));
         }
@@ -394,16 +408,24 @@ export default function AddEmployerForm() {
             </div>
 
             {/* Designation */}
-            <div className="space-y-1.5">
-              <label htmlFor="designation" className="text-[13px] font-bold text-slate-700">Designation / Role in Company</label>
+            <div className="space-y-1.5" data-error={!!errors.designation}>
+              <label htmlFor="designation" className="text-[13px] font-bold text-slate-700">Designation / Role in Company (Optional)</label>
               <input 
                 id="designation"
                 type="text"
                 value={formState.designation}
-                onChange={(e) => setFormState(prev => ({ ...prev, designation: e.target.value }))}
+                onChange={(e) => {
+                  setFormState(prev => ({ ...prev, designation: e.target.value }));
+                  if (errors.designation) setErrors(prev => ({ ...prev, designation: null }));
+                }}
                 placeholder="e.g. HR Manager / Talent Recruiter"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:border-teal-500 min-h-[44px]"
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none min-h-[44px] ${
+                  errors.designation
+                    ? 'border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500'
+                    : 'border-slate-200 focus:border-teal-500 focus:ring-1 focus:ring-teal-500'
+                }`}
               />
+              {errors.designation && <p className="text-xs text-red-500 font-semibold">{errors.designation}</p>}
             </div>
           </div>
         </div>
@@ -529,36 +551,52 @@ export default function AddEmployerForm() {
             </div>
 
             {/* LinkedIn Profile Link */}
-            <div className="space-y-1.5">
+            <div className="space-y-1.5" data-error={!!errors.linkedinUrl}>
               <label htmlFor="linkedinUrl" className="text-[13px] font-bold text-slate-700">LinkedIn Profile Link (Optional)</label>
               <input 
                 id="linkedinUrl"
                 type="url"
                 value={formState.linkedinUrl}
-                onChange={(e) => setFormState(prev => ({ ...prev, linkedinUrl: e.target.value }))}
+                onChange={(e) => {
+                  setFormState(prev => ({ ...prev, linkedinUrl: e.target.value }));
+                  if (errors.linkedinUrl) setErrors(prev => ({ ...prev, linkedinUrl: null }));
+                }}
                 placeholder="https://www.linkedin.com/company/company-name"
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:border-teal-500 focus:ring-1 focus:ring-teal-500 min-h-[44px]"
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none min-h-[44px] ${
+                  errors.linkedinUrl
+                    ? 'border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500'
+                    : 'border-slate-200 focus:border-teal-500 focus:ring-1 focus:ring-teal-500'
+                }`}
               />
+              {errors.linkedinUrl && <p className="text-xs text-red-500 font-semibold">{errors.linkedinUrl}</p>}
             </div>
 
             {/* Description */}
-            <div className="space-y-1.5 md:col-span-2">
-              <label htmlFor="companyDescription" className="text-[13px] font-bold text-slate-700">Company Description</label>
+            <div className="space-y-1.5 md:col-span-2" data-error={!!errors.companyDescription}>
+              <label htmlFor="companyDescription" className="text-[13px] font-bold text-slate-700">Company Description (Optional)</label>
               <textarea 
                 id="companyDescription"
                 rows={3}
                 value={formState.companyDescription}
-                onChange={(e) => setFormState(prev => ({ ...prev, companyDescription: e.target.value }))}
+                onChange={(e) => {
+                  setFormState(prev => ({ ...prev, companyDescription: e.target.value }));
+                  if (errors.companyDescription) setErrors(prev => ({ ...prev, companyDescription: null }));
+                }}
                 placeholder="Brief summary of company business and services..."
-                className="w-full rounded-xl border border-slate-200 p-3 text-sm font-medium text-slate-800 focus:outline-none focus:border-teal-500"
+                className={`w-full rounded-xl border p-3 text-sm font-medium text-slate-800 focus:outline-none ${
+                  errors.companyDescription
+                    ? 'border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500'
+                    : 'border-slate-200 focus:border-teal-500 focus:ring-1 focus:ring-teal-500'
+                }`}
               />
+              {errors.companyDescription && <p className="text-xs text-red-500 font-semibold">{errors.companyDescription}</p>}
             </div>
           </div>
 
           {/* Cascading Searchable Location Selectors */}
-          <div className="space-y-3">
+          <div className="space-y-3" data-error={!!errors.location}>
             <div>
-              <label className="text-[13px] font-bold text-slate-700 block">Company Location</label>
+              <label className="text-[13px] font-bold text-slate-700 block">Company Location (Optional)</label>
               <p className="text-[11px] text-slate-400 font-medium">Search or type a new State, District, City/Town, or Locality and press Enter to add it.</p>
             </div>
             <CascadingLocationSelector
@@ -566,7 +604,7 @@ export default function AddEmployerForm() {
               districtId={formState.districtId}
               cityId={formState.cityId}
               localityId={formState.localityId}
-              onChange={({ stateId, districtId, cityId, localityId, locationId, locationAddress }) =>
+              onChange={({ stateId, districtId, cityId, localityId, locationId, locationAddress }) => {
                 setFormState(prev => ({
                   ...prev,
                   stateId,
@@ -575,9 +613,11 @@ export default function AddEmployerForm() {
                   localityId,
                   locationId,
                   locationAddress,
-                }))
-              }
+                }));
+                if (errors.location) setErrors(prev => ({ ...prev, location: null }));
+              }}
             />
+            {errors.location && <p className="text-xs text-red-500 font-semibold">{errors.location}</p>}
           </div>
 
           {/* System Default Badges */}

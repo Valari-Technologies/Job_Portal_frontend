@@ -155,10 +155,27 @@ export default function AddCandidateForm() {
       } else {
         setApiError(res.message || 'Failed to create candidate account.');
         if (res.errors) {
+          const fmtErr = (val) => (Array.isArray(val) ? val.join(' ') : val);
           const fieldErrors = {};
-          if (res.errors.email) fieldErrors.email = Array.isArray(res.errors.email) ? res.errors.email[0] : res.errors.email;
-          if (res.errors.password) fieldErrors.password = Array.isArray(res.errors.password) ? res.errors.password[0] : res.errors.password;
-          if (res.errors.confirmPassword) fieldErrors.confirmPassword = Array.isArray(res.errors.confirmPassword) ? res.errors.confirmPassword[0] : res.errors.confirmPassword;
+          if (res.errors.email) fieldErrors.email = fmtErr(res.errors.email);
+          if (res.errors.password) fieldErrors.password = fmtErr(res.errors.password);
+          if (res.errors.confirmPassword || res.errors.confirm_password) {
+            fieldErrors.confirmPassword = fmtErr(res.errors.confirmPassword || res.errors.confirm_password);
+          }
+          if (res.errors.full_name) fieldErrors.fullName = fmtErr(res.errors.full_name);
+          if (res.errors.mobile_number || res.errors.phone_number) {
+            fieldErrors.mobileNumber = fmtErr(res.errors.mobile_number || res.errors.phone_number);
+          }
+          if (res.errors.profile_photo) fieldErrors.profilePhoto = fmtErr(res.errors.profile_photo);
+          if (res.errors.dob || res.errors.date_of_birth) {
+            fieldErrors.dob = fmtErr(res.errors.dob || res.errors.date_of_birth);
+          }
+          if (res.errors.gender) fieldErrors.gender = fmtErr(res.errors.gender);
+          if (res.errors.location_id) fieldErrors.location = fmtErr(res.errors.location_id);
+          if (res.errors.salary_min) fieldErrors.salaryMin = fmtErr(res.errors.salary_min);
+          if (res.errors.salary_max) fieldErrors.salaryMax = fmtErr(res.errors.salary_max);
+          if (res.errors.preferred_job_type) fieldErrors.jobType = fmtErr(res.errors.preferred_job_type);
+          if (res.errors.preferred_work_mode) fieldErrors.workMode = fmtErr(res.errors.preferred_work_mode);
           setErrors(prev => ({ ...prev, ...fieldErrors }));
         }
       }
@@ -369,25 +386,40 @@ export default function AddCandidateForm() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Date of Birth */}
-            <div className="space-y-1.5">
-              <label htmlFor="dob" className="text-[13px] font-bold text-slate-700">Date of Birth</label>
+            <div className="space-y-1.5" data-error={!!errors.dob}>
+              <label htmlFor="dob" className="text-[13px] font-bold text-slate-700">Date of Birth (Optional)</label>
               <input 
                 id="dob"
                 type="date"
                 value={formState.dob}
-                onChange={(e) => setFormState(prev => ({ ...prev, dob: e.target.value }))}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:border-teal-500 min-h-[44px]"
+                onChange={(e) => {
+                  setFormState(prev => ({ ...prev, dob: e.target.value }));
+                  if (errors.dob) setErrors(prev => ({ ...prev, dob: null }));
+                }}
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none min-h-[44px] ${
+                  errors.dob
+                    ? 'border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500'
+                    : 'border-slate-200 focus:border-teal-500 focus:ring-1 focus:ring-teal-500'
+                }`}
               />
+              {errors.dob && <p className="text-xs text-red-500 font-semibold">{errors.dob}</p>}
             </div>
 
             {/* Gender */}
-            <div className="space-y-1.5">
-              <label htmlFor="gender" className="text-[13px] font-bold text-slate-700">Gender</label>
+            <div className="space-y-1.5" data-error={!!errors.gender}>
+              <label htmlFor="gender" className="text-[13px] font-bold text-slate-700">Gender (Optional)</label>
               <select
                 id="gender"
                 value={formState.gender}
-                onChange={(e) => setFormState(prev => ({ ...prev, gender: e.target.value }))}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:border-teal-500 min-h-[44px]"
+                onChange={(e) => {
+                  setFormState(prev => ({ ...prev, gender: e.target.value }));
+                  if (errors.gender) setErrors(prev => ({ ...prev, gender: null }));
+                }}
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none min-h-[44px] ${
+                  errors.gender
+                    ? 'border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500'
+                    : 'border-slate-200 focus:border-teal-500 focus:ring-1 focus:ring-teal-500'
+                }`}
               >
                 <option value="">Select gender</option>
                 <option value="Male">Male</option>
@@ -395,13 +427,14 @@ export default function AddCandidateForm() {
                 <option value="Other">Other</option>
                 <option value="Prefer not to say">Prefer not to say</option>
               </select>
+              {errors.gender && <p className="text-xs text-red-500 font-semibold">{errors.gender}</p>}
             </div>
           </div>
 
           {/* Cascading Searchable Location Selectors */}
-          <div className="space-y-3">
+          <div className="space-y-3" data-error={!!errors.location}>
             <div>
-              <label className="text-[13px] font-bold text-slate-700 block">Location</label>
+              <label className="text-[13px] font-bold text-slate-700 block">Location (Optional)</label>
               <p className="text-[11px] text-slate-400 font-medium">Search or type a new State, District, City/Town, or Locality and press Enter to add it.</p>
             </div>
             <CascadingLocationSelector
@@ -409,22 +442,24 @@ export default function AddCandidateForm() {
               districtId={formState.districtId}
               cityId={formState.cityId}
               localityId={formState.localityId}
-              onChange={({ stateId, districtId, cityId, localityId }) =>
+              onChange={({ stateId, districtId, cityId, localityId }) => {
                 setFormState(prev => ({
                   ...prev,
                   stateId,
                   districtId,
                   cityId,
                   localityId,
-                }))
-              }
+                }));
+                if (errors.location) setErrors(prev => ({ ...prev, location: null }));
+              }}
             />
+            {errors.location && <p className="text-xs text-red-500 font-semibold">{errors.location}</p>}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Expected Salary Minimum */}
             <div className="space-y-1.5" data-error={!!errors.salaryMin}>
-              <label htmlFor="salaryMin" className="text-[13px] font-bold text-slate-700">Expected Salary Min (Annual ₹)</label>
+              <label htmlFor="salaryMin" className="text-[13px] font-bold text-slate-700">Expected Salary Min (Annual ₹) (Optional)</label>
               <input 
                 id="salaryMin"
                 type="number"
@@ -446,7 +481,7 @@ export default function AddCandidateForm() {
 
             {/* Expected Salary Maximum */}
             <div className="space-y-1.5" data-error={!!errors.salaryMax}>
-              <label htmlFor="salaryMax" className="text-[13px] font-bold text-slate-700">Expected Salary Max (Annual ₹)</label>
+              <label htmlFor="salaryMax" className="text-[13px] font-bold text-slate-700">Expected Salary Max (Annual ₹) (Optional)</label>
               <input 
                 id="salaryMax"
                 type="number"
@@ -467,13 +502,20 @@ export default function AddCandidateForm() {
             </div>
 
             {/* Preferred Job Type */}
-            <div className="space-y-1.5">
-              <label htmlFor="jobType" className="text-[13px] font-bold text-slate-700">Preferred Job Type</label>
+            <div className="space-y-1.5" data-error={!!errors.jobType}>
+              <label htmlFor="jobType" className="text-[13px] font-bold text-slate-700">Preferred Job Type (Optional)</label>
               <select
                 id="jobType"
                 value={formState.jobType}
-                onChange={(e) => setFormState(prev => ({ ...prev, jobType: e.target.value }))}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:border-teal-500 min-h-[44px]"
+                onChange={(e) => {
+                  setFormState(prev => ({ ...prev, jobType: e.target.value }));
+                  if (errors.jobType) setErrors(prev => ({ ...prev, jobType: null }));
+                }}
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none min-h-[44px] ${
+                  errors.jobType
+                    ? 'border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500'
+                    : 'border-slate-200 focus:border-teal-500 focus:ring-1 focus:ring-teal-500'
+                }`}
               >
                 <option value="">Select Job Type</option>
                 <option value="Full-time">Full-time</option>
@@ -482,22 +524,31 @@ export default function AddCandidateForm() {
                 <option value="Internship">Internship</option>
                 <option value="Freelance">Freelance</option>
               </select>
+              {errors.jobType && <p className="text-xs text-red-500 font-semibold">{errors.jobType}</p>}
             </div>
 
             {/* Preferred Work Mode */}
-            <div className="space-y-1.5">
-              <label htmlFor="workMode" className="text-[13px] font-bold text-slate-700">Preferred Work Mode</label>
+            <div className="space-y-1.5" data-error={!!errors.workMode}>
+              <label htmlFor="workMode" className="text-[13px] font-bold text-slate-700">Preferred Work Mode (Optional)</label>
               <select
                 id="workMode"
                 value={formState.workMode}
-                onChange={(e) => setFormState(prev => ({ ...prev, workMode: e.target.value }))}
-                className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:border-teal-500 min-h-[44px]"
+                onChange={(e) => {
+                  setFormState(prev => ({ ...prev, workMode: e.target.value }));
+                  if (errors.workMode) setErrors(prev => ({ ...prev, workMode: null }));
+                }}
+                className={`w-full rounded-xl border px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none min-h-[44px] ${
+                  errors.workMode
+                    ? 'border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500'
+                    : 'border-slate-200 focus:border-teal-500 focus:ring-1 focus:ring-teal-500'
+                }`}
               >
                 <option value="">Select Work Mode</option>
                 <option value="On-site">On-site</option>
                 <option value="Remote">Remote</option>
                 <option value="Hybrid">Hybrid</option>
               </select>
+              {errors.workMode && <p className="text-xs text-red-500 font-semibold">{errors.workMode}</p>}
             </div>
           </div>
         </div>
