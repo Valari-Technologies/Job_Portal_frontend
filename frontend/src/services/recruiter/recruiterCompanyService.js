@@ -39,7 +39,7 @@ export function getRecruiterCompanyProfileData(dataFromApi = null) {
       id: data.id || data.user_id || null,
       company_name: data.company_name || "",
       company_description: data.company_description || "",
-      company_logo: data.company_logo || data.logo || null,
+      company_logo: data.company_logo || data.profile_photo || data.logo || null,
       company_phone: data.company_phone || data.phone_number || "",
       company_email: data.company_email || data.email || "",
       website: data.company_website || data.website || "",

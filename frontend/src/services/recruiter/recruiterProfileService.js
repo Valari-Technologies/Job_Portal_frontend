@@ -17,7 +17,7 @@ export function buildProfileFromData(data) {
   const role = data?.role || user?.role || 'RECRUITER';
   const status = data?.status || user?.status || 'Active';
   const companyName = data?.company_name || user?.company_name || 'My Company';
-  const logo = data?.company_logo || user?.company_logo || null;
+  const logo = data?.company_logo || data?.profile_photo || user?.company_logo || user?.profile_photo || null;
   const designation = data?.designation || user?.designation || 'HR Manager';
 
   return {
