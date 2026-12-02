@@ -158,12 +158,13 @@ export default function SuperAdminCandidates({ onToast }) {
       setPanelType('VIEW_PROFILE');
       setPanelTitle('Candidate Profile Workspace');
       setPanelOpen(true);
-    } else if (actionType === 'MESSAGE') {
-      onToast(`Message client workflow initiated for candidate: ${record.full_name}`);
     } else if (actionType === 'REVIEW') {
       onToast(`Marked ${record.full_name} profile for administrator verification.`);
-    } else if (actionType === 'SUSPEND' || actionType === 'ACTIVATE') {
-      const newStatus = actionType === 'SUSPEND' ? 'SUSPENDED' : 'ACTIVE';
+    } else if (actionType === 'SUSPEND' || actionType === 'DEACTIVATE' || actionType === 'ACTIVATE') {
+      const newStatus =
+        actionType === 'SUSPEND' ? 'SUSPENDED' : actionType === 'DEACTIVATE' ? 'INACTIVE' : 'ACTIVE';
+      const actionLabel =
+        actionType === 'SUSPEND' ? 'suspended' : actionType === 'DEACTIVATE' ? 'deactivated' : 'activated';
       updateUserStatusService(record.id, newStatus).then((result) => {
         if (!result.success) {
           onToast(result.message);
@@ -181,7 +182,7 @@ export default function SuperAdminCandidates({ onToast }) {
         setSelectedCandidate((prev) =>
           prev && prev.id === record.id ? { ...prev, status: newStatus } : prev
         );
-        onToast(`Candidate account: ${record.full_name} ${actionType === 'SUSPEND' ? 'suspended' : 'activated'} successfully.`);
+        onToast(`Candidate account: ${record.full_name} ${actionLabel} successfully.`);
       });
     } else if (actionType === 'DELETE') {
       setDeleteTarget(record);

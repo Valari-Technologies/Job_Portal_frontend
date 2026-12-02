@@ -576,27 +576,33 @@ export default function CandidateSidePanel({
                   {/* Drawer bottom actions */}
                   <div className="border-t border-slate-150 bg-slate-50 p-5 flex items-center gap-3.5 mt-6">
                     <button 
-                      onClick={() => {
-                        onActionSubmit('MESSAGE', candidate);
-                        onClose();
-                      }}
-                      className="flex-1 rounded-xl border border-slate-200 bg-white py-3 text-base font-extrabold text-slate-700 hover:bg-slate-50"
+                      type="button"
+                      onClick={onClose}
+                      className="flex-1 rounded-xl border border-slate-200 bg-white py-3 text-base font-extrabold text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
                     >
-                      Send Message
+                      Close
                     </button>
-                    <button 
-                      onClick={() => {
-                        onActionSubmit(String(candidate.status || '').toUpperCase() === 'SUSPENDED' ? 'ACTIVATE' : 'SUSPEND', candidate);
-                        onClose();
-                      }}
-                      className={`flex-1 rounded-xl py-3 text-base font-extrabold text-white transition-colors ${
-                        String(candidate.status || '').toUpperCase() === 'SUSPENDED' 
-                          ? 'bg-emerald-600 hover:bg-emerald-700' 
-                          : 'bg-red-650 hover:bg-red-700'
-                      }`}
-                    >
-                      {String(candidate.status || '').toUpperCase() === 'SUSPENDED' ? 'Activate Account' : 'Suspend Account'}
-                    </button>
+                    {(() => {
+                      const isInactiveOrSuspended = ['INACTIVE', 'SUSPENDED'].includes(
+                        String(candidate.status || 'ACTIVE').toUpperCase()
+                      );
+                      return (
+                        <button 
+                          type="button"
+                          onClick={() => {
+                            onActionSubmit(isInactiveOrSuspended ? 'ACTIVATE' : 'DEACTIVATE', candidate);
+                            onClose();
+                          }}
+                          className={`flex-1 rounded-xl py-3 text-base font-extrabold text-white shadow-xs transition-colors cursor-pointer ${
+                            isInactiveOrSuspended
+                              ? 'bg-emerald-600 hover:bg-emerald-700'
+                              : 'bg-amber-600 hover:bg-amber-700'
+                          }`}
+                        >
+                          {isInactiveOrSuspended ? 'Activate Account' : 'Deactivate Account'}
+                        </button>
+                      );
+                    })()}
                   </div>
                 </>
               ) : (

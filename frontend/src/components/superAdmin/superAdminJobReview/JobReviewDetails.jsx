@@ -288,12 +288,21 @@ export default function JobReviewDetails({ job, onBack, onDecision }) {
               <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider">Moderation Decision</h4>
 
               {job.status !== 'PUBLISHED' && (
-                <button
-                  onClick={() => setModalType('APPROVE')}
-                  className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl transition-colors shadow-2xs"
-                >
-                  ✓ Approve & Publish Job
-                </button>
+                <>
+                  {emp.verification_status !== 'APPROVED' && (
+                    <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
+                      Employer status is {emp.verification_status || 'PENDING'}. Only APPROVED employers can have jobs published.
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    disabled={emp.verification_status !== 'APPROVED'}
+                    onClick={() => setModalType('APPROVE')}
+                    className="w-full py-3 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-extrabold text-xs rounded-xl transition-colors shadow-2xs cursor-pointer"
+                  >
+                    ✓ Approve & Publish Job
+                  </button>
+                </>
               )}
 
               {job.status !== 'REJECTED' && (

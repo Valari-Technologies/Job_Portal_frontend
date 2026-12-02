@@ -278,21 +278,34 @@ export function JobReviewQueue({
 
                   {/* Action Buttons */}
                   <div className="flex flex-wrap items-center justify-between border-t border-slate-100 pt-4 gap-3">
-                    <div className="flex items-center space-x-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {j.status === 'PENDING_REVIEW' && (
                         <>
                           <button
+                            type="button"
+                            disabled={verificationStatus !== 'APPROVED'}
+                            title={
+                              verificationStatus !== 'APPROVED'
+                                ? `Cannot approve: employer is ${verificationStatus}`
+                                : 'Approve and publish job'
+                            }
                             onClick={() => onQuickAction && onQuickAction(j, 'APPROVE')}
-                            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl transition-colors shadow-2xs"
+                            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-500 disabled:cursor-not-allowed text-white font-bold text-xs rounded-xl transition-colors shadow-2xs cursor-pointer"
                           >
                             Approve Job
                           </button>
                           <button
+                            type="button"
                             onClick={() => onQuickAction && onQuickAction(j, 'REJECT')}
-                            className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl transition-colors shadow-2xs"
+                            className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs rounded-xl transition-colors shadow-2xs cursor-pointer"
                           >
                             Reject Job
                           </button>
+                          {verificationStatus !== 'APPROVED' && (
+                            <span className="text-[11px] font-bold text-rose-600">
+                              Employer is {verificationStatus}
+                            </span>
+                          )}
                         </>
                       )}
                     </div>
