@@ -301,9 +301,7 @@ export async function updateSuperAdminSettings(settingsData) {
 /**
  * Change Super Admin Password
  */
-export async function changeSuperAdminPassword({ currentPassword, newPassword }) {
-  await new Promise(resolve => setTimeout(resolve, 400));
-  
+export async function changeSuperAdminPassword({ currentPassword, newPassword, confirmPassword }) {
   if (!currentPassword || !newPassword) {
     throw new Error('Current password and new password are required.');
   }
@@ -312,8 +310,21 @@ export async function changeSuperAdminPassword({ currentPassword, newPassword })
     throw new Error('New password must be at least 8 characters long.');
   }
 
-  // Verification placeholder: in real Django backend POST /api/v1/auth/password/change/
-  return { success: true, message: 'Password changed successfully.' };
+  const response = await fetchWithAuth(`${API_BASE_URL}/accounts/change-password/`, {
+    method: 'POST',
+    body: JSON.stringify({
+      current_password: currentPassword,
+      new_password: newPassword,
+      confirm_new_password: confirmPassword ?? newPassword,
+    }),
+  });
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.detail || data.message || 'Unable to update password. Please check your current password.');
+  }
+
+  return data;
 }
 
 /**

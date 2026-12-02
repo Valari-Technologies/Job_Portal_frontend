@@ -115,15 +115,24 @@ export default function SuperAdminAccountSettings() {
       setPasswordError('Password must be at least 8 characters long.');
       return;
     }
+    if (!/[A-Z]/.test(passwordForm.newPassword)) {
+      setPasswordError('Password must contain at least one uppercase letter.');
+      return;
+    }
+    if (!/[0-9!@#$%^&*(),.?":{}|<>]/.test(passwordForm.newPassword)) {
+      setPasswordError('Password must contain at least one number or special character.');
+      return;
+    }
 
     setIsChangingPassword(true);
     try {
-      await changeSuperAdminPassword({
+      const res = await changeSuperAdminPassword({
         currentPassword: passwordForm.currentPassword,
-        newPassword: passwordForm.newPassword
+        newPassword: passwordForm.newPassword,
+        confirmPassword: passwordForm.confirmPassword
       });
       setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
-      showToast('Password updated successfully.');
+      showToast(res?.message || 'Password updated successfully.');
     } catch (err) {
       console.error(err);
       setPasswordError(err.message || 'Unable to update password. Please check your credentials.');
