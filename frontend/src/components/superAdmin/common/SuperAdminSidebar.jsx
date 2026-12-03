@@ -60,17 +60,25 @@ export default function SuperAdminSidebar({ activeItem, onItemClick }) {
     }
   ];
 
-  // Accordion Expand State: track which group name is open
-  const [expandedGroup, setExpandedGroup] = useState(() => {
-    if (activeItem === 'overview') return null;
-    const matchingGroup = menuGroups.find(g =>
-      g.items.some(item => item.id === activeItem)
-    );
-    return matchingGroup ? matchingGroup.group : null;
-  });
+  const activeGroup = activeItem === 'overview'
+    ? null
+    : (menuGroups.find(g => g.items.some(item => item.id === activeItem))?.group ?? null);
+
+  // Accordion Expand State: auto-syncs to activeItem's group on navigation, while allowing manual toggle
+  const [manualExpandedGroup, setManualExpandedGroup] = useState(undefined);
+  const [lastActiveItem, setLastActiveItem] = useState(activeItem);
+
+  if (activeItem !== lastActiveItem) {
+    setLastActiveItem(activeItem);
+    if (manualExpandedGroup !== undefined) {
+      setManualExpandedGroup(undefined);
+    }
+  }
+
+  const expandedGroup = manualExpandedGroup !== undefined ? manualExpandedGroup : activeGroup;
 
   const handleGroupHeaderClick = (groupName) => {
-    setExpandedGroup(expandedGroup === groupName ? null : groupName);
+    setManualExpandedGroup(expandedGroup === groupName ? null : groupName);
   };
 
   return (
