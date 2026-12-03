@@ -69,21 +69,25 @@ export async function getOverviewMetrics(range = '7days', location = {}) {
   const data = await fetchOverviewRawData(range, location);
   const m = data.metrics || {};
   return {
+    admins: {
+      value: m.total_admins?.value ?? 0,
+      pctChange: m.total_admins?.pct_change ?? "0.0%",
+      subtitle: m.total_admins?.subtitle ?? ''
+    },
     candidates: {
       value: m.candidate_registrations?.value ?? 0,
-      pctChange: m.candidate_registrations?.change ?? "0.0%"
+      pctChange: m.candidate_registrations?.change ?? "0.0%",
+      subtitle: ''
     },
     employers: {
-      value: m.verified_employers?.value ?? 0,
-      pctChange: m.verified_employers?.pct_change ?? "0.0%"
+      value: m.active_employers?.value ?? m.verified_employers?.value ?? 0,
+      pctChange: m.active_employers?.pct_change ?? m.verified_employers?.pct_change ?? "0.0%",
+      subtitle: m.active_employers?.subtitle ?? ''
     },
     liveJobs: {
       value: m.active_jobs?.value ?? 0,
-      pctChange: m.active_jobs?.change ?? "0.0%"
-    },
-    applications: {
-      value: m.applications?.value ?? 0,
-      pctChange: m.applications?.change ?? "0.0%"
+      pctChange: m.active_jobs?.change ?? "0.0%",
+      subtitle: m.active_jobs?.subtitle ?? ''
     }
   };
 }

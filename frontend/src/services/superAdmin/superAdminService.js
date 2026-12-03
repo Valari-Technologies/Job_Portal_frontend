@@ -71,10 +71,12 @@ export async function createCandidateService(payload) {
       method: 'POST',
       body: JSON.stringify({
         email: payload.email,
-        password: payload.password,
-        confirm_password: payload.confirmPassword || payload.confirm_password,
+        password: payload.send_invite ? null : payload.password,
+        confirm_password: payload.send_invite ? null : (payload.confirmPassword || payload.confirm_password),
+        send_invite: Boolean(payload.send_invite),
         full_name: payload.full_name || payload.fullName,
         phone_number: payload.mobile_number || payload.phone_number,
+        profile_photo: payload.profile_photo || null,
         role: 'CANDIDATE',
         status: payload.status || 'ACTIVE',
         date_of_birth: payload.dob || payload.date_of_birth,
@@ -82,8 +84,9 @@ export async function createCandidateService(payload) {
         location_id: payload.location_id,
         expected_salary_min: payload.salary_min !== undefined ? payload.salary_min : payload.expected_salary_min,
         expected_salary_max: payload.salary_max !== undefined ? payload.salary_max : payload.expected_salary_max,
-        preferred_job_type: payload.job_type || payload.preferred_job_type,
-        preferred_work_mode_id: payload.work_mode_id || payload.preferred_work_mode_id,
+        preferred_job_type: payload.job_type || payload.preferred_job_type || null,
+        preferred_work_mode: payload.work_mode || payload.preferred_work_mode || null,
+        preferred_work_mode_id: payload.work_mode_id || payload.preferred_work_mode_id || null,
       }),
     });
 
@@ -92,17 +95,18 @@ export async function createCandidateService(payload) {
     if (!response.ok) {
       let message = 'Failed to create candidate account.';
       if (typeof data === 'object' && data !== null) {
-        if (data.email) {
-          message = Array.isArray(data.email) ? data.email[0] : data.email;
-        } else if (data.password) {
-          message = Array.isArray(data.password) ? data.password[0] : data.password;
-        } else if (data.confirmPassword || data.confirm_password) {
-          const field = data.confirmPassword || data.confirm_password;
-          message = Array.isArray(field) ? field[0] : field;
-        } else if (data.detail) {
+        if (data.detail) {
           message = data.detail;
         } else if (data.message) {
           message = data.message;
+        } else {
+          const errorParts = Object.entries(data).map(([key, val]) => {
+            const text = Array.isArray(val) ? val.join(' ') : String(val);
+            return `${key}: ${text}`;
+          });
+          if (errorParts.length > 0) {
+            message = errorParts.join(' | ');
+          }
         }
       }
       return { success: false, message, errors: data };

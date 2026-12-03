@@ -1,13 +1,14 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+
 import { useNavigate } from 'react-router-dom';
 import { useSuperAdminUser } from '../../../context/SuperAdminUserContext';
 import OverviewMetricCard from '../../../components/superAdmin/superAdminOverview/OverviewMetricCard';
 import OverviewChart from '../../../components/superAdmin/superAdminOverview/OverviewChart';
-import { 
-  ActionRequiredCard, 
-  JobActivityCard, 
-  TopHiringDistrictsCard, 
-  RecentActivityCard 
+import {
+  ActionRequiredCard,
+  JobActivityCard,
+  TopHiringDistrictsCard,
+  RecentActivityCard
 } from '../../../components/superAdmin/superAdminOverview/OverviewPanels';
 import SuperAdminSidePanel from '../../../components/superAdmin/common/SuperAdminSidePanel';
 import {
@@ -121,14 +122,14 @@ export default function SuperAdminOverview({ globalDetailsRecord, setGlobalDetai
   // Export report to CSV
   const handleExportCSV = () => {
     if (!metrics) return;
-    
-    const csvContent = "data:text/csv;charset=utf-8," 
+
+    const csvContent = "data:text/csv;charset=utf-8,"
       + "Metric,Count,PctChange\n"
+      + `Total Admins,${metrics.admins.value},${metrics.admins.pctChange}\n`
       + `Total Candidates,${metrics.candidates.value},${metrics.candidates.pctChange}\n`
       + `Active Employers,${metrics.employers.value},${metrics.employers.pctChange}\n`
-      + `Live Jobs,${metrics.liveJobs.value},${metrics.liveJobs.pctChange}\n`
-      + `Applications this month,${metrics.applications.value},${metrics.applications.pctChange}\n`;
-      
+      + `Live Jobs,${metrics.liveJobs.value},${metrics.liveJobs.pctChange}\n`;
+
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
@@ -248,7 +249,7 @@ export default function SuperAdminOverview({ globalDetailsRecord, setGlobalDetai
       <div className="rounded-2xl border border-red-100 bg-red-50 p-6 text-center">
         <h3 className="text-sm font-bold text-red-800">Error Loading Dashboard</h3>
         <p className="text-xs text-red-600 mt-1">{error}</p>
-        <button 
+        <button
           onClick={() => { setError(null); setReloadKey(k => k + 1); }}
           className="mt-4 rounded-xl bg-red-600 px-4 py-2 text-xs font-bold text-white hover:bg-red-700 transition-colors"
         >
@@ -271,7 +272,7 @@ export default function SuperAdminOverview({ globalDetailsRecord, setGlobalDetai
             <span className="sm:hidden inline">Updated: </span>
             {lastUpdated}
           </span>
-          <button 
+          <button
             type="button"
             onClick={handleExportCSV}
             className="flex-1 sm:flex-none justify-center flex items-center gap-2 rounded-xl bg-teal-600 px-3.5 sm:px-4.5 py-2.5 text-xs font-extrabold text-white shadow-md shadow-teal-600/20 hover:bg-teal-700 transition-colors cursor-pointer whitespace-nowrap"
@@ -287,10 +288,25 @@ export default function SuperAdminOverview({ globalDetailsRecord, setGlobalDetai
       {/* Top Metrics Row */}
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
         <OverviewMetricCard
+          title="Total admins"
+          value={metrics.admins.value}
+          pctChange={metrics.admins.pctChange}
+          subtitle={metrics.admins.subtitle}
+          color="purple"
+          onClick={() => navigate('/super-admin/admins')}
+          icon={
+            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          }
+        />
+        <OverviewMetricCard
           title="Total candidates"
           value={metrics.candidates.value}
           pctChange={metrics.candidates.pctChange}
+          subtitle={metrics.candidates.subtitle}
           color="teal"
+          onClick={() => navigate('/super-admin/candidates')}
           icon={
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
@@ -301,7 +317,9 @@ export default function SuperAdminOverview({ globalDetailsRecord, setGlobalDetai
           title="Active employers"
           value={metrics.employers.value}
           pctChange={metrics.employers.pctChange}
+          subtitle={metrics.employers.subtitle}
           color="blue"
+          onClick={() => navigate('/super-admin/employers')}
           icon={
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
@@ -312,21 +330,12 @@ export default function SuperAdminOverview({ globalDetailsRecord, setGlobalDetai
           title="Live jobs"
           value={metrics.liveJobs.value}
           pctChange={metrics.liveJobs.pctChange}
+          subtitle={metrics.liveJobs.subtitle}
           color="indigo"
+          onClick={() => navigate('/super-admin/job-review')}
           icon={
             <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
-          }
-        />
-        <OverviewMetricCard
-          title="Applications this month"
-          value={metrics.applications.value}
-          pctChange={metrics.applications.pctChange}
-          color="purple"
-          icon={
-            <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
           }
         />
@@ -335,34 +344,34 @@ export default function SuperAdminOverview({ globalDetailsRecord, setGlobalDetai
       {/* Main Grid: Trend Chart and Action Required */}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <OverviewChart 
-            data={trends} 
-            range={range} 
-            onRangeChange={setRange} 
+          <OverviewChart
+            data={trends}
+            range={range}
+            onRangeChange={setRange}
           />
         </div>
         <div>
-          <ActionRequiredCard 
-            queues={queues} 
-            onOpenQueue={handleOpenQueue} 
+          <ActionRequiredCard
+            queues={queues}
+            onOpenQueue={handleOpenQueue}
           />
         </div>
       </div>
 
       {/* Grid: Job Activity, Top Districts, Recent Activity */}
       <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3 items-stretch scroll-mt-8">
-        <JobActivityCard 
-          jobActivity={jobActivity} 
+        <JobActivityCard
+          jobActivity={jobActivity}
           onViewJobReview={() => handleOpenQueue('jobsPendingReview', 'Jobs pending review')}
         />
-        
-        <TopHiringDistrictsCard 
+
+        <TopHiringDistrictsCard
           districts={districts}
           onViewAllDistricts={() => setDistrictsModalOpen(true)}
         />
-        
-        <RecentActivityCard 
-          activities={activities} 
+
+        <RecentActivityCard
+          activities={activities}
           onOpenRecord={handleOpenActivity}
         />
       </div>
@@ -397,7 +406,7 @@ export default function SuperAdminOverview({ globalDetailsRecord, setGlobalDetai
           <div className="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
             <div className="flex items-center justify-between border-b border-slate-100 pb-4 mb-4">
               <h3 className="text-base font-bold text-slate-800">Tamil Nadu Hiring Districts</h3>
-              <button 
+              <button
                 onClick={() => setDistrictsModalOpen(false)}
                 className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-50"
               >
@@ -406,7 +415,7 @@ export default function SuperAdminOverview({ globalDetailsRecord, setGlobalDetai
                 </svg>
               </button>
             </div>
-            
+
             <div className="space-y-3 max-h-96 overflow-y-auto pr-1">
               {districts.map((d, i) => (
                 <div key={i} className="flex items-center justify-between text-xs border-b border-slate-50 pb-2">

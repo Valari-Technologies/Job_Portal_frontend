@@ -1,8 +1,17 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Upload, Eye, EyeOff, AlertCircle } from 'lucide-react';
+import { Upload, Eye, EyeOff, AlertCircle, Mail } from 'lucide-react';
 import { createCandidateService } from '../../../services/superAdmin/superAdminService';
 import CascadingLocationSelector from '../../shared/CascadingLocationSelector';
+
+function fileToDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
 
 export default function AddCandidateForm() {
   const navigate = useNavigate();
@@ -12,6 +21,7 @@ export default function AddCandidateForm() {
     countryCode: '+91',
     mobileNumber: '',
     email: '',
+    sendSetupEmail: true,
     password: '',
     confirmPassword: '',
     profilePhoto: null,
@@ -86,16 +96,18 @@ export default function AddCandidateForm() {
       }
     }
 
-    if (!formState.password) {
-      newErrors.password = 'Password is required.';
-    } else if (formState.password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters long.';
-    }
+    if (!formState.sendSetupEmail) {
+      if (!formState.password) {
+        newErrors.password = 'Password is required.';
+      } else if (formState.password.length < 8) {
+        newErrors.password = 'Password must be at least 8 characters long.';
+      }
 
-    if (!formState.confirmPassword) {
-      newErrors.confirmPassword = 'Confirm Password is required.';
-    } else if (formState.password !== formState.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match.';
+      if (!formState.confirmPassword) {
+        newErrors.confirmPassword = 'Confirm Password is required.';
+      } else if (formState.password !== formState.confirmPassword) {
+        newErrors.confirmPassword = 'Passwords do not match.';
+      }
     }
 
     if (formState.salaryMin !== '' && Number(formState.salaryMin) < 0) {
@@ -133,13 +145,16 @@ export default function AddCandidateForm() {
     setIsSubmitting(true);
     try {
       const selectedLocationId = formState.localityId || formState.cityId || formState.districtId || formState.stateId || null;
+      const photoDataUrl = formState.profilePhoto ? await fileToDataUrl(formState.profilePhoto) : null;
 
       const payload = {
         full_name: formState.fullName.trim(),
         mobile_number: `${formState.countryCode}${formState.mobileNumber.trim()}`,
         email: formState.email.trim(),
-        password: formState.password,
-        confirmPassword: formState.confirmPassword,
+        send_invite: formState.sendSetupEmail,
+        password: formState.sendSetupEmail ? null : formState.password,
+        confirmPassword: formState.sendSetupEmail ? null : formState.confirmPassword,
+        profile_photo: photoDataUrl,
         dob: formState.dob || null,
         gender: formState.gender || null,
         location_id: selectedLocationId ? Number(selectedLocationId) : null,
@@ -177,6 +192,13 @@ export default function AddCandidateForm() {
           if (res.errors.preferred_job_type) fieldErrors.jobType = fmtErr(res.errors.preferred_job_type);
           if (res.errors.preferred_work_mode) fieldErrors.workMode = fmtErr(res.errors.preferred_work_mode);
           setErrors(prev => ({ ...prev, ...fieldErrors }));
+          setTimeout(() => {
+            const firstErrorEl = document.querySelector('[data-error="true"] input, [data-error="true"] select');
+            if (firstErrorEl) {
+              firstErrorEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              firstErrorEl.focus();
+            }
+          }, 50);
         }
       }
     } catch (err) {
@@ -285,67 +307,103 @@ export default function AddCandidateForm() {
                 {errors.email && <p className="text-xs text-red-500 font-semibold">{errors.email}</p>}
               </div>
 
-              {/* Password */}
-              <div className="space-y-1.5" data-error={!!errors.password}>
-                <label htmlFor="password" className="text-[13px] font-bold text-slate-700">Password *</label>
-                <div className="relative">
-                  <input 
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    value={formState.password}
+              {/* Account Setup Email Option */}
+              <div className="md:col-span-2 rounded-xl border border-teal-100 bg-teal-50/50 p-3.5">
+                <label className="flex items-start gap-3 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={formState.sendSetupEmail}
                     onChange={(e) => {
-                      setFormState(prev => ({ ...prev, password: e.target.value }));
-                      if (errors.password) setErrors(prev => ({ ...prev, password: null }));
+                      const checked = e.target.checked;
+                      setFormState(prev => ({
+                        ...prev,
+                        sendSetupEmail: checked,
+                        password: checked ? '' : prev.password,
+                        confirmPassword: checked ? '' : prev.confirmPassword,
+                      }));
+                      if (checked) {
+                        setErrors(prev => ({ ...prev, password: null, confirmPassword: null }));
+                      }
                     }}
-                    placeholder="Minimum 8 characters"
-                    className={`w-full rounded-xl border px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-800 focus:outline-none min-h-[44px] ${
-                      errors.password 
-                        ? 'border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500' 
-                        : 'border-slate-200 focus:border-teal-500 focus:ring-1 focus:ring-teal-500'
-                    }`}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500 cursor-pointer"
                   />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-                {errors.password && <p className="text-xs text-red-500 font-semibold">{errors.password}</p>}
+                  <div className="space-y-0.5">
+                    <span className="text-[13px] font-bold text-slate-800 flex items-center gap-1.5">
+                      <Mail className="h-3.5 w-3.5 text-teal-600" />
+                      Send account setup email to candidate
+                    </span>
+                    <p className="text-[11px] font-medium text-slate-500">
+                      Candidate receives an invite link by email to set their own password. Super Admin never sees or handles their password.
+                    </p>
+                  </div>
+                </label>
               </div>
 
-              {/* Confirm Password */}
-              <div className="space-y-1.5" data-error={!!errors.confirmPassword}>
-                <label htmlFor="confirmPassword" className="text-[13px] font-bold text-slate-700">Confirm Password *</label>
-                <div className="relative">
-                  <input 
-                    id="confirmPassword"
-                    type={showConfirmPassword ? 'text' : 'password'}
-                    value={formState.confirmPassword}
-                    onChange={(e) => {
-                      setFormState(prev => ({ ...prev, confirmPassword: e.target.value }));
-                      if (errors.confirmPassword) setErrors(prev => ({ ...prev, confirmPassword: null }));
-                    }}
-                    placeholder="Re-enter password"
-                    className={`w-full rounded-xl border px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-800 focus:outline-none min-h-[44px] ${
-                      errors.confirmPassword 
-                        ? 'border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500' 
-                        : 'border-slate-200 focus:border-teal-500 focus:ring-1 focus:ring-teal-500'
-                    }`}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
-                    aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
-                  >
-                    {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
-                </div>
-                {errors.confirmPassword && <p className="text-xs text-red-500 font-semibold">{errors.confirmPassword}</p>}
-              </div>
+              {!formState.sendSetupEmail && (
+                <>
+                  {/* Password */}
+                  <div className="space-y-1.5" data-error={!!errors.password}>
+                    <label htmlFor="password" className="text-[13px] font-bold text-slate-700">Password *</label>
+                    <div className="relative">
+                      <input 
+                        id="password"
+                        type={showPassword ? 'text' : 'password'}
+                        value={formState.password}
+                        onChange={(e) => {
+                          setFormState(prev => ({ ...prev, password: e.target.value }));
+                          if (errors.password) setErrors(prev => ({ ...prev, password: null }));
+                        }}
+                        placeholder="Minimum 8 characters"
+                        className={`w-full rounded-xl border px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-800 focus:outline-none min-h-[44px] ${
+                          errors.password 
+                            ? 'border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500' 
+                            : 'border-slate-200 focus:border-teal-500 focus:ring-1 focus:ring-teal-500'
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword(!showPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                    {errors.password && <p className="text-xs text-red-500 font-semibold">{errors.password}</p>}
+                  </div>
+
+                  {/* Confirm Password */}
+                  <div className="space-y-1.5" data-error={!!errors.confirmPassword}>
+                    <label htmlFor="confirmPassword" className="text-[13px] font-bold text-slate-700">Confirm Password *</label>
+                    <div className="relative">
+                      <input 
+                        id="confirmPassword"
+                        type={showConfirmPassword ? 'text' : 'password'}
+                        value={formState.confirmPassword}
+                        onChange={(e) => {
+                          setFormState(prev => ({ ...prev, confirmPassword: e.target.value }));
+                          if (errors.confirmPassword) setErrors(prev => ({ ...prev, confirmPassword: null }));
+                        }}
+                        placeholder="Re-enter password"
+                        className={`w-full rounded-xl border px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-800 focus:outline-none min-h-[44px] ${
+                          errors.confirmPassword 
+                            ? 'border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500' 
+                            : 'border-slate-200 focus:border-teal-500 focus:ring-1 focus:ring-teal-500'
+                        }`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
+                        aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
+                      >
+                        {showConfirmPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                      </button>
+                    </div>
+                    {errors.confirmPassword && <p className="text-xs text-red-500 font-semibold">{errors.confirmPassword}</p>}
+                  </div>
+                </>
+              )}
             </div>
           </div>
         </div>

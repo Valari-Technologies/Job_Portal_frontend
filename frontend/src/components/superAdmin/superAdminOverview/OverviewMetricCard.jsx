@@ -1,6 +1,4 @@
-export default function OverviewMetricCard({ title, value, pctChange, icon, color = 'teal' }) {
-  const isPositive = !String(pctChange ?? '').startsWith('-');
-  
+export default function OverviewMetricCard({ title, value, subtitle, icon, color = 'teal', onClick }) {
   // Icon colors mapping
   const colorMap = {
     teal: {
@@ -28,15 +26,21 @@ export default function OverviewMetricCard({ title, value, pctChange, icon, colo
   const selectedColor = colorMap[color] || colorMap.teal;
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition-all duration-200 hover:shadow-md hover:border-slate-300">
-      <div className="flex items-center justify-between">
-        <div className="space-y-2">
-          <span className="text-sm font-black text-slate-600 uppercase tracking-wider">{title}</span>
+    <div
+      onClick={onClick}
+      className={`rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition-all duration-200 hover:shadow-md hover:border-slate-300 ${onClick ? 'cursor-pointer' : ''}`}
+    >
+      <div className="flex items-center justify-between gap-3">
+        <div className="space-y-1.5 min-w-0">
+          <span className="text-sm font-black text-slate-600 uppercase tracking-wider block">{title}</span>
           <h3 className="text-3xl font-black text-slate-800 tracking-tight">
             {value ? value.toLocaleString() : '0'}
           </h3>
+          {subtitle && (
+            <p className="text-[11px] font-semibold text-slate-500 truncate">{subtitle}</p>
+          )}
         </div>
-        <div className={`flex h-12 w-12 items-center justify-center rounded-xl ${selectedColor.bg} ${selectedColor.text} border ${selectedColor.border}`}>
+        <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${selectedColor.bg} ${selectedColor.text} border ${selectedColor.border}`}>
           {icon}
         </div>
       </div>

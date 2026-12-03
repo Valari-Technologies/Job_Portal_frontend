@@ -27,6 +27,21 @@ function EmployerActionMenu({ employer, onSelectEmployer, onDeleteEmployer }) {
   );
 }
 
+function getEmployerState(emp) {
+  if (emp.location?.state) return emp.location.state;
+  if (emp.location?.full_path) return emp.location.full_path.split('->')[0].trim();
+  if (emp.company_address) {
+    const addr = emp.company_address.trim();
+    if (addr.includes('->')) return addr.split('->')[0].trim();
+    if (addr.includes(',')) {
+      const parts = addr.split(',').map((p) => p.trim()).filter(Boolean);
+      if (parts.length > 0) return parts[parts.length - 1];
+    }
+    return addr;
+  }
+  return emp.location?.name || 'All Locations';
+}
+
 export default function EmployerTable({ 
   employers = [], 
   onSelectEmployer, 
@@ -91,11 +106,7 @@ export default function EmployerTable({
           <tbody className="divide-y divide-slate-100 text-sm font-bold text-slate-800">
             {employers.map((emp) => {
               const isSelected = selectedEmployer && String(selectedEmployer.id) === String(emp.id);
-              const locationState = emp.location?.state || 
-                                    (emp.location?.full_path ? emp.location.full_path.split('->')[0].trim() : null) || 
-                                    (emp.company_address ? emp.company_address.split('->')[0].trim() : null) || 
-                                    emp.location?.name || 
-                                    'All Locations';
+              const locationState = getEmployerState(emp);
               const companyInitial = emp.company_name ? emp.company_name.charAt(0).toUpperCase() : (emp.full_name ? emp.full_name.charAt(0).toUpperCase() : 'E');
               
               return (
