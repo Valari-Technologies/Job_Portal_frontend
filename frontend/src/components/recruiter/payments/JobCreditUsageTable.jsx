@@ -45,7 +45,7 @@ export default function JobCreditUsageTable({ usageJobs = [] }) {
                   <td className="py-3.5 px-4 text-slate-600 font-semibold font-mono text-[11px]">
                     <div className="flex items-center gap-1.5">
                       <Calendar className="h-3.5 w-3.5 text-slate-400" />
-                      <span>{item.date}</span>
+                      <span>{item.date || item.created_at || '—'}</span>
                     </div>
                   </td>
                   <td className="py-3.5 px-4 text-slate-700 font-semibold">
@@ -53,16 +53,29 @@ export default function JobCreditUsageTable({ usageJobs = [] }) {
                   </td>
                   <td className="py-3.5 px-4 font-extrabold text-indigo-700">
                     <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-indigo-50 border border-indigo-100 text-[11px]">
-                      -1 Credit
+                      -{item.credits_used ?? 1} {(item.credits_used ?? 1) === 1 ? 'Credit' : 'Credits'}
                     </span>
                   </td>
                   <td className="py-3.5 px-4 font-bold text-slate-900">
                     {item.remaining_balance ?? item.remaining ?? '—'} Credits
                   </td>
                   <td className="py-3.5 px-4 text-right">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-extrabold uppercase">
-                      <CheckCircle2 className="h-3 w-3" /> Live
-                    </span>
+                    {(() => {
+                      const st = String(item.status || 'LIVE').toUpperCase();
+                      const isLive = st === 'PUBLISHED' || st === 'ACTIVE' || st === 'LIVE';
+                      const isPending = st === 'PENDING_REVIEW' || st === 'PENDING';
+                      const badgeCls = isLive
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : isPending
+                        ? 'bg-amber-50 text-amber-700 border-amber-200'
+                        : 'bg-slate-100 text-slate-600 border-slate-200';
+                      const label = isLive ? 'Live' : isPending ? 'Pending' : st.replace(/_/g, ' ');
+                      return (
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[10px] font-extrabold uppercase ${badgeCls}`}>
+                          {isLive && <CheckCircle2 className="h-3 w-3" />} {label}
+                        </span>
+                      );
+                    })()}
                   </td>
                 </tr>
               ))}

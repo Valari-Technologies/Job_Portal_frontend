@@ -1,8 +1,18 @@
 import { authenticatedFetch, getAuthenticatedUser } from '../auth/adminAuthService';
 import { getRecruiterApplicationsData, updateApplicationStatusService } from './recruiterApplicationsService';
 
-const STORAGE_KEY = 'statejobz_recruiter_interviews';
+const STORAGE_KEY_PREFIX = 'statejobz_recruiter_interviews';
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
+
+export function getRecruiterInterviewsStorageKey() {
+  try {
+    const user = getAuthenticatedUser();
+    const email = (user?.email || '').toLowerCase().trim();
+    return email ? `${STORAGE_KEY_PREFIX}_${email}` : `${STORAGE_KEY_PREFIX}_default`;
+  } catch {
+    return `${STORAGE_KEY_PREFIX}_default`;
+  }
+}
 
 export function parseInterviewDateTime(scheduledDate, scheduledTime) {
   if (!scheduledDate) return null;
@@ -57,9 +67,10 @@ export function checkIsInterviewPast(scheduledDate, scheduledTime, bufferMinutes
 }
 
 export function getRecruiterInterviewsData() {
+  const storageKey = getRecruiterInterviewsStorageKey();
   let list = [];
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = localStorage.getItem(storageKey);
     list = stored ? JSON.parse(stored) : [];
   } catch {
     list = [];
@@ -149,18 +160,13 @@ export function getRecruiterInterviewsData() {
 }
 
 export async function fetchRecruiterInterviewsFromApi() {
+  const storageKey = getRecruiterInterviewsStorageKey();
   try {
     const response = await authenticatedFetch(`${API_BASE_URL}/accounts/recruiter/interviews/`);
     if (response.ok) {
       const apiInterviews = await response.json();
-      if (Array.isArray(apiInterviews) && apiInterviews.length > 0) {
-        const stored = localStorage.getItem(STORAGE_KEY);
-        const localList = stored ? JSON.parse(stored) : [];
-        const mergedMap = new Map();
-        localList.forEach(i => mergedMap.set(String(i.id), i));
-        apiInterviews.forEach(i => mergedMap.set(String(i.id), i));
-        const merged = Array.from(mergedMap.values());
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+      if (Array.isArray(apiInterviews)) {
+        localStorage.setItem(storageKey, JSON.stringify(apiInterviews));
       }
     }
   } catch (err) {
@@ -170,8 +176,9 @@ export async function fetchRecruiterInterviewsFromApi() {
 }
 
 export async function scheduleInterviewService(payload) {
+  const storageKey = getRecruiterInterviewsStorageKey();
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = localStorage.getItem(storageKey);
     const list = stored ? JSON.parse(stored) : [];
 
     const appsData = getRecruiterApplicationsData();
@@ -202,7 +209,7 @@ export async function scheduleInterviewService(payload) {
     };
 
     list.unshift(newInterview);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+    localStorage.setItem(storageKey, JSON.stringify(list));
 
     // Update application stage in pipeline to INTERVIEW
     if (payload.application_id) {
@@ -308,9 +315,10 @@ export async function scheduleInterviewService(payload) {
 }
 
 export async function updateInterviewStatusService(interviewId, status, result, notes) {
+  const storageKey = getRecruiterInterviewsStorageKey();
   try {
     let targetAppId = null;
-    const stored = localStorage.getItem(STORAGE_KEY);
+    const stored = localStorage.getItem(storageKey);
     if (stored) {
       const list = JSON.parse(stored);
       const idx = list.findIndex(i => String(i.id) === String(interviewId));
@@ -319,7 +327,7 @@ export async function updateInterviewStatusService(interviewId, status, result, 
         if (result) list[idx].result = result;
         if (notes) list[idx].notes = notes;
         targetAppId = list[idx].application_id;
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+        localStorage.setItem(storageKey, JSON.stringify(list));
       }
     }
 

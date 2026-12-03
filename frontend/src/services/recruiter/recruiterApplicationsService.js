@@ -427,7 +427,8 @@ export async function scheduleRecruiterInterviewService(applicationId, payload) 
 
   // 3. Sync to Recruiter Interview Schedule storage so /recruiter/interviews immediately shows it
   try {
-    const recIntsKey = 'statejobz_recruiter_interviews';
+    const email = (getAuthenticatedUser()?.email || '').toLowerCase().trim();
+    const recIntsKey = email ? `statejobz_recruiter_interviews_${email}` : 'statejobz_recruiter_interviews_default';
     const recStored = localStorage.getItem(recIntsKey);
     let recList = recStored ? JSON.parse(recStored) : [];
 

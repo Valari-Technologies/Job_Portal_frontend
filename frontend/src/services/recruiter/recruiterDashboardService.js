@@ -5,7 +5,12 @@ import { getRecruiterInterviewsData, fetchRecruiterInterviewsFromApi } from './r
 import { getRecruiterCommerceSummary, fetchCommerceSummaryService } from './recruiterCommerceService';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
-const DASHBOARD_CACHE_KEY = 'statejobz_recruiter_dashboard';
+const DASHBOARD_CACHE_KEY_PREFIX = 'statejobz_recruiter_dashboard';
+
+function getDashboardCacheKey() {
+  const email = (getAuthenticatedRecruiterInfo()?.email || '').toLowerCase().trim();
+  return email ? `${DASHBOARD_CACHE_KEY_PREFIX}_${email}` : `${DASHBOARD_CACHE_KEY_PREFIX}_default`;
+}
 
 export function getRecruiterDashboardData() {
   const auth = getAuthenticatedRecruiterInfo();
@@ -123,7 +128,7 @@ export async function fetchRecruiterDashboardFromApi() {
     if (response.ok) {
       const apiData = await response.json();
       if (apiData && apiData.metrics) {
-        localStorage.setItem(DASHBOARD_CACHE_KEY, JSON.stringify(apiData));
+        localStorage.setItem(getDashboardCacheKey(), JSON.stringify(apiData));
       }
     }
   } catch (err) {
