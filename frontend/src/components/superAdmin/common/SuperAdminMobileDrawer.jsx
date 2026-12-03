@@ -54,17 +54,24 @@ export default function SuperAdminMobileDrawer({ isOpen, onClose, activeItem, on
     }
   ];
 
-  // Track expanded groups
-  const [expandedGroups, setExpandedGroups] = useState(() => {
-    const activeGroup = menuGroups.find(g => g.items.some(item => item.id === activeItem));
-    return activeGroup ? { [activeGroup.group]: true } : {};
-  });
+  const activeGroupName = activeItem === 'overview'
+    ? null
+    : (menuGroups.find(g => g.items.some(item => item.id === activeItem))?.group ?? null);
+
+  // Track expanded groups (auto-expands activeItem's group on navigation)
+  const [manualGroupsState, setManualGroupsState] = useState(null);
+  const expandedGroups = manualGroupsState && manualGroupsState.forItem === activeItem
+    ? manualGroupsState.groups
+    : (activeGroupName ? { [activeGroupName]: true } : {});
 
   const toggleGroup = (groupName) => {
-    setExpandedGroups(prev => ({
-      ...prev,
-      [groupName]: !prev[groupName]
-    }));
+    setManualGroupsState({
+      forItem: activeItem,
+      groups: {
+        ...expandedGroups,
+        [groupName]: !expandedGroups[groupName]
+      }
+    });
   };
 
   // Lock and clean up body scroll bar

@@ -65,20 +65,15 @@ export default function SuperAdminSidebar({ activeItem, onItemClick }) {
     : (menuGroups.find(g => g.items.some(item => item.id === activeItem))?.group ?? null);
 
   // Accordion Expand State: auto-syncs to activeItem's group on navigation, while allowing manual toggle
-  const [manualExpandedGroup, setManualExpandedGroup] = useState(undefined);
-  const [lastActiveItem, setLastActiveItem] = useState(activeItem);
-
-  if (activeItem !== lastActiveItem) {
-    setLastActiveItem(activeItem);
-    if (manualExpandedGroup !== undefined) {
-      setManualExpandedGroup(undefined);
-    }
-  }
-
-  const expandedGroup = manualExpandedGroup !== undefined ? manualExpandedGroup : activeGroup;
+  const [manualState, setManualState] = useState(null);
+  const hasManualOverride = manualState && manualState.forItem === activeItem;
+  const expandedGroup = hasManualOverride ? manualState.group : activeGroup;
 
   const handleGroupHeaderClick = (groupName) => {
-    setManualExpandedGroup(expandedGroup === groupName ? null : groupName);
+    setManualState({
+      forItem: activeItem,
+      group: expandedGroup === groupName ? null : groupName
+    });
   };
 
   return (
