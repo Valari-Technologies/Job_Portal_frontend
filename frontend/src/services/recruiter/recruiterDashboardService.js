@@ -21,7 +21,9 @@ export function getRecruiterDashboardData() {
 
   const jobsList = jobsData.jobs || [];
   const appsList = appsData.applications || [];
-  const interviewsList = interviewsData.interviews || [];
+  const interviewsList = (interviewsData.interviews || []).filter(
+    i => String(i.status || '').toUpperCase() !== 'CANCELLED'
+  );
 
   const activeJobs = jobsList.filter(j => {
     const s = String(j.status || '').toUpperCase();

@@ -1,6 +1,13 @@
 import { Video, Phone, MapPin, UserCheck, CheckCircle2, ClipboardCheck } from 'lucide-react';
 
-export default function RecruiterInterviewCard({ interview, onClickDetails, isPastSession }) {
+export default function RecruiterInterviewCard({
+  interview,
+  onClickDetails,
+  isPastSession,
+  selectable = false,
+  isSelected = false,
+  onToggleSelect
+}) {
   const candidate = interview?.candidate || {};
   const job = interview?.job || {};
   const scheduledBy = interview?.scheduled_by || {};
@@ -75,11 +82,27 @@ export default function RecruiterInterviewCard({ interview, onClickDetails, isPa
     <div 
       onClick={() => onClickDetails(interview)}
       className={`rounded-2xl border p-5 shadow-xs transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-        isPast 
+        isSelected
+          ? 'bg-indigo-50/30 border-indigo-400'
+          : isPast 
           ? 'bg-white/90 border-slate-200 hover:border-slate-300' 
           : 'bg-white border-slate-150 hover:border-indigo-200'
       }`}
     >
+      {selectable && (
+        <div
+          className="flex items-center shrink-0"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <input
+            type="checkbox"
+            checked={isSelected}
+            onChange={() => onToggleSelect && onToggleSelect(interview.id)}
+            aria-label={`Select interview for ${candidate.full_name || 'Candidate'}`}
+            className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+          />
+        </div>
+      )}
       {/* Left: Time & Date Block */}
       <div className="sm:w-36 border-b sm:border-b-0 sm:border-r border-slate-150 pb-3 sm:pb-0 sm:pr-4">
         <span className={`text-lg font-bold block ${isPast ? 'text-slate-700' : 'text-indigo-700'}`}>

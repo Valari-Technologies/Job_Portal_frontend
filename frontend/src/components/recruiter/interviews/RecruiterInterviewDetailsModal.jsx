@@ -116,8 +116,8 @@ export default function RecruiterInterviewDetailsModal({ interview, onClose, onU
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => onUpdateStatus(interview.id, 'CANCELLED', 'REJECTED', 'Cancelled')}
-                className="px-4 py-2 rounded-xl border border-red-200 bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100 transition-colors"
+                onClick={() => onUpdateStatus(interview.id, 'CANCELLED', 'PENDING', resultNote || 'Interview cancelled')}
+                className="px-4 py-2 rounded-xl border border-red-200 bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100 transition-colors cursor-pointer"
               >
                 Cancel Interview
               </button>

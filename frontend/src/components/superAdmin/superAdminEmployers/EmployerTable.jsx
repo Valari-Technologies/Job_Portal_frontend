@@ -27,6 +27,14 @@ function EmployerActionMenu({ employer, onSelectEmployer, onDeleteEmployer }) {
   );
 }
 
+function normalizeTrustLevel(level) {
+  const raw = String(level || '').trim().toUpperCase();
+  if (!raw || raw === 'LOW') return 'NEW';
+  if (raw === 'MEDIUM') return 'BASIC';
+  if (raw === 'HIGH') return 'TRUSTED';
+  return raw;
+}
+
 function getEmployerState(emp) {
   if (emp.location?.state) return emp.location.state;
   if (emp.location?.full_path) return emp.location.full_path.split('->')[0].trim();
@@ -105,6 +113,7 @@ export default function EmployerTable({
           </thead>
           <tbody className="divide-y divide-slate-100 text-sm font-bold text-slate-800">
             {employers.map((emp) => {
+              const normalizedTrust = normalizeTrustLevel(emp.trust_level);
               const isSelected = selectedEmployer && String(selectedEmployer.id) === String(emp.id);
               const locationState = getEmployerState(emp);
               const companyInitial = emp.company_name ? emp.company_name.charAt(0).toUpperCase() : (emp.full_name ? emp.full_name.charAt(0).toUpperCase() : 'E');
@@ -146,12 +155,12 @@ export default function EmployerTable({
                   </td>
                   <td className="px-3 sm:px-4 py-2.5 sm:py-3" onClick={(e) => e.stopPropagation()}>
                     <select
-                      value={emp.trust_level || 'NEW'}
+                      value={normalizedTrust}
                       onChange={(e) => onUpdateTrustLevel && onUpdateTrustLevel(emp.id, e.target.value)}
                       className={`text-[10px] font-extrabold rounded-lg px-2 py-1 border transition-all cursor-pointer focus:outline-none focus:ring-1 focus:ring-teal-500 uppercase ${
-                        (emp.trust_level === 'TRUSTED' || emp.trust_level === 'HIGH')
+                        normalizedTrust === 'TRUSTED'
                           ? 'bg-emerald-50 border-emerald-300 text-emerald-800 font-black'
-                          : emp.trust_level === 'BASIC'
+                          : normalizedTrust === 'BASIC'
                           ? 'bg-blue-50 border-blue-200 text-blue-700'
                           : 'bg-slate-100 border-slate-200 text-slate-600'
                       }`}

@@ -12,7 +12,9 @@ export default function EmployerSidePanel({
   if (!isOpen) return null;
 
   const emp = selectedEmployer;
-  const isTrusted = emp && (emp.trust_level === 'TRUSTED' || emp.trust_level === 'HIGH');
+  const rawTrust = String(emp?.trust_level || '').trim().toUpperCase();
+  const displayTrust = !rawTrust || rawTrust === 'LOW' ? 'NEW' : rawTrust === 'MEDIUM' ? 'BASIC' : rawTrust === 'HIGH' ? 'TRUSTED' : rawTrust;
+  const isTrusted = displayTrust === 'TRUSTED';
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end font-sans">
@@ -83,11 +85,11 @@ export default function EmployerSidePanel({
                   <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
                     isTrusted
                       ? 'bg-emerald-50 border border-emerald-300 text-emerald-800 font-black'
-                      : emp.trust_level === 'BASIC'
+                      : displayTrust === 'BASIC'
                       ? 'bg-blue-50 border border-blue-200 text-blue-700'
                       : 'bg-slate-100 border border-slate-200 text-slate-600'
                   }`}>
-                    {emp.trust_level || 'NEW'}
+                    {displayTrust}
                   </span>
                 </div>
 

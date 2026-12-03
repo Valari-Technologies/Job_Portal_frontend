@@ -86,6 +86,7 @@ export function getRecruiterInterviewsData() {
       : (app.interview ? [app.interview] : []);
 
     appInterviews.forEach(inv => {
+      if (String(inv.status || '').toUpperCase() === 'CANCELLED') return;
       const invId = String(inv.id || `app_${app.id}_int`);
       const exists = list.some(i => String(i.id) === invId || (i.application_id && String(i.application_id) === String(app.id)));
       if (!exists) {
@@ -316,6 +317,7 @@ export async function scheduleInterviewService(payload) {
 
 export async function updateInterviewStatusService(interviewId, status, result, notes) {
   const storageKey = getRecruiterInterviewsStorageKey();
+  const effectiveResult = status === 'CANCELLED' ? 'PENDING' : result;
   try {
     let targetAppId = null;
     const stored = localStorage.getItem(storageKey);
@@ -324,21 +326,76 @@ export async function updateInterviewStatusService(interviewId, status, result, 
       const idx = list.findIndex(i => String(i.id) === String(interviewId));
       if (idx !== -1) {
         list[idx].status = status;
-        if (result) list[idx].result = result;
-        if (notes) list[idx].notes = notes;
+        if (effectiveResult) list[idx].result = effectiveResult;
+        if (notes !== undefined) list[idx].notes = notes;
         targetAppId = list[idx].application_id;
         localStorage.setItem(storageKey, JSON.stringify(list));
       }
     }
 
-    // Sync status with recruiter application if decision was made
-    if (targetAppId && result && (result === 'SELECTED' || result === 'REJECTED')) {
+    // Persist to live backend endpoint
+    try {
+      const url = `${API_BASE_URL}/accounts/recruiter/interviews/${interviewId}/`;
+      await authenticatedFetch(url, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          status,
+          result: effectiveResult || 'PENDING',
+          notes: notes !== undefined ? notes : undefined
+        })
+      });
+    } catch (beErr) {
+      console.warn("Backend interview update warning:", beErr);
+    }
+
+    // Sync local application stage:
+    // - Cancelled interview reverts candidate back to SHORTLISTED (never REJECTED)
+    // - Completed interview with SELECTED/REJECTED updates application stage accordingly
+    if (targetAppId) {
       try {
-        await updateApplicationStatusService(targetAppId, result);
+        if (status === 'CANCELLED') {
+          await updateApplicationStatusService(targetAppId, 'SHORTLISTED');
+        } else if (status === 'COMPLETED' && (effectiveResult === 'SELECTED' || effectiveResult === 'REJECTED')) {
+          await updateApplicationStatusService(targetAppId, effectiveResult);
+        }
       } catch (appErr) {
         console.warn("Could not update app stage for interview result:", appErr);
       }
     }
-  } catch (e) {}
+
+    await fetchRecruiterInterviewsFromApi();
+  } catch (err) {
+    console.warn("updateInterviewStatusService error:", err);
+  }
   return { success: true };
+}
+
+export async function bulkUpdateInterviewsService({ interviewIds = [], action, scheduledDate, scheduledTime, notes }) {
+  if (!Array.isArray(interviewIds) || interviewIds.length === 0) {
+    return { success: false, message: 'No interviews selected.' };
+  }
+  try {
+    const url = `${API_BASE_URL}/accounts/recruiter/interviews/bulk-action/`;
+    const response = await authenticatedFetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        interview_ids: interviewIds,
+        action,
+        scheduled_date: scheduledDate || undefined,
+        scheduled_time: scheduledTime || undefined,
+        notes: notes !== undefined ? notes : undefined
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return { success: false, message: data.detail || 'Failed to update selected interviews.' };
+    }
+    await fetchRecruiterInterviewsFromApi();
+    return { success: true, data };
+  } catch (err) {
+    console.warn("bulkUpdateInterviewsService error:", err);
+    return { success: false, message: 'Network error while updating interviews.' };
+  }
 }
