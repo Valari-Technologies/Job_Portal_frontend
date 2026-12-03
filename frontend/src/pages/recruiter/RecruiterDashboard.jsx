@@ -7,7 +7,7 @@ import {
   Calendar,
   UserPlus,
   Star,
-  Wallet,
+  Zap,
   Building2,
   Clock,
   UserCheck,
@@ -79,8 +79,9 @@ export default function RecruiterDashboard() {
     job_credits: 0
   };
 
-  const walletBalanceFormatted = commerceSummary?.wallet?.formatted_balance || "₹0.00";
-  const companyName = profile?.companySummary?.name || data?.company?.company_name || "State Jobz Technologies";
+  const remainingCredits = commerceSummary?.credits?.available ?? metrics.job_credits ?? 0;
+  const totalCredits = commerceSummary?.credits?.total_allowance ?? commerceSummary?.usage?.allowance ?? 0;
+  const companyName = profile?.companySummary?.name || data?.company?.company_name || "My Company";
 
   return (
     <RecruiterLayout activeTab="dashboard">
@@ -119,19 +120,22 @@ export default function RecruiterDashboard() {
             </Link>
           </div>
 
-          {/* Wallet Balance Card */}
+          {/* Remaining Credits Card */}
           <Link
             to="/recruiter/payments"
             className="w-full lg:w-72 rounded-2xl bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-500 p-4 sm:p-5 text-white flex items-center justify-between shadow-lg shadow-indigo-600/15 cursor-pointer hover:opacity-95 transition-all group active:scale-98"
           >
             <div className="space-y-1">
-              <span className="text-[11px] sm:text-xs font-bold text-white/90 uppercase tracking-wider block">Wallet Balance</span>
+              <span className="text-[11px] sm:text-xs font-bold text-white/90 uppercase tracking-wider block">Remaining Credits</span>
               <span className="text-xl sm:text-2xl font-black tracking-tight text-white block">
-                {walletBalanceFormatted}
+                {remainingCredits} Credits
+              </span>
+              <span className="text-[11px] font-semibold text-white/80 block">
+                {totalCredits > 0 ? `of ${totalCredits} plan credits` : 'No active plan'}
               </span>
             </div>
             <div className="h-11 w-11 sm:h-12 sm:w-12 rounded-xl bg-white/20 backdrop-blur-xs flex items-center justify-center text-white border border-white/30 shrink-0 group-hover:scale-105 transition-transform">
-              <Wallet className="h-5 w-5 sm:h-6 sm:w-6" />
+              <Zap className="h-5 w-5 sm:h-6 sm:w-6" />
             </div>
           </Link>
         </div>

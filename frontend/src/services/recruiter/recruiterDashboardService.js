@@ -47,7 +47,7 @@ export function getRecruiterDashboardData() {
     return s === 'SELECTED' || s === 'HIRED';
   }).length;
 
-  const jobCredits = commerce?.credits?.available ?? commerce?.credits?.balance ?? 10;
+  const jobCredits = commerce?.credits?.available ?? commerce?.credits?.balance ?? 0;
   const walletBalance = commerce?.wallet?.formatted_balance || '₹0.00';
 
   // Recent applications (top 5 sorted by date)
