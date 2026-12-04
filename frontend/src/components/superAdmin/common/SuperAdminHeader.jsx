@@ -160,7 +160,16 @@ export default function SuperAdminHeader({
     const refType = item.reference_type;
     if (refType === 'employer_verification') navigate('/super-admin/employer-verification');
     else if (refType === 'job_review') navigate('/super-admin/job-review');
-    else if (refType === 'admin') navigate('/super-admin/admins');
+    else if (refType === 'admin') {
+      const params = new URLSearchParams();
+      if (item.reference_id) params.set('adminId', String(item.reference_id));
+      const match = String(item.message || '').match(/change their login email to\s+([^\s]+@[^\s.]+(?:\.[^\s.]+)+)/i);
+      if (match && match[1]) {
+        params.set('newEmail', match[1].replace(/[.,;]+$/, ''));
+      }
+      const qs = params.toString();
+      navigate(qs ? `/super-admin/admins?${qs}` : '/super-admin/admins');
+    }
     else if (refType === 'security') navigate('/super-admin/audit-security');
     else if (refType === 'report' || refType === 'query') navigate('/super-admin/reports');
     else navigate('/super-admin/notifications');

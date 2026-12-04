@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Search, Plus, UserCheck, AlertCircle, RefreshCw, Eye, CheckCircle2, Ban } from 'lucide-react';
-import { fetchAdminsService, updateUserStatusService } from '../../services/superAdmin/superAdminService';
+import { fetchAdminsService, updateUserStatusService, updateAdminEmailService } from '../../services/superAdmin/superAdminService';
 import SuperAdminPagination from '../../components/superAdmin/common/SuperAdminPagination';
 import Avatar from '../../components/shared/Avatar';
 import TableActionMenu from '../../components/shared/TableActionMenu';
@@ -42,6 +42,10 @@ function AdminActionMenu({ admin, onViewDetails, onToggleStatus }) {
 
 export default function SuperAdminAdmins({ onToast }) {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const deepLinkAdminId = searchParams.get('adminId');
+  const deepLinkNewEmail = searchParams.get('newEmail') || '';
+  const handledDeepLinkRef = useRef('');
   const [searchQuery, setSearchQuery] = useState('');
   const [admins, setAdmins] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -49,6 +53,7 @@ export default function SuperAdminAdmins({ onToast }) {
   const [selectedAdmin, setSelectedAdmin] = useState(null);
   const [panelOpen, setPanelOpen] = useState(false);
   const [isUpdatingStatus, setIsUpdatingStatus] = useState(false);
+  const [isUpdatingEmail, setIsUpdatingEmail] = useState(false);
   const [localToast, setLocalToast] = useState('');
 
   const showToast = (msg) => {
@@ -83,13 +88,24 @@ export default function SuperAdminAdmins({ onToast }) {
       .then((data) => {
         setAdmins(data);
         setLoading(false);
+        if (deepLinkAdminId) {
+          const key = `${deepLinkAdminId}|${deepLinkNewEmail}`;
+          if (handledDeepLinkRef.current !== key) {
+            const target = data.find((a) => String(a.id) === String(deepLinkAdminId));
+            if (target) {
+              handledDeepLinkRef.current = key;
+              setSelectedAdmin(target);
+              setPanelOpen(true);
+            }
+          }
+        }
       })
       .catch((err) => {
         console.error("Failed to load admins", err);
         setError("Failed to load administrator accounts. Please ensure backend server is running.");
         setLoading(false);
       });
-  }, []);
+  }, [deepLinkAdminId, deepLinkNewEmail]);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -98,6 +114,24 @@ export default function SuperAdminAdmins({ onToast }) {
 
     return () => clearTimeout(handler);
   }, [searchQuery, loadAdmins]);
+
+  const handleUpdateAdminEmail = async (targetAdmin, newEmail) => {
+    if (!targetAdmin?.id || !newEmail) return { success: false, message: 'Email is required.' };
+    setIsUpdatingEmail(true);
+    const res = await updateAdminEmailService(targetAdmin.id, newEmail);
+    setIsUpdatingEmail(false);
+    if (res.success) {
+      const updatedEmail = res.data?.email || newEmail;
+      setAdmins((prev) =>
+        prev.map((a) => (String(a.id) === String(targetAdmin.id) ? { ...a, email: updatedEmail } : a))
+      );
+      setSelectedAdmin((prev) =>
+        prev && String(prev.id) === String(targetAdmin.id) ? { ...prev, email: updatedEmail } : prev
+      );
+      showToast(res.data?.message || `Admin email updated to ${updatedEmail}.`);
+    }
+    return res;
+  };
 
   const formatDate = (dateString) => {
     if (!dateString) return '—';
@@ -300,11 +334,15 @@ export default function SuperAdminAdmins({ onToast }) {
       </div>
 
       <AdminSidePanel
+        key={`${selectedAdmin?.id || 'none'}-${selectedAdmin?.status || ''}-${deepLinkNewEmail}`}
         isOpen={panelOpen}
         onClose={() => setPanelOpen(false)}
         admin={selectedAdmin}
+        requestedEmail={selectedAdmin && String(selectedAdmin.id) === String(deepLinkAdminId) ? deepLinkNewEmail : ''}
         onUpdateStatus={handleUpdateAdminStatus}
+        onUpdateEmail={handleUpdateAdminEmail}
         isUpdating={isUpdatingStatus}
+        isUpdatingEmail={isUpdatingEmail}
       />
     </div>
   );

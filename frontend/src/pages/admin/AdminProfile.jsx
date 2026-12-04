@@ -1,13 +1,20 @@
 import { useState, useEffect } from 'react';
-import { AlertCircle, Camera } from 'lucide-react';
+import { AlertCircle, Camera, Mail, X, CheckCircle2 } from 'lucide-react';
 import { getAdminProfile } from '../../services/admin/adminProfileService';
 import { getProfilePhotoFromStorage, saveProfilePhotoToStorage, subscribeProfilePhoto } from '../../services/admin/profilePhotoSync';
+import { requestAdminEmailChangeService } from '../../services/superAdmin/superAdminService';
 import ImageCropModal from '../../components/shared/ImageCropModal';
 
 import { getAuthenticatedUser } from '../../services/auth/adminAuthService';
 
 export default function AdminProfile() {
   const [loading, setLoading] = useState(true);
+  const [showEmailRequestModal, setShowEmailRequestModal] = useState(false);
+  const [requestedNewEmail, setRequestedNewEmail] = useState('');
+  const [emailRequestReason, setEmailRequestReason] = useState('');
+  const [isSubmittingEmailRequest, setIsSubmittingEmailRequest] = useState(false);
+  const [emailRequestError, setEmailRequestError] = useState('');
+  const [emailRequestSuccess, setEmailRequestSuccess] = useState('');
   
   const [profile, setProfile] = useState(() => {
     const adminUser = getAuthenticatedUser();
@@ -320,10 +327,31 @@ export default function AdminProfile() {
                     <p className="text-[14px] font-medium text-slate-800 py-1.5 break-all">
                       {profile.email || <span className="text-slate-400 font-normal italic">Enter email address</span>}
                     </p>
-                    {isEditing && (
-                      <span className="text-[11px] font-normal text-slate-455 block">
-                        Contact the Super Admin to change your login email.
-                      </span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRequestedNewEmail('');
+                          setEmailRequestReason('');
+                          setEmailRequestError('');
+                          setShowEmailRequestModal(true);
+                        }}
+                        className="inline-flex items-center gap-1.5 text-[12px] font-bold text-indigo-600 hover:text-indigo-700 hover:underline cursor-pointer"
+                      >
+                        <Mail className="h-3.5 w-3.5" />
+                        <span>Request Email Change</span>
+                      </button>
+                      {isEditing && (
+                        <span className="text-[11px] font-normal text-slate-455">
+                          (Super Admin approval required)
+                        </span>
+                      )}
+                    </div>
+                    {emailRequestSuccess && (
+                      <p className="text-[11px] font-semibold text-emerald-700 flex items-center gap-1 mt-1">
+                        <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                        <span>{emailRequestSuccess}</span>
+                      </p>
                     )}
                   </div>
                 </div>
@@ -480,6 +508,103 @@ export default function AdminProfile() {
             setIsCropOpen(false);
           }}
         />
+      )}
+
+      {/* Request Email Change Modal */}
+      {showEmailRequestModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white border border-slate-200 shadow-2xl overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 bg-slate-50">
+              <div className="flex items-center gap-2">
+                <Mail className="h-4 w-4 text-indigo-600" />
+                <h3 className="text-sm font-bold text-slate-900">Request Login Email Change</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowEmailRequestModal(false)}
+                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200 cursor-pointer"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setEmailRequestError('');
+                if (!requestedNewEmail.trim()) {
+                  setEmailRequestError('Please enter your new email address.');
+                  return;
+                }
+                setIsSubmittingEmailRequest(true);
+                const res = await requestAdminEmailChangeService({
+                  new_email: requestedNewEmail.trim(),
+                  reason: emailRequestReason.trim(),
+                });
+                setIsSubmittingEmailRequest(false);
+                if (res.success) {
+                  setEmailRequestSuccess(`Request sent to Super Admin for ${requestedNewEmail.trim()}.`);
+                  setShowEmailRequestModal(false);
+                } else {
+                  setEmailRequestError(res.message || 'Failed to submit request.');
+                }
+              }}
+              className="p-5 space-y-4"
+            >
+              <div>
+                <label className="text-xs font-bold text-slate-600 block mb-1">Current Login Email</label>
+                <p className="text-xs font-semibold text-slate-800 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+                  {profile.email}
+                </p>
+              </div>
+              <div>
+                <label htmlFor="requestedNewEmail" className="text-xs font-bold text-slate-700 block mb-1">
+                  New Email Address *
+                </label>
+                <input
+                  id="requestedNewEmail"
+                  type="email"
+                  required
+                  value={requestedNewEmail}
+                  onChange={(e) => setRequestedNewEmail(e.target.value)}
+                  placeholder="new.admin@example.com"
+                  className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              <div>
+                <label htmlFor="emailRequestReason" className="text-xs font-bold text-slate-700 block mb-1">
+                  Reason (Optional)
+                </label>
+                <textarea
+                  id="emailRequestReason"
+                  rows={2}
+                  value={emailRequestReason}
+                  onChange={(e) => setEmailRequestReason(e.target.value)}
+                  placeholder="Why do you want to update your login email?"
+                  className="w-full rounded-xl border border-slate-200 p-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
+                />
+              </div>
+              {emailRequestError && (
+                <p className="text-xs font-semibold text-red-600">{emailRequestError}</p>
+              )}
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setShowEmailRequestModal(false)}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSubmittingEmailRequest}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold disabled:opacity-50 cursor-pointer"
+                >
+                  {isSubmittingEmailRequest ? 'Sending...' : 'Send Request'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
     </div>

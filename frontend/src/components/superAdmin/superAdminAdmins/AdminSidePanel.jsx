@@ -1,21 +1,22 @@
-import { useState, useEffect } from 'react';
-import { X, CheckCircle2, Ban, ShieldCheck } from 'lucide-react';
+import { useState } from 'react';
+import { X, CheckCircle2, Ban, ShieldCheck, Mail } from 'lucide-react';
 import Avatar from '../../shared/Avatar';
 
 export default function AdminSidePanel({
   isOpen,
   onClose,
   admin,
+  requestedEmail = '',
   onUpdateStatus,
+  onUpdateEmail,
   isUpdating = false,
+  isUpdatingEmail = false,
 }) {
-  const [selectedStatus, setSelectedStatus] = useState('ACTIVE');
-
-  useEffect(() => {
-    if (admin) {
-      setSelectedStatus(String(admin.status || admin.account_status || 'ACTIVE').toUpperCase());
-    }
-  }, [admin]);
+  const [selectedStatus, setSelectedStatus] = useState(() =>
+    String(admin?.status || admin?.account_status || 'ACTIVE').toUpperCase()
+  );
+  const [emailInput, setEmailInput] = useState(() => requestedEmail || admin?.email || '');
+  const [emailError, setEmailError] = useState('');
 
   if (!isOpen || !admin) return null;
 
@@ -140,6 +141,60 @@ export default function AdminSidePanel({
                   {createdByName}
                 </span>
               </div>
+            </div>
+
+            {/* Edit Email Section */}
+            <div className="rounded-2xl border border-slate-150 p-4 space-y-3 bg-white">
+              <div>
+                <label
+                  htmlFor="admin-email-input"
+                  className="text-xs font-black uppercase tracking-wider text-slate-700 flex items-center gap-1.5"
+                >
+                  <Mail className="h-3.5 w-3.5 text-teal-600" />
+                  <span>Edit Email Address</span>
+                </label>
+                <p className="text-[11px] font-medium text-slate-500 mt-0.5">
+                  Update this administrator&apos;s login email. A confirmation email with the login link will be sent.
+                </p>
+                {requestedEmail && (
+                  <p className="text-[11px] font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-lg px-2.5 py-1 mt-1.5">
+                    Requested Email: {requestedEmail}
+                  </p>
+                )}
+              </div>
+
+              <div className="flex items-center gap-2.5">
+                <input
+                  id="admin-email-input"
+                  type="email"
+                  value={emailInput}
+                  disabled={isUpdatingEmail}
+                  onChange={(e) => {
+                    setEmailInput(e.target.value);
+                    if (emailError) setEmailError('');
+                  }}
+                  placeholder="admin@example.com"
+                  className="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-xs font-bold text-slate-800 focus:border-teal-500 focus:outline-none"
+                />
+                <button
+                  type="button"
+                  disabled={isUpdatingEmail || !emailInput.trim() || emailInput.trim().toLowerCase() === (admin.email || '').toLowerCase()}
+                  onClick={async () => {
+                    setEmailError('');
+                    if (!onUpdateEmail) return;
+                    const res = await onUpdateEmail(admin, emailInput.trim());
+                    if (res && !res.success) {
+                      setEmailError(res.message || 'Failed to update email.');
+                    }
+                  }}
+                  className="rounded-xl bg-teal-600 px-4 py-2.5 text-xs font-extrabold text-white hover:bg-teal-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                >
+                  {isUpdatingEmail ? 'Saving...' : 'Save Email'}
+                </button>
+              </div>
+              {emailError && (
+                <p className="text-xs font-semibold text-rose-600">{emailError}</p>
+              )}
             </div>
 
             {/* Edit Status Section */}

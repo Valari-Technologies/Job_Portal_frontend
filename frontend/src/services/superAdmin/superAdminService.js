@@ -336,6 +336,40 @@ export async function createLocationService(payload) {
   return { success: true };
 }
 
+export async function requestAdminEmailChangeService({ new_email, reason = '' }) {
+  try {
+    const response = await fetchWithAuth(`${API_BASE_URL}/accounts/admin/request-email-change/`, {
+      method: 'POST',
+      body: JSON.stringify({ new_email, reason }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const errMsg = data?.new_email?.[0] || data?.detail || data?.message || 'Failed to submit email change request.';
+      return { success: false, message: errMsg };
+    }
+    return { success: true, data };
+  } catch {
+    return { success: false, message: 'Network error. Please check server connection.' };
+  }
+}
+
+export async function updateAdminEmailService(userId, email) {
+  try {
+    const response = await fetchWithAuth(`${API_BASE_URL}/accounts/super-admin/admins/${userId}/email/`, {
+      method: 'PATCH',
+      body: JSON.stringify({ email }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const errMsg = data?.email?.[0] || data?.detail || data?.message || 'Failed to update admin email.';
+      return { success: false, message: errMsg };
+    }
+    return { success: true, data };
+  } catch {
+    return { success: false, message: 'Network error. Please check server connection.' };
+  }
+}
+
 export async function createSkillService(payload) {
   return await createSkill(payload);
 }
