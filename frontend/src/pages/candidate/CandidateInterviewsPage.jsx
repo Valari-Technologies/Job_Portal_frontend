@@ -10,7 +10,10 @@ import {
   requestInterviewReschedule,
   calculateCountdown,
   getPreparationChecklist,
-  togglePreparationItem
+  setPreparationItem,
+  togglePreparationItem,
+  getInterviewNotes,
+  saveInterviewNotes
 } from '../../services/candidate/candidateInterviewsService';
 import { getCandidateOnboardingStatus } from '../../services/candidate/candidateOnboardingService';
 import {
@@ -27,7 +30,11 @@ import {
   Sparkles,
   Check,
   CheckCircle2,
-  FileText
+  FileText,
+  Mic,
+  Wifi,
+  MonitorCheck,
+  ExternalLink
 } from 'lucide-react';
 import ClockTimePicker from '../../components/shared/ClockTimePicker';
 
@@ -62,6 +69,20 @@ export default function CandidateInterviewsPage() {
   const [isSubmittingReschedule, setIsSubmittingReschedule] = useState(false);
   const [rescheduleSuccessMsg, setRescheduleSuccessMsg] = useState('');
   const [rescheduleErrorMsg, setRescheduleErrorMsg] = useState('');
+
+  // System Check Modal state
+  const [systemCheckModalOpen, setSystemCheckModalOpen] = useState(false);
+  const [systemCheckRunning, setSystemCheckRunning] = useState(false);
+  const [systemCheckResults, setSystemCheckResults] = useState({
+    network: { status: 'pending', label: 'Checking connection...' },
+    browser: { status: 'pending', label: 'Checking browser media support...' },
+    media: { status: 'pending', label: 'Checking camera & microphone...' }
+  });
+
+  // Review Notes Modal state
+  const [notesModalOpen, setNotesModalOpen] = useState(false);
+  const [notesDraft, setNotesDraft] = useState('');
+  const [notesSavedMsg, setNotesSavedMsg] = useState('');
 
   // Toast notification
   const [toastMessage, setToastMessage] = useState('');
@@ -259,6 +280,92 @@ export default function CandidateInterviewsPage() {
   const handleTogglePrep = (key) => {
     const updated = togglePreparationItem(key);
     setPrepChecklist(updated);
+  };
+
+  // Run browser/network/media diagnostics for System Check
+  const runSystemCheck = async () => {
+    setSystemCheckRunning(true);
+    const online = typeof navigator !== 'undefined' ? navigator.onLine : true;
+    const hasMediaDevices = typeof navigator !== 'undefined' && !!navigator.mediaDevices?.getUserMedia;
+
+    setSystemCheckResults({
+      network: {
+        status: online ? 'pass' : 'fail',
+        label: online ? 'Online & connected' : 'Offline — check internet connection'
+      },
+      browser: {
+        status: hasMediaDevices ? 'pass' : 'warn',
+        label: hasMediaDevices ? 'WebRTC audio/video supported' : 'Media API unavailable in this browser context'
+      },
+      media: {
+        status: 'pending',
+        label: 'Requesting camera & microphone permission...'
+      }
+    });
+
+    if (!hasMediaDevices) {
+      setSystemCheckResults((prev) => ({
+        ...prev,
+        media: { status: 'warn', label: 'Grant camera/mic access in your meeting tab before joining' }
+      }));
+      setSystemCheckRunning(false);
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+      stream.getTracks().forEach((t) => t.stop());
+      setSystemCheckResults((prev) => ({
+        ...prev,
+        media: { status: 'pass', label: 'Camera & microphone ready' }
+      }));
+    } catch {
+      try {
+        const audioOnly = await navigator.mediaDevices.getUserMedia({ audio: true });
+        audioOnly.getTracks().forEach((t) => t.stop());
+        setSystemCheckResults((prev) => ({
+          ...prev,
+          media: { status: 'warn', label: 'Microphone ready (camera unavailable or blocked)' }
+        }));
+      } catch {
+        setSystemCheckResults((prev) => ({
+          ...prev,
+          media: { status: 'warn', label: 'Permission denied or no device detected — allow mic/cam in browser settings' }
+        }));
+      }
+    } finally {
+      setSystemCheckRunning(false);
+    }
+  };
+
+  const handleOpenSystemCheck = () => {
+    setSystemCheckModalOpen(true);
+    runSystemCheck();
+  };
+
+  const handleCompleteSystemCheck = () => {
+    const updated = setPreparationItem('systemCheckCompleted', true);
+    setPrepChecklist(updated);
+    setSystemCheckModalOpen(false);
+  };
+
+  const handleOpenNotesModal = () => {
+    const existing = getInterviewNotes(nextInterview?.id);
+    setNotesDraft(existing);
+    setNotesSavedMsg('');
+    setNotesModalOpen(true);
+  };
+
+  const handleSaveNotes = (e) => {
+    e.preventDefault();
+    saveInterviewNotes(nextInterview?.id, notesDraft);
+    const updated = setPreparationItem('reviewNotesPrepared', true);
+    setPrepChecklist(updated);
+    setNotesSavedMsg('Notes saved & marked as prepared.');
+    setTimeout(() => {
+      setNotesModalOpen(false);
+      setNotesSavedMsg('');
+    }, 600);
   };
 
   if (isCheckingOnboarding) {
@@ -601,33 +708,39 @@ export default function CandidateInterviewsPage() {
                     {/* Item 1: System Check */}
                     <button
                       type="button"
-                      onClick={() => handleTogglePrep('systemCheckCompleted')}
-                      className="w-full text-left p-3 rounded-xl bg-white border border-slate-200/80 hover:border-slate-300 transition-colors flex items-center justify-between shadow-2xs group cursor-pointer"
+                      onClick={handleOpenSystemCheck}
+                      className="w-full text-left p-3 rounded-xl bg-white border border-slate-200/80 hover:border-[#3B00FF]/40 transition-colors flex items-center justify-between shadow-2xs group cursor-pointer"
                     >
                       <div className="flex items-center gap-2.5">
                         <div className={`h-5 w-5 rounded-full flex items-center justify-center text-white shrink-0 ${prepChecklist.systemCheckCompleted ? 'bg-emerald-500' : 'bg-slate-200'}`}>
-                          {prepChecklist.systemCheckCompleted ? <Check className="h-3.5 w-3.5 stroke-[3]" /> : null}
+                          {prepChecklist.systemCheckCompleted ? <Check className="h-3.5 w-3.5 stroke-[3]" /> : <MonitorCheck className="h-3 w-3 text-slate-500" />}
                         </div>
                         <span className="text-xs font-bold text-slate-800 group-hover:text-[#3B00FF]">
                           System Check Complete
                         </span>
                       </div>
+                      <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${prepChecklist.systemCheckCompleted ? 'bg-emerald-50 text-emerald-700' : 'bg-indigo-50 text-[#3B00FF]'}`}>
+                        {prepChecklist.systemCheckCompleted ? 'Ready' : 'Check'}
+                      </span>
                     </button>
 
                     {/* Item 2: Review notes prepared */}
                     <button
                       type="button"
-                      onClick={() => handleTogglePrep('reviewNotesPrepared')}
-                      className="w-full text-left p-3 rounded-xl bg-white border border-slate-200/80 hover:border-slate-300 transition-colors flex items-center justify-between shadow-2xs group cursor-pointer"
+                      onClick={handleOpenNotesModal}
+                      className="w-full text-left p-3 rounded-xl bg-white border border-slate-200/80 hover:border-[#3B00FF]/40 transition-colors flex items-center justify-between shadow-2xs group cursor-pointer"
                     >
                       <div className="flex items-center gap-2.5">
                         <div className={`h-5 w-5 rounded-full flex items-center justify-center text-white shrink-0 ${prepChecklist.reviewNotesPrepared ? 'bg-emerald-500' : 'bg-slate-200'}`}>
-                          {prepChecklist.reviewNotesPrepared ? <Check className="h-3.5 w-3.5 stroke-[3]" /> : <FileText className="h-3 w-3 text-slate-400" />}
+                          {prepChecklist.reviewNotesPrepared ? <Check className="h-3.5 w-3.5 stroke-[3]" /> : <FileText className="h-3 w-3 text-slate-500" />}
                         </div>
                         <span className="text-xs font-bold text-slate-800 group-hover:text-[#3B00FF]">
                           Review notes prepared
                         </span>
                       </div>
+                      <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${prepChecklist.reviewNotesPrepared ? 'bg-emerald-50 text-emerald-700' : 'bg-indigo-50 text-[#3B00FF]'}`}>
+                        {prepChecklist.reviewNotesPrepared ? 'Saved' : 'Open'}
+                      </span>
                     </button>
                   </div>
                 </>
@@ -783,6 +896,171 @@ export default function CandidateInterviewsPage() {
 
               </form>
 
+            </div>
+          </div>
+        )}
+
+        {/* System Check Modal */}
+        {systemCheckModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+            <div className="bg-white rounded-3xl w-full max-w-md p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5">
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="text-lg font-black text-slate-900">Pre-Interview System Check</h3>
+                  <p className="text-xs font-medium text-slate-500 mt-1">
+                    Verify your connection, browser, camera, and microphone before joining.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSystemCheckModalOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {[
+                  { key: 'network', title: 'Internet Connection', icon: Wifi, data: systemCheckResults.network },
+                  { key: 'browser', title: 'Browser Media Support', icon: MonitorCheck, data: systemCheckResults.browser },
+                  { key: 'media', title: 'Camera & Microphone', icon: Mic, data: systemCheckResults.media }
+                ].map(({ key, title, icon: Icon, data }) => (
+                  <div key={key} className="p-3.5 rounded-2xl border border-slate-200 bg-slate-50/70 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="h-9 w-9 rounded-xl bg-white border border-slate-200 flex items-center justify-center shrink-0 text-[#3B00FF]">
+                        <Icon className="h-4 w-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-slate-900">{title}</p>
+                        <p className="text-[11px] font-medium text-slate-500 truncate">{data.label}</p>
+                      </div>
+                    </div>
+                    <span className={`text-[10px] font-black px-2.5 py-1 rounded-full shrink-0 ${
+                      data.status === 'pass'
+                        ? 'bg-emerald-100 text-emerald-700'
+                        : data.status === 'warn'
+                          ? 'bg-amber-100 text-amber-700'
+                          : data.status === 'fail'
+                            ? 'bg-rose-100 text-rose-700'
+                            : 'bg-slate-200 text-slate-600'
+                    }`}>
+                      {data.status === 'pass' ? 'Passed' : data.status === 'warn' ? 'Attention' : data.status === 'fail' ? 'Failed' : 'Checking'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center justify-between gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={runSystemCheck}
+                  disabled={systemCheckRunning}
+                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  {systemCheckRunning ? 'Checking...' : 'Re-run Check'}
+                </button>
+                <div className="flex items-center gap-2">
+                  {prepChecklist.systemCheckCompleted && (
+                    <button
+                      type="button"
+                      onClick={() => handleTogglePrep('systemCheckCompleted')}
+                      className="px-3 py-2 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 transition-colors cursor-pointer"
+                    >
+                      Unmark
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleCompleteSystemCheck}
+                    className="px-4 py-2 rounded-xl bg-[#3B00FF] text-white text-xs font-extrabold hover:bg-[#3000D6] transition-colors cursor-pointer"
+                  >
+                    Mark Complete
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Review Notes & Interview Prep Modal */}
+        {notesModalOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+            <div className="bg-white rounded-3xl w-full max-w-lg p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5">
+              <div className="flex items-start justify-between">
+                <div>
+                  <h3 className="text-lg font-black text-slate-900">Interview Prep & Review Notes</h3>
+                  <p className="text-xs font-medium text-slate-500 mt-1">
+                    {nextInterview ? `${nextInterview.companyName} — ${nextInterview.jobTitle}` : 'Upcoming Interview'}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setNotesModalOpen(false)}
+                  className="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {nextInterview && (
+                <div className="p-3.5 rounded-2xl bg-indigo-50/70 border border-indigo-100 space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-extrabold text-[#3B00FF]">{nextInterview.roundName}</span>
+                    <span className="font-bold text-slate-600">{nextInterview.scheduledAtFormatted}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 text-slate-600 font-medium">
+                    <span>{nextInterview.isOnline ? nextInterview.provider : (nextInterview.location || 'In-Person')}</span>
+                    {nextInterview.isOnline && nextInterview.meetingLink && (
+                      <a
+                        href={nextInterview.meetingLink}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-bold text-[#3B00FF] hover:underline"
+                      >
+                        Meeting Link <ExternalLink className="h-3 w-3" />
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {notesSavedMsg && (
+                <div className="p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-bold border border-emerald-200">
+                  {notesSavedMsg}
+                </div>
+              )}
+
+              <form onSubmit={handleSaveNotes} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-extrabold text-slate-700 block">
+                    Your Preparation Notes & Questions
+                  </label>
+                  <textarea
+                    rows={5}
+                    placeholder="Jot down key projects, talking points, or questions to ask the interviewer..."
+                    value={notesDraft}
+                    onChange={(e) => setNotesDraft(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-900 focus:outline-none focus:border-[#3B00FF] resize-none"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setNotesModalOpen(false)}
+                    className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 transition-colors cursor-pointer"
+                  >
+                    Close
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-xl bg-[#3B00FF] text-white text-xs font-extrabold hover:bg-[#3000D6] transition-colors cursor-pointer"
+                  >
+                    Save & Mark Prepared
+                  </button>
+                </div>
+              </form>
             </div>
           </div>
         )}

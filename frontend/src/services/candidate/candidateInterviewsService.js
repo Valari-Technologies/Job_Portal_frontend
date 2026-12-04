@@ -197,20 +197,20 @@ export function normalizeInterviewRecord(raw) {
       badgeClass: 'bg-slate-100 text-slate-600 border-slate-200',
       color: '#475569'
     };
-  } else if (parsedDateObj && (rawStatus === 'SCHEDULED' || rawStatus === 'UPCOMING' || !raw.status)) {
+  } else if (parsedDateObj && rawStatus !== 'COMPLETED' && rawStatus !== 'CANCELLED') {
     const scheduledTimeMs = parsedDateObj.getTime();
     const nowMs = Date.now();
     const diffMinutes = (scheduledTimeMs - nowMs) / (1000 * 60);
 
-    // If within 15 minutes before scheduled start time, up to 90 minutes after:
-    if (diffMinutes <= 15 && diffMinutes >= -90) {
+    // If within 15 minutes before scheduled start time, up to 60 minutes after:
+    if (diffMinutes <= 15 && diffMinutes >= -60) {
       isLive = true;
       statusConfig = {
         label: '● Live Now',
         badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-300 ring-2 ring-emerald-400/20 font-black animate-pulse',
         color: '#10B981'
       };
-    } else if (diffMinutes < -90) {
+    } else if (diffMinutes < -60) {
       isPast = true;
       statusConfig = {
         label: 'Completed',
@@ -218,7 +218,7 @@ export function normalizeInterviewRecord(raw) {
         color: '#475569'
       };
     }
-  } else if (raw.scheduled_date) {
+  } else if (raw.scheduled_date && rawStatus !== 'COMPLETED' && rawStatus !== 'CANCELLED') {
     try {
       const dOnly = new Date(raw.scheduled_date);
       const today = new Date();
@@ -461,10 +461,10 @@ export function calculateCountdown(startsAtStr) {
   try {
     const diff = new Date(startsAtStr).getTime() - Date.now();
     const diffMinutes = diff / (1000 * 60);
-    if (diffMinutes <= 0 && diffMinutes >= -90) {
+    if (diffMinutes <= 0 && diffMinutes >= -60) {
       return buildResult(0, 0, 0, true, 'Live Now / In Progress');
     }
-    if (diffMinutes < -90) {
+    if (diffMinutes < -60) {
       return buildResult(0, 0, 0, true, 'Completed');
     }
     const days = Math.floor(diff / (1000 * 60 * 60 * 24));
@@ -479,14 +479,60 @@ export function calculateCountdown(startsAtStr) {
   }
 }
 
+const PREP_CHECKLIST_STORAGE_KEY = 'candidate_interview_prep_checklist_v1';
+const INTERVIEW_NOTES_STORAGE_KEY = 'candidate_interview_notes_v1';
+
 export function getPreparationChecklist() {
-  return [
-    { id: 'prep_1', text: 'Test camera and audio equipment', completed: true },
-    { id: 'prep_2', text: 'Review job requirements & company notes', completed: false },
-    { id: 'prep_3', text: 'Prepare questions for the interviewer', completed: false }
-  ];
+  const defaults = { systemCheckCompleted: false, reviewNotesPrepared: false };
+  try {
+    const saved = localStorage.getItem(PREP_CHECKLIST_STORAGE_KEY);
+    if (!saved) return defaults;
+    const parsed = JSON.parse(saved);
+    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return {
+        systemCheckCompleted: Boolean(parsed.systemCheckCompleted),
+        reviewNotesPrepared: Boolean(parsed.reviewNotesPrepared)
+      };
+    }
+  } catch {}
+  return defaults;
 }
 
-export function togglePreparationItem(id) {
-  return getPreparationChecklist();
+export function setPreparationItem(key, value) {
+  const current = getPreparationChecklist();
+  const updated = { ...current, [key]: Boolean(value) };
+  try {
+    localStorage.setItem(PREP_CHECKLIST_STORAGE_KEY, JSON.stringify(updated));
+  } catch {}
+  return updated;
+}
+
+export function togglePreparationItem(key) {
+  const current = getPreparationChecklist();
+  return setPreparationItem(key, !current[key]);
+}
+
+export function getInterviewNotes(interviewId) {
+  try {
+    const saved = localStorage.getItem(INTERVIEW_NOTES_STORAGE_KEY);
+    if (!saved) return '';
+    const parsed = JSON.parse(saved);
+    return typeof parsed?.[String(interviewId || 'general')] === 'string'
+      ? parsed[String(interviewId || 'general')]
+      : '';
+  } catch {
+    return '';
+  }
+}
+
+export function saveInterviewNotes(interviewId, notesText) {
+  try {
+    const saved = localStorage.getItem(INTERVIEW_NOTES_STORAGE_KEY);
+    const parsed = saved ? JSON.parse(saved) : {};
+    const next = {
+      ...(parsed && typeof parsed === 'object' ? parsed : {}),
+      [String(interviewId || 'general')]: String(notesText || '')
+    };
+    localStorage.setItem(INTERVIEW_NOTES_STORAGE_KEY, JSON.stringify(next));
+  } catch {}
 }
