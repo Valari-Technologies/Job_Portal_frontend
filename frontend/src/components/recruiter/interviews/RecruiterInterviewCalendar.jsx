@@ -1,11 +1,19 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
-export default function RecruiterInterviewCalendar({ selectedDate, onSelectDate }) {
+export default function RecruiterInterviewCalendar({ selectedDate, onSelectDate, interviewDates = [] }) {
   const [currentMonthDate, setCurrentMonthDate] = useState(new Date());
 
   const year = currentMonthDate.getFullYear();
   const month = currentMonthDate.getMonth();
+
+  const formatLocalYmd = (y, m, d) => {
+    const mm = String(m + 1).padStart(2, '0');
+    const dd = String(d).padStart(2, '0');
+    return `${y}-${mm}-${dd}`;
+  };
+
+  const interviewDateSet = new Set(interviewDates);
 
   const monthNames = [
     'January', 'February', 'March', 'April', 'May', 'June',
@@ -77,17 +85,32 @@ export default function RecruiterInterviewCalendar({ selectedDate, onSelectDate 
           if (!day) return <div key={`empty-${idx}`} className="h-8" />;
 
           const todayClass = isToday(day) ? 'bg-indigo-600 text-white font-black shadow-sm' : '';
-          const selectedClass = isSelected(day) && !isToday(day) ? 'border-2 border-indigo-600 text-indigo-600' : '';
+          const selectedClass = isSelected(day) && !isToday(day) ? 'border-2 border-indigo-600 text-indigo-600 bg-indigo-50' : '';
           const normalClass = !isToday(day) && !isSelected(day) ? 'text-slate-700 hover:bg-indigo-50' : '';
+          const hasInterview = interviewDateSet.has(formatLocalYmd(year, month, day));
 
           return (
             <button
               key={`day-${day}`}
               type="button"
-              onClick={() => onSelectDate(new Date(year, month, day))}
-              className={`h-8 w-8 mx-auto rounded-full flex items-center justify-center transition-all ${todayClass} ${selectedClass} ${normalClass}`}
+              onClick={() => {
+                const clicked = new Date(year, month, day);
+                if (isSelected(day)) {
+                  onSelectDate(null);
+                } else {
+                  onSelectDate(clicked);
+                }
+              }}
+              className={`relative h-8 w-8 mx-auto rounded-full flex items-center justify-center transition-all cursor-pointer ${todayClass} ${selectedClass} ${normalClass}`}
             >
-              {day}
+              <span>{day}</span>
+              {hasInterview && (
+                <span
+                  className={`absolute bottom-0.5 h-1 w-1 rounded-full ${
+                    isToday(day) ? 'bg-white' : 'bg-indigo-600'
+                  }`}
+                />
+              )}
             </button>
           );
         })}

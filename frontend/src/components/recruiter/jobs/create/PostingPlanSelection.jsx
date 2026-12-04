@@ -1,6 +1,6 @@
 import { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, ArrowLeft, ArrowRight, Lock } from 'lucide-react';
+import { Check, ArrowLeft, ArrowRight, Lock, Smartphone, CreditCard, Landmark } from 'lucide-react';
 import { JobWizardContext } from './JobWizardContext.js';
 import { getPostingPlans } from '../../../../services/recruiter/recruiterPricingService';
 import {
@@ -9,12 +9,19 @@ import {
   subscribePlanService,
 } from '../../../../services/recruiter/recruiterCommerceService';
 
+const PAYMENT_OPTIONS = [
+  { id: 'UPI', label: 'UPI', desc: 'Google Pay, PhonePe, Paytm, BHIM', icon: Smartphone },
+  { id: 'CARD', label: 'Card', desc: 'Credit or Debit Card', icon: CreditCard },
+  { id: 'NET_BANKING', label: 'Net Banking', desc: 'All major Indian banks', icon: Landmark },
+];
+
 export default function PostingPlanSelection({ source }) {
   const navigate = useNavigate();
   const isPaymentsMode = source === 'payments';
   const { selectedPlan, setSelectedPlan } = useContext(JobWizardContext);
   const [plans] = useState(() => getPostingPlans());
   const [planStatus, setPlanStatus] = useState(() => checkRecruiterPlanStatus());
+  const [paymentMethod, setPaymentMethod] = useState('UPI');
   const [isSubscribing, setIsSubscribing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
@@ -34,7 +41,10 @@ export default function PostingPlanSelection({ source }) {
       setIsSubscribing(true);
       setErrorMessage('');
       try {
-        const res = await subscribePlanService({ planId: selectedPlan.id });
+        const res = await subscribePlanService({
+          planId: selectedPlan.id,
+          paymentMethod: selectedPlan.is_free ? 'FREE' : paymentMethod,
+        });
         if (res.success) {
           navigate('/recruiter/payments');
         } else {
@@ -154,6 +164,44 @@ export default function PostingPlanSelection({ source }) {
           );
         })}
       </div>
+
+      {/* Payment Method Selector for Paid Plans */}
+      {isPaymentsMode && selectedPlan && !selectedPlan.is_free && !isCurrentPlanStillActive && (
+        <div className="rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 space-y-3">
+          <div>
+            <h3 className="text-sm font-black text-slate-900">Select Payment Method</h3>
+            <p className="text-xs font-medium text-slate-500">Choose how you want to pay for {selectedPlan.name}.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            {PAYMENT_OPTIONS.map((opt) => {
+              const Icon = opt.icon;
+              const isSelected = paymentMethod === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => setPaymentMethod(opt.id)}
+                  className={`flex items-center gap-3 p-3.5 rounded-xl border-2 text-left transition-all cursor-pointer ${
+                    isSelected
+                      ? 'border-indigo-600 bg-indigo-50/70 shadow-xs'
+                      : 'border-slate-200 bg-white hover:border-indigo-200'
+                  }`}
+                >
+                  <div className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 ${
+                    isSelected ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+                  }`}>
+                    <Icon className="h-4 w-4" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs font-black text-slate-900">{opt.label}</p>
+                    <p className="text-[11px] font-medium text-slate-500 truncate">{opt.desc}</p>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* Bottom Actions */}
       <div className="flex items-center justify-between pt-6 border-t border-slate-100">

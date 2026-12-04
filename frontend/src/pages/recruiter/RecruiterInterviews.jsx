@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { CalendarClock, XCircle } from 'lucide-react';
+import { useState, useEffect, useMemo } from 'react';
+import { CalendarClock, XCircle, X } from 'lucide-react';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import RecruiterInterviewsHeader from '../../components/recruiter/interviews/RecruiterInterviewsHeader';
 import RecruiterInterviewCalendar from '../../components/recruiter/interviews/RecruiterInterviewCalendar';
@@ -16,7 +16,10 @@ import {
 
 export default function RecruiterInterviews() {
   const [data, setData] = useState(() => getRecruiterInterviewsData());
-  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [selectedDate, setSelectedDate] = useState(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [modeFilter, setModeFilter] = useState('ALL');
+  const [roleFilter, setRoleFilter] = useState('ALL');
   const [selectedInterview, setSelectedInterview] = useState(null);
   const [selectedIds, setSelectedIds] = useState([]);
   const [isBulkSubmitting, setIsBulkSubmitting] = useState(false);
@@ -32,10 +35,60 @@ export default function RecruiterInterviews() {
   }, []);
 
   const summary = data?.summary || { completed: 0, upcoming: 0, rescheduled: 0 };
-  const interviews = data?.interviews || [];
+  const interviews = useMemo(() => data?.interviews || [], [data]);
 
-  const upcomingInterviews = interviews.filter(i => !i.isPast && i.status !== 'COMPLETED' && i.status !== 'CANCELLED');
-  const pastInterviews = interviews.filter(i => (i.isPast || i.status === 'COMPLETED') && i.status !== 'CANCELLED');
+  const toLocalYmd = (dateObj) => {
+    if (!dateObj) return '';
+    const d = new Date(dateObj);
+    if (isNaN(d.getTime())) return '';
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
+
+  const selectedDateStr = toLocalYmd(selectedDate);
+
+  const uniqueRoles = useMemo(() => {
+    const set = new Set();
+    interviews.forEach((i) => {
+      if (i.status !== 'CANCELLED' && (i.job?.title || i.jobTitle)) {
+        set.add(i.job?.title || i.jobTitle);
+      }
+    });
+    return Array.from(set);
+  }, [interviews]);
+
+  const interviewDates = useMemo(() => {
+    return interviews
+      .filter((i) => i.status !== 'CANCELLED' && i.scheduled_date)
+      .map((i) => String(i.scheduled_date).slice(0, 10));
+  }, [interviews]);
+
+  const activeFiltersCount =
+    (modeFilter !== 'ALL' ? 1 : 0) +
+    (roleFilter !== 'ALL' ? 1 : 0) +
+    (selectedDateStr ? 1 : 0);
+
+  const filteredInterviews = useMemo(() => {
+    return interviews.filter((i) => {
+      if (i.status === 'CANCELLED') return false;
+      if (modeFilter !== 'ALL' && String(i.interview_type || '').toUpperCase() !== modeFilter) {
+        return false;
+      }
+      const roleTitle = i.job?.title || i.jobTitle || '';
+      if (roleFilter !== 'ALL' && roleTitle !== roleFilter) {
+        return false;
+      }
+      if (selectedDateStr && String(i.scheduled_date || '').slice(0, 10) !== selectedDateStr) {
+        return false;
+      }
+      return true;
+    });
+  }, [interviews, modeFilter, roleFilter, selectedDateStr]);
+
+  const upcomingInterviews = filteredInterviews.filter(i => !i.isPast && i.status !== 'COMPLETED');
+  const pastInterviews = filteredInterviews.filter(i => i.isPast || i.status === 'COMPLETED');
 
   const upcomingIds = upcomingInterviews.map(i => String(i.id));
   const allUpcomingSelected = upcomingIds.length > 0 && upcomingIds.every(id => selectedIds.includes(id));
@@ -108,7 +161,79 @@ export default function RecruiterInterviews() {
     <RecruiterLayout activeTab="interviews">
       <main className="p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
         {/* 1. Header */}
-        <RecruiterInterviewsHeader onToggleFilters={() => {}} />
+        <RecruiterInterviewsHeader
+          onToggleFilters={() => setShowFilters((v) => !v)}
+          activeFiltersCount={activeFiltersCount}
+        />
+
+        {/* Filter Bar */}
+        {(showFilters || activeFiltersCount > 0) && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs flex flex-wrap items-end justify-between gap-3">
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <label htmlFor="interview-mode-filter" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                  Interview Mode
+                </label>
+                <select
+                  id="interview-mode-filter"
+                  value={modeFilter}
+                  onChange={(e) => setModeFilter(e.target.value)}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
+                >
+                  <option value="ALL">All Modes</option>
+                  <option value="ONLINE">Online</option>
+                  <option value="IN_PERSON">In Person</option>
+                  <option value="PHONE">Phone</option>
+                </select>
+              </div>
+
+              <div>
+                <label htmlFor="interview-role-filter" className="text-[11px] font-bold text-slate-500 uppercase tracking-wider block mb-1">
+                  Job Role
+                </label>
+                <select
+                  id="interview-role-filter"
+                  value={roleFilter}
+                  onChange={(e) => setRoleFilter(e.target.value)}
+                  className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-indigo-500"
+                >
+                  <option value="ALL">All Roles</option>
+                  {uniqueRoles.map((r) => (
+                    <option key={r} value={r}>{r}</option>
+                  ))}
+                </select>
+              </div>
+
+              {selectedDateStr && (
+                <div className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-50 border border-indigo-200 px-3 py-2 text-xs font-bold text-indigo-800">
+                  <span>Date: {selectedDateStr}</span>
+                  <button
+                    type="button"
+                    onClick={() => setSelectedDate(null)}
+                    className="text-indigo-600 hover:text-indigo-900 cursor-pointer"
+                    aria-label="Clear date filter"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
+
+            {activeFiltersCount > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setModeFilter('ALL');
+                  setRoleFilter('ALL');
+                  setSelectedDate(null);
+                }}
+                className="text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline cursor-pointer"
+              >
+                Clear All Filters
+              </button>
+            )}
+          </div>
+        )}
 
         {/* 2. Main Two-Column Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -259,7 +384,12 @@ export default function RecruiterInterviews() {
           <div className="space-y-6">
             <RecruiterInterviewCalendar
               selectedDate={selectedDate}
-              onSelectDate={(d) => setSelectedDate(d)}
+              onSelectDate={(d) => {
+                setSelectedDate(d);
+                setSelectedIds([]);
+                setShowBulkReschedule(false);
+              }}
+              interviewDates={interviewDates}
             />
             <RecruiterInterviewWeeklySummary summary={summary} />
           </div>
