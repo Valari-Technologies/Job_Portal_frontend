@@ -27,7 +27,10 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
   const [interviewDate, setInterviewDate] = useState(new Date(Date.now() + 86400000).toISOString().split('T')[0]);
   const [interviewTime, setInterviewTime] = useState('11:00 AM');
   const [meetingLink, setMeetingLink] = useState('https://meet.google.com/abc-jobz-portal');
+  const [officeLocation, setOfficeLocation] = useState('');
+  const [interviewPhone, setInterviewPhone] = useState('');
   const [interviewNotes, setInterviewNotes] = useState('Please be prepared with your coding setup and project portfolio.');
+  const [scheduleError, setScheduleError] = useState('');
   const [isScheduling, setIsScheduling] = useState(false);
 
   // Message modal state
@@ -81,6 +84,7 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
 
   const handleConfirmSchedule = async (e) => {
     e.preventDefault();
+    setScheduleError('');
     setIsScheduling(true);
     try {
       const payload = {
@@ -91,15 +95,21 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
         round_title: interviewRound,
         scheduled_date: interviewDate,
         scheduled_time: interviewTime,
-        meeting_link: interviewType === 'ONLINE' ? meetingLink : '',
-        location: interviewType === 'IN_PERSON' ? (meetingLink || 'Office Campus, Chennai') : '',
+        meeting_link: interviewType === 'ONLINE' ? meetingLink.trim() : '',
+        location: interviewType === 'IN_PERSON' ? officeLocation.trim() : '',
+        phone_number: interviewType === 'PHONE' ? (interviewPhone.trim() || candidate.phone || '') : '',
         notes: interviewNotes
       };
-      await scheduleRecruiterInterviewService(application.id, payload);
+      const res = await scheduleRecruiterInterviewService(application.id, payload);
+      if (res && res.success === false) {
+        setScheduleError(res.message || 'Unable to schedule interview.');
+        return;
+      }
       onUpdateStatus(application.id, 'INTERVIEW');
       setIsScheduleModalOpen(false);
     } catch (err) {
       console.error('Failed to schedule interview:', err);
+      setScheduleError('Failed to schedule interview. Please try again.');
     } finally {
       setIsScheduling(false);
     }
@@ -758,12 +768,32 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
                   <label className="text-xs font-bold text-slate-700 block mb-1">Office Location Address</label>
                   <input
                     type="text"
-                    value={meetingLink}
-                    onChange={(e) => setMeetingLink(e.target.value)}
+                    value={officeLocation}
+                    onChange={(e) => setOfficeLocation(e.target.value)}
                     placeholder="e.g. Office Campus, Tambaram, Chennai"
                     required
                     className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#3B00FF]"
                   />
+                </div>
+              )}
+
+              {interviewType === 'PHONE' && (
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Candidate Phone Number</label>
+                  <input
+                    type="tel"
+                    value={interviewPhone || candidate.phone || ''}
+                    onChange={(e) => setInterviewPhone(e.target.value)}
+                    placeholder="e.g. +91 98765 43210"
+                    required
+                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#3B00FF]"
+                  />
+                </div>
+              )}
+
+              {scheduleError && (
+                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-bold text-rose-700">
+                  {scheduleError}
                 </div>
               )}
 

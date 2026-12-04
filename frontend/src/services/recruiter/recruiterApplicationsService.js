@@ -465,10 +465,10 @@ export async function scheduleRecruiterInterviewService(applicationId, payload) 
     console.warn("Recruiter interview storage sync notice:", recErr);
   }
 
-  // 4. Update in backend API
+  // 4. Call backend API FIRST-class check (prevent duplicates & get real DB interview record)
   try {
     const url = `${API_BASE_URL}/accounts/recruiter/applications/${applicationId}/interview/`;
-    await authenticatedFetch(url, {
+    const response = await authenticatedFetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -477,9 +477,42 @@ export async function scheduleRecruiterInterviewService(applicationId, payload) 
         scheduled_time: payload.scheduled_time || '10:00:00',
         meeting_link: payload.meeting_link || '',
         location: payload.location || '',
+        phone_number: payload.phone_number || '',
         notes: payload.notes || ''
       })
     });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      // Rollback local placeholder so duplicate never appears in /recruiter/interviews
+      try {
+        const email = (getAuthenticatedUser()?.email || '').toLowerCase().trim();
+        const recIntsKey = email ? `statejobz_recruiter_interviews_${email}` : 'statejobz_recruiter_interviews_default';
+        const recStored = localStorage.getItem(recIntsKey);
+        if (recStored) {
+          const recList = JSON.parse(recStored).filter(i => String(i.id) !== String(newInterview.id));
+          localStorage.setItem(recIntsKey, JSON.stringify(recList));
+        }
+      } catch {}
+      return {
+        success: false,
+        message: data?.detail || 'Failed to schedule interview.'
+      };
+    }
+
+    if (data?.interview) {
+      try {
+        const email = (getAuthenticatedUser()?.email || '').toLowerCase().trim();
+        const recIntsKey = email ? `statejobz_recruiter_interviews_${email}` : 'statejobz_recruiter_interviews_default';
+        const recStored = localStorage.getItem(recIntsKey);
+        const recList = recStored ? JSON.parse(recStored) : [];
+        const updatedList = recList.map(i =>
+          String(i.id) === String(newInterview.id)
+            ? { ...i, ...data.interview, id: String(data.interview.id) }
+            : i
+        );
+        localStorage.setItem(recIntsKey, JSON.stringify(updatedList));
+      } catch {}
+    }
   } catch (backendErr) {
     console.warn("Backend interview schedule notice:", backendErr);
   }
