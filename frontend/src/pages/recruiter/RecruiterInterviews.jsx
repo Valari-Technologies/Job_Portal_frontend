@@ -351,33 +351,6 @@ export default function RecruiterInterviews() {
             ) : (
               <RecruiterInterviewEmptyState />
             )}
-
-            {/* Past Sessions Section */}
-            {pastInterviews.length > 0 && (
-              <div className="space-y-4 pt-4 border-t border-slate-150">
-                <div className="flex items-center justify-between">
-                  <h2 className="text-sm font-black text-slate-700 uppercase tracking-wider flex items-center gap-2">
-                    <span>Past Sessions</span>
-                    <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold">
-                      {pastInterviews.length} Completed
-                    </span>
-                  </h2>
-                  <span className="text-xs font-semibold text-slate-400">
-                    Awaiting evaluation or concluded
-                  </span>
-                </div>
-                <div className="space-y-3">
-                  {pastInterviews.map((inv) => (
-                    <RecruiterInterviewCard
-                      key={inv.id}
-                      interview={inv}
-                      isPastSession={true}
-                      onClickDetails={(i) => setSelectedInterview(i)}
-                    />
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
 
           {/* Right Column: Calendar & Weekly Summary */}
@@ -395,6 +368,33 @@ export default function RecruiterInterviews() {
           </div>
 
         </div>
+
+        {/* Full-Width Past Sessions Section */}
+        {pastInterviews.length > 0 && (
+          <div className="space-y-4 pt-6 border-t border-slate-150">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-sm font-black text-slate-700 uppercase tracking-wider flex items-center gap-2">
+                <span>Past Sessions</span>
+                <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold">
+                  {pastInterviews.length} Completed
+                </span>
+              </h2>
+              <span className="text-xs font-semibold text-slate-400">
+                Awaiting evaluation or concluded
+              </span>
+            </div>
+            <div className="space-y-3">
+              {pastInterviews.map((inv) => (
+                <RecruiterInterviewCard
+                  key={inv.id}
+                  interview={inv}
+                  isPastSession={true}
+                  onClickDetails={(i) => setSelectedInterview(i)}
+                />
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* 3. Interview Details Modal */}
         {selectedInterview && (

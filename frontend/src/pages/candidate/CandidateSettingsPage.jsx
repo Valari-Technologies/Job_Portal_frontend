@@ -171,6 +171,7 @@ export default function CandidateSettingsPage() {
   };
 
   const handleSettingsToggle = (category, key) => {
+    setIsDirty(true);
     setSettings(prev => {
       const updatedCategory = {
         ...(prev?.[category] || {}),
@@ -189,6 +190,7 @@ export default function CandidateSettingsPage() {
   };
 
   const handleQuietHoursChange = (field, val) => {
+    setIsDirty(true);
     setSettings(prev => {
       const updatedQuiet = {
         ...(prev?.quietHours || {}),
@@ -207,6 +209,7 @@ export default function CandidateSettingsPage() {
   };
 
   const handleQuietHoursPreset = (fromTime, toTime) => {
+    setIsDirty(true);
     setSettings(prev => {
       const updatedQuiet = {
         ...(prev?.quietHours || {}),
@@ -227,6 +230,7 @@ export default function CandidateSettingsPage() {
   };
 
   const handlePrivacyVisibilityChange = (val) => {
+    setIsDirty(true);
     setSettings(prev => {
       const updatedPrivacy = {
         ...(prev?.privacy || {}),
@@ -273,6 +277,8 @@ export default function CandidateSettingsPage() {
         refreshProfile(); // Sync profile details globally across headers/sidebars
         setIsDirty(false);
         triggerToast('General preferences & profile updated!');
+      } else {
+        triggerToast(res.message || 'Failed to save settings.');
       }
     } catch (err) {
       console.error('Error saving settings:', err);
@@ -417,7 +423,11 @@ export default function CandidateSettingsPage() {
             type="button"
             onClick={handleSaveGeneralSettings}
             disabled={!isDirty || isSavingGeneral}
-            className="px-4 py-1.5 rounded-xl bg-[#3B00FF] text-white text-xs font-extrabold shadow-xs disabled:opacity-50 cursor-pointer"
+            className={`px-4 py-1.5 rounded-xl text-xs font-extrabold transition-colors ${
+              isDirty
+                ? 'bg-[#3B00FF] hover:bg-[#3000D6] text-white shadow-xs cursor-pointer'
+                : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+            }`}
           >
             {isSavingGeneral ? 'Saving...' : 'Save'}
           </button>
@@ -438,7 +448,11 @@ export default function CandidateSettingsPage() {
             type="button"
             onClick={handleSaveGeneralSettings}
             disabled={!isDirty || isSavingGeneral}
-            className="px-6 py-2.5 rounded-xl bg-[#3B00FF] hover:bg-[#3000D6] disabled:opacity-50 text-white text-xs font-extrabold shadow-xs transition-colors cursor-pointer"
+            className={`px-6 py-2.5 rounded-xl text-xs font-extrabold transition-colors ${
+              isDirty
+                ? 'bg-[#3B00FF] hover:bg-[#3000D6] text-white shadow-xs cursor-pointer'
+                : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+            }`}
           >
             {isSavingGeneral ? 'Saving...' : 'Save Changes'}
           </button>
