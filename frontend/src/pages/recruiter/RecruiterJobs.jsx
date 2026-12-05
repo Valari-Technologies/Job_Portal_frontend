@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import RecruiterJobsHeader from '../../components/recruiter/jobs/RecruiterJobsHeader';
 import RecruiterJobsFilters from '../../components/recruiter/jobs/RecruiterJobsFilters';
@@ -10,6 +10,7 @@ export default function RecruiterJobs() {
   const [data, setData] = useState(() => getRecruiterJobsData());
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('All Statuses');
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
     fetchRecruiterJobsFromApi().then(freshData => {
@@ -17,15 +18,55 @@ export default function RecruiterJobs() {
     });
   }, []);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, selectedStatus]);
+
   const metrics = data?.metrics || { active_jobs: 0, total_applications: 0, interviews_scheduled: 0 };
-  const jobs = data?.jobs || [];
-  const pagination = data?.pagination || { current_page: 1, total_pages: 1, total_items: 0, page_size: 10 };
+  const allJobs = data?.jobs || [];
+
+  const filteredJobs = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    const statusTarget = selectedStatus && selectedStatus !== 'All Statuses'
+      ? selectedStatus.trim().toUpperCase().replace(/\s+/g, '_')
+      : null;
+
+    return allJobs.filter((job) => {
+      if (q) {
+        const idMatch = String(job.id || '').toLowerCase().includes(q);
+        const titleMatch = String(job.title || '').toLowerCase().includes(q);
+        const locMatch = String(job.location || '').toLowerCase().includes(q);
+        const catMatch = String(job.category || '').toLowerCase().includes(q);
+        if (!idMatch && !titleMatch && !locMatch && !catMatch) return false;
+      }
+
+      if (statusTarget) {
+        const jobStatus = String(job.status || '').trim().toUpperCase().replace(/\s+/g, '_');
+        const jobLabel = String(job.status_label || '').trim().toUpperCase().replace(/\s+/g, '_');
+        if (jobStatus !== statusTarget && jobLabel !== statusTarget) return false;
+      }
+
+      return true;
+    });
+  }, [allJobs, searchQuery, selectedStatus]);
+
+  const pageSize = data?.pagination?.page_size || 10;
+  const totalPages = Math.max(1, Math.ceil(filteredJobs.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedJobs = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredJobs.slice(start, start + pageSize);
+  }, [filteredJobs, safePage, pageSize]);
+
+  const pagination = {
+    current_page: safePage,
+    total_pages: totalPages,
+    total_items: filteredJobs.length,
+    page_size: pageSize
+  };
 
   const handlePageChange = (page) => {
-    setData(prev => ({
-      ...prev,
-      pagination: { ...prev.pagination, current_page: page }
-    }));
+    setCurrentPage(page);
   };
 
   return (
@@ -47,7 +88,7 @@ export default function RecruiterJobs() {
 
         {/* 4. Jobs List or Empty State */}
         <RecruiterJobsList 
-          jobs={jobs} 
+          jobs={paginatedJobs} 
           pagination={pagination} 
           onPageChange={handlePageChange} 
         />

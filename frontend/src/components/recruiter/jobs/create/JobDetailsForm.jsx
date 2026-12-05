@@ -7,6 +7,7 @@ import { fetchActivePublicSkills } from '../../../../services/superAdmin/categor
 import CandidateLocationSelector from '../../../candidate/profile/CandidateLocationSelector';
 import CustomDropdown from '../../../shared/CustomDropdown';
 import { checkRecruiterPlanStatus } from '../../../../services/recruiter/recruiterCommerceService';
+import { createJobDraftService } from '../../../../services/recruiter/recruiterJobsService';
 
 export default function JobDetailsForm() {
   const navigate = useNavigate();
@@ -247,6 +248,36 @@ export default function JobDetailsForm() {
   };
 
   const planStatus = useMemo(() => checkRecruiterPlanStatus(), []);
+  const [isSavingDraft, setIsSavingDraft] = useState(false);
+  const [draftFeedback, setDraftFeedback] = useState(null);
+
+  const handleSaveDraft = async () => {
+    if (isSavingDraft) return;
+    if (!formState.title || !formState.title.trim()) {
+      setErrors((prev) => ({ ...prev, title: 'Please enter a Job Title before saving as draft.' }));
+      setDraftFeedback({ type: 'error', text: 'Please enter at least a Job Title to save as draft.' });
+      return;
+    }
+
+    setIsSavingDraft(true);
+    setDraftFeedback(null);
+    try {
+      setJobDetails(formState);
+      const res = await createJobDraftService(formState, { isDraft: true });
+      if (res?.success) {
+        setDraftFeedback({ type: 'success', text: 'Saved successfully as draft!' });
+        setTimeout(() => {
+          navigate('/recruiter/jobs');
+        }, 1000);
+      } else {
+        setDraftFeedback({ type: 'error', text: res?.message || 'Failed to save draft.' });
+      }
+    } catch {
+      setDraftFeedback({ type: 'error', text: 'Failed to save draft. Please try again.' });
+    } finally {
+      setIsSavingDraft(false);
+    }
+  };
 
   const handleNext = (e) => {
     e.preventDefault();
@@ -265,7 +296,7 @@ export default function JobDetailsForm() {
     // If HR already has an active plan with available credits, skip the plan selection screen
     // and proceed directly to Review & Publish!
     if (planStatus.canPostJob) {
-      navigate('/recruiter/jobs/create/checkout');
+      navigate('/recruiter/jobs/create/payment');
     } else {
       navigate('/recruiter/jobs/create/plan');
     }
@@ -791,14 +822,27 @@ export default function JobDetailsForm() {
         </div>
       </div>
 
+      {draftFeedback && (
+        <div
+          className={`p-3.5 rounded-xl border text-xs font-extrabold ${
+            draftFeedback.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-rose-50 border-rose-200 text-rose-800'
+          }`}
+        >
+          {draftFeedback.text}
+        </div>
+      )}
+
       {/* Bottom Actions */}
       <div className="flex items-center justify-between pt-6 border-t border-slate-100">
         <button
           type="button"
-          onClick={() => navigate('/recruiter/jobs')}
-          className="text-xs font-bold text-slate-500 hover:text-slate-700 transition-colors"
+          onClick={handleSaveDraft}
+          disabled={isSavingDraft}
+          className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 transition-colors cursor-pointer"
         >
-          Save Draft
+          {isSavingDraft ? 'Saving Draft...' : 'Save Draft'}
         </button>
 
         <button

@@ -168,7 +168,8 @@ export async function fetchRecruiterJobsFromApi() {
   return getRecruiterJobsData();
 }
 
-export async function createJobDraftService(jobPayload) {
+export async function createJobDraftService(jobPayload, options = {}) {
+  const isDraft = Boolean(options?.isDraft);
   try {
     const auth = getAuthenticatedRecruiterInfo();
     const existingData = getRecruiterJobsData();
@@ -240,8 +241,8 @@ export async function createJobDraftService(jobPayload) {
       responsibilities: responsibilitiesText,
       responsibilitiesList: responsibilitiesArr,
       skills: Array.isArray(jobPayload?.skills) && jobPayload.skills.length > 0 ? jobPayload.skills : ['React', 'Node.js', 'REST APIs', 'SQL'],
-      status: 'PENDING_REVIEW',
-      status_label: 'Pending Review',
+      status: isDraft ? 'DRAFT' : 'PENDING_REVIEW',
+      status_label: isDraft ? 'Draft' : 'Pending Review',
       applicationsCount: 0,
       posted_date: new Date().toISOString().split('T')[0],
       deadline: deadLineStr,
@@ -283,7 +284,8 @@ export async function createJobDraftService(jobPayload) {
           benefits: jobPayload?.benefits || [],
           deadline: newJob.deadline,
           responsibilities: responsibilitiesArr,
-          skills: newJob.skills
+          skills: newJob.skills,
+          ...(isDraft ? { status: 'DRAFT' } : {})
         })
       });
       if (res && res.ok) {

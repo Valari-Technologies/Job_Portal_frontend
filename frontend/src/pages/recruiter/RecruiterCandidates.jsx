@@ -1,9 +1,10 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import RecruiterCandidatesHeader from '../../components/recruiter/candidates/RecruiterCandidatesHeader';
 import RecruiterCandidateFilters from '../../components/recruiter/candidates/RecruiterCandidateFilters';
 import RecruiterCandidateGrid from '../../components/recruiter/candidates/RecruiterCandidateGrid';
 import { getRecruiterCandidatesData } from '../../services/recruiter/recruiterCandidatesService';
+import { fetchRecruiterApplicationsFromApi } from '../../services/recruiter/recruiterApplicationsService';
 
 export default function RecruiterCandidates() {
   const [data, setData] = useState(() => getRecruiterCandidatesData());
@@ -16,10 +17,66 @@ export default function RecruiterCandidates() {
     location: ''
   });
 
-  const candidates = data?.candidates || [];
+  useEffect(() => {
+    let mounted = true;
+    fetchRecruiterApplicationsFromApi()
+      .then(() => {
+        if (mounted) {
+          setData(getRecruiterCandidatesData());
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const allCandidates = data?.candidates || [];
   const jobs = data?.filters?.jobs || [];
   const statuses = data?.filters?.statuses || [];
-  const pagination = data?.pagination || { current_page: 1, total_pages: 1, total_items: 0, page_size: 12 };
+
+  const filteredCandidates = useMemo(() => {
+    return allCandidates.filter((item) => {
+      if (filterState.jobId && filterState.jobId !== 'ALL') {
+        if (String(item.applied_job_id || item.job?.id || '') !== String(filterState.jobId)) {
+          return false;
+        }
+      }
+      if (filterState.status && filterState.status !== 'ALL') {
+        if (String(item.status || item.application_status || '').toUpperCase() !== String(filterState.status).toUpperCase()) {
+          return false;
+        }
+      }
+      const expYears = Number(item.candidate?.total_experience_years ?? 0);
+      if (filterState.minExp !== '' && !Number.isNaN(Number(filterState.minExp))) {
+        if (expYears < Number(filterState.minExp)) return false;
+      }
+      if (filterState.maxExp !== '' && !Number.isNaN(Number(filterState.maxExp))) {
+        if (expYears > Number(filterState.maxExp)) return false;
+      }
+      if (filterState.location && filterState.location.trim()) {
+        const loc = String(item.location || item.candidate?.location || '').toLowerCase();
+        if (!loc.includes(filterState.location.trim().toLowerCase())) return false;
+      }
+      return true;
+    });
+  }, [allCandidates, filterState]);
+
+  const pageSize = data?.pagination?.page_size || 12;
+  const currentPage = data?.pagination?.current_page || 1;
+  const totalPages = Math.max(1, Math.ceil(filteredCandidates.length / pageSize));
+  const safePage = Math.min(currentPage, totalPages);
+  const paginatedCandidates = useMemo(() => {
+    const start = (safePage - 1) * pageSize;
+    return filteredCandidates.slice(start, start + pageSize);
+  }, [filteredCandidates, safePage, pageSize]);
+
+  const pagination = {
+    current_page: safePage,
+    total_pages: totalPages,
+    total_items: filteredCandidates.length,
+    page_size: pageSize
+  };
 
   const handlePageChange = (page) => {
     setData(prev => ({
@@ -41,7 +98,7 @@ export default function RecruiterCandidates() {
 
         {/* 2. Candidates Grid / Empty State */}
         <RecruiterCandidateGrid 
-          candidates={candidates}
+          candidates={paginatedCandidates}
           pagination={pagination}
           onPageChange={handlePageChange}
         />
