@@ -1,9 +1,10 @@
 import { useEffect, useRef } from 'react';
 import { useCandidateUser } from '../../../context/CandidateUserContext';
 import { Bell, CheckCheck, X, ChevronRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 
 export default function CandidateNotificationPopover({ isOpen, onClose }) {
+  const navigate = useNavigate();
   const { notifications, unreadCount, markNotificationAsRead, markAllNotificationsAsRead } = useCandidateUser();
   const popoverRef = useRef(null);
 
@@ -32,6 +33,12 @@ export default function CandidateNotificationPopover({ isOpen, onClose }) {
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
+
+  const handleOpenDetails = (item) => {
+    if (!item.is_read) markNotificationAsRead(item.id);
+    onClose();
+    navigate(`/candidate/notifications?selected=${encodeURIComponent(String(item.id))}`);
+  };
 
   return (
     <div 
@@ -82,40 +89,53 @@ export default function CandidateNotificationPopover({ isOpen, onClose }) {
           notifications.map((item) => (
             <div
               key={item.id}
-              onClick={() => {
-                if (!item.is_read) markNotificationAsRead(item.id);
-              }}
-              className={`p-3 rounded-xl transition-all border ${
+              onClick={() => handleOpenDetails(item)}
+              className={`p-3 rounded-xl transition-all border cursor-pointer ${
                 item.is_read 
-                  ? 'bg-white border-slate-100 text-slate-600' 
-                  : 'bg-indigo-50/50 border-[#3B00FF]/20 text-slate-900 font-semibold'
+                  ? 'bg-white border-slate-100 text-slate-600 hover:border-slate-200' 
+                  : 'bg-indigo-50/50 border-[#3B00FF]/20 text-slate-900 font-semibold hover:border-[#3B00FF]/40'
               }`}
             >
               <div className="flex items-start justify-between gap-2">
-                <h4 className="text-xs font-black text-slate-900 leading-tight">
+                <h4 className="text-xs font-black text-slate-900 leading-tight break-words">
                   {item.title}
                 </h4>
                 <span className="text-[10px] font-bold text-slate-400 shrink-0">
                   {item.timestamp}
                 </span>
               </div>
-              <p className="text-xs font-medium text-slate-500 mt-1 leading-snug">
+              <p className="text-xs font-medium text-slate-500 mt-1 leading-snug line-clamp-3 break-words">
                 {item.message}
               </p>
 
-              {item.linkUrl && (
-                <Link
-                  to={item.linkUrl}
-                  onClick={onClose}
-                  className="mt-2 text-[11px] font-extrabold text-[#3B00FF] hover:underline inline-flex items-center gap-0.5"
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleOpenDetails(item);
+                  }}
+                  className="text-[11px] font-extrabold text-[#3B00FF] hover:underline inline-flex items-center gap-0.5 cursor-pointer"
                 >
                   <span>View Details</span>
                   <ChevronRight className="h-3 w-3" />
-                </Link>
-              )}
+                </button>
+              </div>
             </div>
           ))
         )}
+      </div>
+
+      {/* Footer Link to Full Notifications Page */}
+      <div className="pt-2.5 mt-1 border-t border-slate-150 text-center">
+        <Link
+          to="/candidate/notifications"
+          onClick={onClose}
+          className="w-full py-2 rounded-xl bg-slate-50 hover:bg-indigo-50 text-[#3B00FF] text-xs font-extrabold inline-flex items-center justify-center gap-1 transition-colors"
+        >
+          <span>View All Notifications</span>
+          <ChevronRight className="h-3.5 w-3.5" />
+        </Link>
       </div>
     </div>
   );

@@ -91,6 +91,11 @@ export default function CandidateDashboard() {
 
             {/* Recommended Jobs Section */}
             <RecommendedJobs />
+
+            {/* Desktop Only: Recent Applications placed under Recommended Jobs to balance column heights */}
+            <div className="hidden lg:block">
+              <RecentApplications />
+            </div>
           </div>
 
           {/* Right Supporting Column (Desktop 4 cols) */}
@@ -103,8 +108,10 @@ export default function CandidateDashboard() {
             {/* Resume Optimization Promotion Card */}
             <ResumeOptimizationCard />
 
-            {/* Recent Applications Card */}
-            <RecentApplications />
+            {/* Mobile Only: Recent Applications */}
+            <div className="lg:hidden">
+              <RecentApplications />
+            </div>
           </div>
 
         </div>

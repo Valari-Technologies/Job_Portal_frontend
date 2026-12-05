@@ -83,6 +83,7 @@ import CandidateInterviewsPage from './pages/candidate/CandidateInterviewsPage';
 import CandidateResumePage from './pages/candidate/CandidateResumePage';
 import CandidateProfilePage from './pages/candidate/CandidateProfilePage';
 import CandidateSettingsPage from './pages/candidate/CandidateSettingsPage';
+import CandidateNotificationsPage from './pages/candidate/CandidateNotificationsPage';
 import CandidateAICopilot from './components/candidate/ai/CandidateAICopilot';
 import { getNotifications } from './pages/superAdmin/superAdminOverview/superAdminOverviewService';
 import { getAuthItem } from './services/auth/adminAuthService';
@@ -226,6 +227,7 @@ export default function App() {
         <Route path="/candidate/resume" element={<CandidateResumePage />} />
         <Route path="/candidate/profile" element={<CandidateProfilePage />} />
         <Route path="/candidate/settings" element={<CandidateSettingsPage />} />
+        <Route path="/candidate/notifications" element={<CandidateNotificationsPage />} />
       </Route>
 
       {/* Candidate Onboarding Routes (Shared Provider & Layout to eliminate white flash) */}

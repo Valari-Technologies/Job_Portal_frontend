@@ -62,16 +62,35 @@ export async function getCandidateNotificationSummary() {
 
     const rawList = Array.isArray(notifs) ? notifs : (notifs.results || []);
 
+    const resolveLinkUrl = (n) => {
+      const refType = String(n.reference_type || '').toLowerCase();
+      if (refType === 'interview') return '/candidate/interviews';
+      if (refType === 'application') return '/candidate/applications';
+      if (refType === 'job') return n.reference_id ? `/candidate/jobs/${n.reference_id}` : '/candidate/jobs';
+      if (refType === 'profile') return '/candidate/profile';
+      if (refType === 'resume') return '/candidate/resume';
+      return `/candidate/notifications?selected=${encodeURIComponent(String(n.id))}`;
+    };
+
+    const mapped = rawList.map(n => ({
+      id: String(n.id),
+      title: n.title,
+      message: n.message,
+      notificationType: n.notification_type || 'SYSTEM',
+      referenceType: n.reference_type || '',
+      referenceId: n.reference_id || null,
+      timestamp: n.formatted_time || 'recently',
+      is_read: Boolean(n.is_read),
+      linkUrl: resolveLinkUrl(n)
+    }));
+
+    const liveUnread = countRes.ok && typeof countData.unread_count === 'number'
+      ? countData.unread_count
+      : mapped.filter(n => !n.is_read).length;
+
     return {
-      notifications: rawList.map(n => ({
-        id: String(n.id),
-        title: n.title,
-        message: n.message,
-        timestamp: n.formatted_time || 'recently',
-        is_read: Boolean(n.is_read),
-        linkUrl: '/candidate/applications'
-      })),
-      unreadCount: countData.unread_count || 0
+      notifications: mapped,
+      unreadCount: liveUnread
     };
   } catch {
     return {

@@ -668,7 +668,22 @@ export default function CandidateProfilePage() {
                         <button
                           key={sec.id}
                           type="button"
-                          onClick={() => handleOpenEditModal(sec.sectionKey === 'github' || sec.sectionKey === 'expectedSalary' ? 'links' : 'personal')}
+                          onClick={() => {
+                            const key = sec.sectionKey;
+                            if (key === 'resume') {
+                              navigate('/candidate/resume');
+                            } else if (key === 'photo') {
+                              fileInputRef.current?.click();
+                            } else if (key === 'github' || key === 'expectedSalary') {
+                              handleOpenEditModal('links');
+                            } else if (key === 'skills' || key === 'experience' || key === 'education') {
+                              handleOpenEditModal(key);
+                            } else if (key === 'certifications') {
+                              handleOpenEditModal('education');
+                            } else {
+                              handleOpenEditModal('personal');
+                            }
+                          }}
                           className="w-full text-left flex items-center gap-2 text-xs font-bold text-slate-800 hover:text-[#3B00FF] transition-colors group cursor-pointer"
                         >
                           <div className="h-4 w-4 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0">
