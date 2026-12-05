@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Lock, Eye, EyeOff, CheckCircle, AlertCircle, ArrowLeft } from 'lucide-react';
 import logoJobz from '../../assets/logo-jobz.png';
 
@@ -7,6 +7,8 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000
 
 export default function ResetPasswordPage() {
   const { uid, token } = useParams();
+  const [searchParams] = useSearchParams();
+  const loginPath = searchParams.get('portal') === 'admin' ? '/admin' : '/login';
   const navigate = useNavigate();
 
   const [password, setPassword] = useState('');
@@ -108,7 +110,7 @@ export default function ResetPasswordPage() {
             <div className="pt-2">
               <button
                 type="button"
-                onClick={() => navigate('/login')}
+                onClick={() => navigate(loginPath)}
                 className="w-full rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-extrabold py-3 text-sm shadow-md transition-all cursor-pointer min-h-[44px]"
               >
                 Sign In Now
@@ -189,7 +191,7 @@ export default function ResetPasswordPage() {
 
             <div className="text-center pt-2">
               <Link
-                to="/login"
+                to={loginPath}
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />

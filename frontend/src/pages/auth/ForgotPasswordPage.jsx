@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Mail, ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react';
 import logoJobz from '../../assets/logo-jobz.png';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
 export default function ForgotPasswordPage() {
+  const [searchParams] = useSearchParams();
+  const loginPath = searchParams.get('portal') === 'admin' ? '/admin' : '/login';
   const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -84,7 +86,7 @@ export default function ForgotPasswordPage() {
             </p>
             <div className="pt-2">
               <Link
-                to="/login"
+                to={loginPath}
                 className="inline-flex items-center gap-2 text-xs font-extrabold text-teal-700 hover:text-teal-900"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -129,7 +131,7 @@ export default function ForgotPasswordPage() {
 
             <div className="text-center pt-2">
               <Link
-                to="/login"
+                to={loginPath}
                 className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-600 hover:text-slate-900 transition-colors"
               >
                 <ArrowLeft className="h-3.5 w-3.5" />

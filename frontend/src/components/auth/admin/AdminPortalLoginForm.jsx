@@ -145,9 +145,7 @@ export default function AdminPortalLoginForm() {
 
   const handleForgotPassword = (e) => {
     e.preventDefault();
-    // Future Admin password recovery flow:
-    // Initiate password reset verification without revealing account existence or role.
-    alert("Password reset is managed by System Administration. Please contact your Super Admin.");
+    navigate('/forgot-password?portal=admin');
   };
 
   const handleGoogleSuccess = async (credentialResponse) => {
