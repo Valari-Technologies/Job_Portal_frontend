@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bookmark, Zap, CheckCircle2 } from 'lucide-react';
 import { toggleSavedJob, quickApplyJob } from '../../../services/candidate/candidateDashboardService';
 import ProfileCompletionRequiredModal from '../jobs/ProfileCompletionRequiredModal';
+import CompanyProfileModal from '../jobs/CompanyProfileModal';
 
 export default function CandidateJobCard({ job, onStatusChange }) {
   const navigate = useNavigate();
@@ -11,6 +12,7 @@ export default function CandidateJobCard({ job, onStatusChange }) {
   const [isApplying, setIsApplying] = useState(false);
   const [showProfileCompletionModal, setShowProfileCompletionModal] = useState(false);
   const [profileCompletion, setProfileCompletion] = useState(40);
+  const [showCompanyModal, setShowCompanyModal] = useState(false);
 
   const companyName = job.company || job.companyName || 'Employer';
   const locationName = job.location || job.locationName || 'Location Not Specified';
@@ -92,13 +94,21 @@ export default function CandidateJobCard({ job, onStatusChange }) {
     >
       {/* Top Header: Company Avatar & Badges */}
       <div className="flex items-start justify-between gap-3 mb-4">
-        <div className="h-12 w-12 rounded-full bg-white border border-black flex items-center justify-center text-slate-900 font-black text-lg shrink-0 overflow-hidden shadow-2xs">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            setShowCompanyModal(true);
+          }}
+          title={`View ${companyName} profile`}
+          className="h-12 w-12 rounded-full bg-white border border-black flex items-center justify-center text-slate-900 font-black text-lg shrink-0 overflow-hidden shadow-2xs cursor-pointer"
+        >
           {job.companyLogo ? (
             <img src={job.companyLogo} alt={companyName} className="h-full w-full object-cover rounded-full" />
           ) : (
             <span>{companyInitials}</span>
           )}
-        </div>
+        </button>
 
         <div className="flex items-center gap-2">
           {job.isNew && (
@@ -137,7 +147,16 @@ export default function CandidateJobCard({ job, onStatusChange }) {
         </h3>
         
         <p className="text-xs font-bold text-slate-500 flex items-center gap-1.5 flex-wrap">
-          <span>{companyName}</span>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowCompanyModal(true);
+            }}
+            className="text-[#3B00FF] font-extrabold hover:underline cursor-pointer"
+          >
+            {companyName}
+          </button>
           <span>•</span>
           <span>{locationName}</span>
         </p>
@@ -196,6 +215,16 @@ export default function CandidateJobCard({ job, onStatusChange }) {
         onClose={() => setShowProfileCompletionModal(false)}
         job={job}
         currentCompletion={profileCompletion}
+      />
+
+      <CompanyProfileModal
+        isOpen={showCompanyModal}
+        onClose={() => setShowCompanyModal(false)}
+        companyProfile={job.companyProfile}
+        fallbackCompany={companyName}
+        fallbackLogo={job.companyLogo}
+        fallbackLocation={locationName}
+        onViewJob={() => navigate(`/candidate/jobs/${job.id}`)}
       />
     </div>
   );

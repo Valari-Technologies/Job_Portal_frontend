@@ -1,11 +1,18 @@
 import { useState } from 'react';
-import { Bookmark, Zap, CheckCircle2, MapPin, Banknote } from 'lucide-react';
+import { Bookmark, Zap, CheckCircle2, MapPin, Banknote, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import CompanyProfileModal from './CompanyProfileModal';
 
 export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
   const navigate = useNavigate();
   const [isSaving, setIsSaving] = useState(false);
   const [isApplying, setIsApplying] = useState(false);
+  const [showCompanyModal, setShowCompanyModal] = useState(false);
+
+  const handleOpenCompanyProfile = (e) => {
+    e.stopPropagation();
+    setShowCompanyModal(true);
+  };
 
   const handleSaveClick = async (e) => {
     e.stopPropagation();
@@ -73,21 +80,33 @@ export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
         {/* Top Header: Logo + Title + Bookmark */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0 flex-1">
-            <div className="h-12 w-12 rounded-full bg-white border border-black flex items-center justify-center text-slate-900 font-black text-lg shrink-0 overflow-hidden group-hover:scale-105 transition-transform duration-300">
+            <button
+              type="button"
+              onClick={handleOpenCompanyProfile}
+              title={`View ${job.company} profile`}
+              className="h-12 w-12 rounded-full bg-white border border-black flex items-center justify-center text-slate-900 font-black text-lg shrink-0 overflow-hidden group-hover:scale-105 transition-transform duration-300 cursor-pointer"
+            >
               {job.companyLogo ? (
                 <img src={job.companyLogo} alt={job.company} className="h-full w-full object-cover rounded-full" />
               ) : (
                 <span>{job.companyInitials || (job.company ? job.company.charAt(0).toUpperCase() : 'J')}</span>
               )}
-            </div>
+            </button>
 
             <div className="space-y-0.5 min-w-0 flex-1">
               <h3 className="text-base font-black text-slate-900 leading-snug group-hover:text-[#3B00FF] transition-colors truncate">
                 {job.title}
               </h3>
-              <p className="text-xs font-bold text-slate-500 truncate">
-                {job.company}
-              </p>
+              <button
+                type="button"
+                onClick={handleOpenCompanyProfile}
+                className="text-xs font-bold text-[#3B00FF] hover:underline inline-flex items-center gap-1 truncate max-w-full cursor-pointer"
+              >
+                <span className="truncate">{job.company}</span>
+                {job.companyProfile?.isVerified && (
+                  <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                )}
+              </button>
             </div>
           </div>
 
@@ -189,21 +208,33 @@ export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
         {/* Top Header: Logo + Title/Company + Save Icon */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3 min-w-0 flex-1">
-            <div className="h-11 w-11 rounded-full bg-white border border-black flex items-center justify-center text-slate-900 font-black text-base shrink-0 overflow-hidden shadow-2xs">
+            <button
+              type="button"
+              onClick={handleOpenCompanyProfile}
+              title={`View ${job.company} profile`}
+              className="h-11 w-11 rounded-full bg-white border border-black flex items-center justify-center text-slate-900 font-black text-base shrink-0 overflow-hidden shadow-2xs cursor-pointer"
+            >
               {job.companyLogo ? (
                 <img src={job.companyLogo} alt={job.company} className="h-full w-full object-cover rounded-full" />
               ) : (
                 <span>{job.companyInitials || (job.company ? job.company.charAt(0) : 'J')}</span>
               )}
-            </div>
+            </button>
 
             <div className="space-y-0.5 min-w-0 flex-1">
               <h3 className="text-sm font-black text-slate-900 leading-snug group-hover:text-[#3B00FF] transition-colors truncate">
                 {job.title}
               </h3>
-              <p className="text-xs font-bold text-slate-400 truncate">
-                {job.company}
-              </p>
+              <button
+                type="button"
+                onClick={handleOpenCompanyProfile}
+                className="text-xs font-bold text-[#3B00FF] hover:underline inline-flex items-center gap-1 truncate max-w-full cursor-pointer"
+              >
+                <span className="truncate">{job.company}</span>
+                {job.companyProfile?.isVerified && (
+                  <ShieldCheck className="h-3 w-3 text-emerald-600 shrink-0" />
+                )}
+              </button>
             </div>
           </div>
 
@@ -265,6 +296,15 @@ export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
         </div>
       </div>
 
+      <CompanyProfileModal
+        isOpen={showCompanyModal}
+        onClose={() => setShowCompanyModal(false)}
+        companyProfile={job.companyProfile}
+        fallbackCompany={job.company}
+        fallbackLogo={job.companyLogo}
+        fallbackLocation={job.location}
+        onViewJob={() => navigate(`/candidate/jobs/${job.id}`)}
+      />
     </div>
   );
 }
