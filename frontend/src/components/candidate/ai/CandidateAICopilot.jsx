@@ -4,17 +4,19 @@ import {
   X, Send, Bot, User, CheckCircle2, 
   Building2, MapPin, Briefcase, ChevronRight, 
   RotateCcw, ArrowRight, AlertCircle, Loader2,
-  ArrowLeft
+  ArrowLeft, Paperclip
 } from 'lucide-react';
 import { sendAICopilotMessage } from '../../../services/candidate/candidateAiCopilotService';
+import { uploadCandidateResume } from '../../../services/candidate/candidateResumeService';
 
 const INITIAL_WELCOME_MESSAGES = [
   {
     id: 'initial_welcome',
     sender: 'ai',
-    text: "👋 Hi! I'm **Nexiv**, your AI Career Copilot. I can find jobs that match your skills, submit applications for you on command, and track your applications.",
+    text: "👋 Hi! I'm **Nexiv**, your AI Career Copilot. I can find jobs that match your skills, upload your resume, submit applications for you on command, and track your applications.",
     quickActions: [
       "Recommend jobs matching my skills",
+      "Upload Resume",
       "Track my applications",
       "Jobs in Tamil Nadu"
     ]
@@ -30,11 +32,14 @@ export default function CandidateAICopilot() {
   
   // Pending confirmation state for safety
   const [pendingConfirmJob, setPendingConfirmJob] = useState(null);
+  const [pendingResumeJob, setPendingResumeJob] = useState(null);
+  const [isUploadingResume, setIsUploadingResume] = useState(false);
 
   // In-memory messages state (starts fresh on login / visit / leave)
   const [messages, setMessages] = useState(INITIAL_WELCOME_MESSAGES);
 
   const messagesEndRef = useRef(null);
+  const resumeInputRef = useRef(null);
 
   // Clear any legacy persisted chat from previous sessions
   useEffect(() => {
@@ -100,6 +105,14 @@ export default function CandidateAICopilot() {
         setPendingConfirmJob(response.target_job);
       }
 
+      if (response.action_result?.requires_resume && response.action_result?.job_id) {
+        setPendingResumeJob({
+          id: response.action_result.job_id,
+          title: response.action_result.job_title,
+          company: response.action_result.company
+        });
+      }
+
       setMessages(prev => [...prev, aiMsg]);
     } catch (err) {
       const errorMsg = {
@@ -140,6 +153,72 @@ export default function CandidateAICopilot() {
   const handleClearChat = () => {
     setMessages(INITIAL_WELCOME_MESSAGES);
     setPendingConfirmJob(null);
+    setPendingResumeJob(null);
+  };
+
+  const handleTriggerResumeUpload = () => {
+    if (isUploadingResume || isTyping) return;
+    resumeInputRef.current?.click();
+  };
+
+  const handleResumeFileChange = async (e) => {
+    const file = e.target.files?.[0];
+    if (e.target) e.target.value = '';
+    if (!file) return;
+
+    setMessages(prev => [
+      ...prev,
+      {
+        id: `user_resume_${Date.now()}`,
+        sender: 'user',
+        text: `📄 Uploading resume: ${file.name}`
+      }
+    ]);
+    setIsUploadingResume(true);
+
+    try {
+      const res = await uploadCandidateResume(file, { title: file.name, setDefault: true });
+      if (res?.success) {
+        const jobToRetry = pendingResumeJob;
+        setPendingResumeJob(null);
+        setMessages(prev => [
+          ...prev,
+          {
+            id: `ai_resume_ok_${Date.now()}`,
+            sender: 'ai',
+            text: jobToRetry
+              ? `✅ Resume **${file.name}** uploaded successfully! Would you like to submit your application for **${jobToRetry.title}** at **${jobToRetry.company}** now?`
+              : `✅ Resume **${file.name}** uploaded and set as your active resume! You can now apply to any job directly.`,
+            quickActions: jobToRetry
+              ? ["Recommend jobs matching my skills", "Track my applications"]
+              : ["Recommend jobs matching my skills", "Track my applications", "Jobs in Tamil Nadu"]
+          }
+        ]);
+        if (jobToRetry) {
+          setPendingConfirmJob(jobToRetry);
+        }
+      } else {
+        setMessages(prev => [
+          ...prev,
+          {
+            id: `ai_resume_err_${Date.now()}`,
+            sender: 'ai',
+            text: `⚠️ ${res?.message || 'Failed to upload resume. Please upload a valid PDF or DOCX file (max 5MB).'}`
+          }
+        ]);
+      }
+    } catch {
+      setMessages(prev => [
+        ...prev,
+        {
+          id: `ai_resume_err_${Date.now()}`,
+          sender: 'ai',
+          text: '⚠️ Network error while uploading resume. Please try again.'
+        }
+      ]);
+    } finally {
+      setIsUploadingResume(false);
+    }
   };
 
   return (
@@ -379,7 +458,7 @@ export default function CandidateAICopilot() {
                           type="button"
                           onClick={() => {
                             if (actionText.toLowerCase().includes('upload resume')) {
-                              navigate('/candidate/resume');
+                              handleTriggerResumeUpload();
                             } else if (actionText.toLowerCase().includes('profile')) {
                               navigate('/candidate/profile');
                             } else {
@@ -450,6 +529,13 @@ export default function CandidateAICopilot() {
 
           {/* INPUT BAR */}
           <div className="border-t border-slate-200 bg-white p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:pb-3 shrink-0">
+            <input
+              ref={resumeInputRef}
+              type="file"
+              accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+              onChange={handleResumeFileChange}
+              className="hidden"
+            />
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -457,17 +543,27 @@ export default function CandidateAICopilot() {
               }}
               className="flex items-center gap-2"
             >
+              <button
+                type="button"
+                onClick={handleTriggerResumeUpload}
+                disabled={isTyping || isUploadingResume}
+                title="Upload Resume (PDF/DOCX)"
+                aria-label="Upload Resume"
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-slate-600 hover:border-[#3B00FF] hover:text-[#3B00FF] hover:bg-indigo-50 disabled:opacity-40 transition-colors shrink-0 cursor-pointer"
+              >
+                {isUploadingResume ? <Loader2 className="h-4 w-4 animate-spin text-[#3B00FF]" /> : <Paperclip className="h-4 w-4" />}
+              </button>
               <input
                 type="text"
                 placeholder="Ask Nexiv to find or apply for jobs..."
                 value={inputMessage}
-                disabled={isTyping}
+                disabled={isTyping || isUploadingResume}
                 onChange={(e) => setInputMessage(e.target.value)}
                 className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#3B00FF] focus:bg-white focus:outline-none transition-colors"
               />
               <button
                 type="submit"
-                disabled={!inputMessage.trim() || isTyping}
+                disabled={!inputMessage.trim() || isTyping || isUploadingResume}
                 aria-label="Send message"
                 className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#3B00FF] text-white hover:bg-indigo-700 disabled:opacity-40 transition-colors shrink-0 cursor-pointer shadow-xs"
               >
