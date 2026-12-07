@@ -14,7 +14,12 @@ import {
   Bookmark, 
   Zap, 
   CheckCircle2, 
-  AlertCircle 
+  AlertCircle,
+  Building2,
+  Globe,
+  Mail,
+  Phone,
+  ShieldCheck
 } from 'lucide-react';
 
 export default function CandidateJobDetailsPage() {
@@ -277,9 +282,17 @@ export default function CandidateJobDetailsPage() {
                     </span>
                   ) : null}
                 </div>
-                <p className="text-xs sm:text-sm font-extrabold text-[#3B00FF]">
-                  {job.company}
-                </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="text-xs sm:text-sm font-extrabold text-[#3B00FF]">
+                    {job.company}
+                  </p>
+                  {job.companyProfile?.isVerified && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black">
+                      <ShieldCheck className="h-3 w-3" />
+                      <span>Verified Company</span>
+                    </span>
+                  )}
+                </div>
               </div>
             </div>
 
@@ -408,6 +421,104 @@ export default function CandidateJobDetailsPage() {
                   </span>
                 ))}
               </div>
+            </div>
+          )}
+        </div>
+
+        {/* Company Profile Card (Live HR Company Profile) */}
+        <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-5">
+          <div className="flex items-center justify-between gap-3 border-b border-slate-150 pb-4">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 rounded-xl bg-indigo-50 text-[#3B00FF]">
+                <Building2 className="h-5 w-5" />
+              </div>
+              <div>
+                <h3 className="text-base font-black text-slate-900">Company Profile</h3>
+                <p className="text-[11px] font-semibold text-slate-400">About the hiring organization</p>
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {job.companyProfile?.isVerified && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-black">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>Verified Company</span>
+                </span>
+              )}
+              {job.companyProfile?.trustLevel && (
+                <span className="px-2.5 py-1 rounded-full bg-indigo-50 text-[#3B00FF] border border-indigo-100 text-[11px] font-black">
+                  {job.companyProfile.trustLevel} Trust
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4">
+            <div className="h-14 w-14 rounded-full bg-white border-2 border-slate-900 flex items-center justify-center text-slate-900 font-black text-xl shrink-0 overflow-hidden shadow-2xs">
+              {job.companyProfile?.logo || job.companyLogo ? (
+                <img src={job.companyProfile?.logo || job.companyLogo} alt={job.company} className="h-full w-full object-cover rounded-full" />
+              ) : (
+                <span>{job.companyProfile?.initials || job.companyInitials || (job.company ? job.company.charAt(0).toUpperCase() : 'E')}</span>
+              )}
+            </div>
+            <div className="space-y-1 min-w-0">
+              <h4 className="text-base font-black text-slate-900">{job.companyProfile?.name || job.company}</h4>
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs font-semibold text-slate-500">
+                {(job.companyProfile?.location || job.location) && (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                    <span>{job.companyProfile?.location || job.location}</span>
+                  </span>
+                )}
+                {job.companyProfile?.industry && (
+                  <span className="inline-flex items-center gap-1">
+                    <Briefcase className="h-3.5 w-3.5 text-slate-400" />
+                    <span>{job.companyProfile.industry}</span>
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {job.companyProfile?.description && (
+            <div className="space-y-1.5 pt-2 border-t border-slate-100">
+              <span className="text-[11px] font-black text-slate-400 uppercase tracking-wider block">About Us</span>
+              <p className="text-xs sm:text-sm font-medium text-slate-600 leading-relaxed whitespace-pre-line">
+                {job.companyProfile.description}
+              </p>
+            </div>
+          )}
+
+          {(job.companyProfile?.email || job.companyProfile?.phone || job.companyProfile?.website) && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3 border-t border-slate-100">
+              {job.companyProfile.email && (
+                <a
+                  href={`mailto:${job.companyProfile.email}`}
+                  className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-[#3B00FF]/40 flex items-center gap-2.5 text-xs font-bold text-slate-700 hover:text-[#3B00FF] transition-colors min-w-0"
+                >
+                  <Mail className="h-4 w-4 text-[#3B00FF] shrink-0" />
+                  <span className="truncate">{job.companyProfile.email}</span>
+                </a>
+              )}
+              {job.companyProfile.phone && (
+                <a
+                  href={`tel:${job.companyProfile.phone}`}
+                  className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-[#3B00FF]/40 flex items-center gap-2.5 text-xs font-bold text-slate-700 hover:text-[#3B00FF] transition-colors min-w-0"
+                >
+                  <Phone className="h-4 w-4 text-[#3B00FF] shrink-0" />
+                  <span className="truncate">{job.companyProfile.phone}</span>
+                </a>
+              )}
+              {job.companyProfile.website && (
+                <a
+                  href={job.companyProfile.website.startsWith('http') ? job.companyProfile.website : `https://${job.companyProfile.website}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 hover:border-[#3B00FF]/40 flex items-center gap-2.5 text-xs font-bold text-[#3B00FF] hover:underline transition-colors min-w-0"
+                >
+                  <Globe className="h-4 w-4 shrink-0" />
+                  <span className="truncate">{job.companyProfile.website}</span>
+                </a>
+              )}
             </div>
           )}
         </div>

@@ -334,10 +334,24 @@ export default function CandidateApplicationsPage() {
                       <h3 className="text-base font-black text-slate-900 leading-snug truncate">
                         {app.jobTitle}
                       </h3>
-                      <p className="text-xs font-bold text-slate-500 flex items-center gap-1.5 truncate">
-                        <Building2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                        <span>{app.companyName}</span>
-                      </p>
+                      {app.jobId ? (
+                        <Link
+                          to={`/candidate/jobs/${app.jobId}`}
+                          className="text-xs font-bold text-slate-600 hover:text-[#3B00FF] hover:underline flex items-center gap-1.5 truncate w-fit transition-colors"
+                        >
+                          {app.companyLogo ? (
+                            <img src={app.companyLogo} alt={app.companyName} className="h-4 w-4 rounded-full object-cover shrink-0 border border-slate-200" />
+                          ) : (
+                            <Building2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                          )}
+                          <span className="truncate">{app.companyName}</span>
+                        </Link>
+                      ) : (
+                        <p className="text-xs font-bold text-slate-500 flex items-center gap-1.5 truncate">
+                          <Building2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                          <span>{app.companyName}</span>
+                        </p>
+                      )}
                     </div>
 
                     <div className="shrink-0 pt-0.5 flex flex-col items-end gap-1">

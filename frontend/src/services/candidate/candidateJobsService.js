@@ -189,7 +189,34 @@ export function normalizeJobRecord(raw, appliedJobIds = null) {
     isSaved: Boolean(raw.is_saved),
     hasApplied,
     isApplied: hasApplied,
-    publishedAt: raw.published_at || raw.created_at || new Date().toISOString()
+    publishedAt: raw.published_at || raw.created_at || new Date().toISOString(),
+    companyProfile: raw.company_profile ? {
+      name: raw.company_profile.company_name || companyName,
+      logo: resolveCompanyLogo(raw.company_profile.company_logo, companyName, raw.employer) || companyLogo,
+      initials: raw.company_profile.company_initials || companyInitials,
+      description: raw.company_profile.description || '',
+      website: raw.company_profile.website || '',
+      email: raw.company_profile.email || '',
+      phone: raw.company_profile.phone || '',
+      location: raw.company_profile.location || '',
+      industry: raw.company_profile.industry || '',
+      verificationStatus: raw.company_profile.verification_status || '',
+      isVerified: Boolean(raw.company_profile.is_verified),
+      trustLevel: raw.company_profile.trust_level || 'NEW'
+    } : {
+      name: companyName,
+      logo: companyLogo,
+      initials: companyInitials,
+      description: '',
+      website: '',
+      email: '',
+      phone: '',
+      location: '',
+      industry: '',
+      verificationStatus: '',
+      isVerified: false,
+      trustLevel: 'NEW'
+    }
   };
 }
 

@@ -541,10 +541,20 @@ export default function CandidateInterviewsPage() {
                         </div>
 
                         {/* Company & Job Title Line */}
-                        <p className="text-xs sm:text-sm font-bold text-slate-600 flex items-center gap-1.5 truncate">
-                          <Building2 className="h-4 w-4 text-slate-400 shrink-0" />
-                          <span className="truncate">{interview.companyName} - {interview.jobTitle}</span>
-                        </p>
+                        {interview.jobId ? (
+                          <Link
+                            to={`/candidate/jobs/${interview.jobId}`}
+                            className="text-xs sm:text-sm font-bold text-slate-600 hover:text-[#3B00FF] hover:underline flex items-center gap-1.5 truncate w-fit transition-colors"
+                          >
+                            <Building2 className="h-4 w-4 text-slate-400 shrink-0" />
+                            <span className="truncate">{interview.companyName} - {interview.jobTitle}</span>
+                          </Link>
+                        ) : (
+                          <p className="text-xs sm:text-sm font-bold text-slate-600 flex items-center gap-1.5 truncate">
+                            <Building2 className="h-4 w-4 text-slate-400 shrink-0" />
+                            <span className="truncate">{interview.companyName} - {interview.jobTitle}</span>
+                          </p>
+                        )}
 
                         {/* Mode & Time Line */}
                         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-bold text-slate-500 pt-0.5">
