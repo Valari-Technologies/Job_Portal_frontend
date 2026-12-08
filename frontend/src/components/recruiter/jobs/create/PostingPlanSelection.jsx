@@ -32,7 +32,7 @@ export default function PostingPlanSelection({ source }) {
   }, []);
 
   const isCurrentPlanStillActive =
-    isPaymentsMode && planStatus.hasActivePlan && !planStatus.isExpired && planStatus.availableCredits > 0;
+    isPaymentsMode && planStatus.canPostJob;
 
   const handleNext = async () => {
     if (!selectedPlan || isCurrentPlanStillActive) return;
@@ -231,7 +231,7 @@ export default function PostingPlanSelection({ source }) {
               : isPaymentsMode
               ? selectedPlan?.is_free
                 ? 'Activate Plan (Free)'
-                : `Subscribe & Activate (${selectedPlan?.formatted_price})`
+                : `Subscribe & Activate${selectedPlan ? ` (${selectedPlan.formatted_price})` : ''}`
               : 'Next: Review & Payment'}
           </span>
         </button>

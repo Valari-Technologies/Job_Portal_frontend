@@ -8,6 +8,9 @@ export default function CommerceSummaryCards({ commerceSummary }) {
   const plan = commerceSummary?.current_plan;
   const usage = commerceSummary?.usage || { allowance: totalAllowance, used: usedCredits, remaining: credits };
 
+  const cost = plan?.credits_per_job || 1;
+  const jobsLeft = Math.floor(credits / cost);
+
   // Calculate plan expiration
   let isExpired = false;
   let daysRemaining = 0;
@@ -20,7 +23,7 @@ export default function CommerceSummaryCards({ commerceSummary }) {
     }
   }
 
-  const hasActivePlan = !!(plan && !isExpired && credits > 0);
+  const hasActivePlan = !!(plan && !isExpired && credits >= cost);
   const usagePercent = totalAllowance > 0
     ? Math.min(100, Math.round(((usage.used || usedCredits) / totalAllowance) * 100))
     : 0;
@@ -38,7 +41,7 @@ export default function CommerceSummaryCards({ commerceSummary }) {
               <span className="text-xs font-bold text-slate-700 uppercase tracking-wider">Available Balance</span>
             </div>
             <span className="text-xs font-extrabold text-indigo-700 bg-white/90 border border-indigo-100 px-3 py-1 rounded-xl shadow-2xs">
-              1 Post = 1 Credit
+              1 Post = {cost} {cost === 1 ? 'Credit' : 'Credits'}
             </span>
           </div>
 
@@ -47,7 +50,7 @@ export default function CommerceSummaryCards({ commerceSummary }) {
               {credits} <span className="text-xl font-bold text-slate-700">Job Credits</span>
             </span>
             <p className="text-xs font-semibold text-slate-500 mt-1 max-w-sm leading-relaxed">
-              Credits are used automatically when you publish a job. You can post {credits} more {credits === 1 ? 'job' : 'jobs'} without paying.
+              Credits are used automatically when you publish a job. You can post {jobsLeft} more {jobsLeft === 1 ? 'job' : 'jobs'} without paying.
             </p>
           </div>
 
@@ -100,7 +103,7 @@ export default function CommerceSummaryCards({ commerceSummary }) {
               <span className="px-2.5 py-1 rounded-full bg-red-50 text-red-700 border border-red-200 text-xs font-bold flex items-center gap-1">
                 <AlertTriangle className="h-3.5 w-3.5" /> Plan Expired
               </span>
-            ) : credits <= 0 ? (
+            ) : credits < cost ? (
               <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-bold">
                 Credits Finished
               </span>

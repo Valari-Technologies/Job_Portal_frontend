@@ -293,9 +293,15 @@ export async function createJobDraftService(jobPayload, options = {}) {
         if (data && data.id) {
           newJob.id = String(data.id);
         }
+      } else if (!isDraft) {
+        const data = await res?.json().catch(() => ({}));
+        return { success: false, message: data?.detail || 'The server could not publish this job.' };
       }
     } catch (e) {
       console.warn("Backend job sync notice:", e);
+      if (!isDraft) {
+        return { success: false, message: 'Network error. The job was not published.' };
+      }
     }
 
     const storageKey = getRecruiterJobsStorageKey(auth);

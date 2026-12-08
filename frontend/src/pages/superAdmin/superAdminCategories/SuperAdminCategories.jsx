@@ -20,7 +20,7 @@ export default function SuperAdminCategories({ onToast }) {
   };
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [categoryToEdit, setCategoryToEdit] = useState(null);
@@ -39,7 +39,7 @@ export default function SuperAdminCategories({ onToast }) {
     setError(null);
     const res = await fetchCategories({
       search: searchTerm,
-      status: statusFilter,
+      status: 'all',
       page_size: 100,
     });
 
@@ -53,7 +53,7 @@ export default function SuperAdminCategories({ onToast }) {
       setError(res.message || 'Failed to fetch categories.');
     }
     setLoading(false);
-  }, [searchTerm, statusFilter, selectedCategory]);
+  }, [searchTerm, selectedCategory]);
 
   useEffect(() => {
     loadCategoriesData();
@@ -160,16 +160,6 @@ export default function SuperAdminCategories({ onToast }) {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
-            <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="flex-1 sm:flex-none rounded-xl border border-slate-200 bg-white px-3.5 sm:px-4 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-teal-500 transition-colors cursor-pointer shadow-2xs"
-            >
-              <option value="all">All status</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-
             <button
               type="button"
               onClick={() => navigate('/super-admin/categories/create')}
@@ -185,33 +175,52 @@ export default function SuperAdminCategories({ onToast }) {
         </div>
       </div>
 
-      {/* Grid structure layout mapping */}
-      <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-3 items-start">
-        {/* Left hierarchy */}
-        <div className="xl:col-span-2 space-y-4 min-w-0">
-          <CategoryHierarchy 
-            categories={categories}
-            selectedCategory={selectedCategory}
-            onSelectCategory={setSelectedCategory}
-            onEditCategory={handleOpenEditModal}
-            onToggleStatus={handleToggleStatusClick}
-            onDeleteCategory={handleDeleteClick}
-            loading={loading}
-            error={error}
-            onRetry={loadCategoriesData}
-            isFiltered={!!searchTerm || statusFilter !== 'all'}
-          />
-        </div>
-
-        {/* Right side insights details */}
-        <div>
-          <CategoryDetailsPanel 
-            selectedCategory={selectedCategory} 
-            onEditCategory={handleOpenEditModal}
-            onToggleStatus={handleToggleStatusClick}
-          />
-        </div>
+      {/* Full-width table layout */}
+      <div className="space-y-4 min-w-0">
+        <CategoryHierarchy 
+          categories={categories}
+          selectedCategory={selectedCategory}
+          onSelectCategory={(cat) => {
+            setSelectedCategory(cat);
+            setShowDetailsModal(true);
+          }}
+          onEditCategory={handleOpenEditModal}
+          onDeleteCategory={handleDeleteClick}
+          loading={loading}
+          error={error}
+          onRetry={loadCategoriesData}
+          isFiltered={!!searchTerm}
+        />
       </div>
+
+      {/* Category Details Modal (Opened on row click) */}
+      {showDetailsModal && selectedCategory && (
+        <div
+          onClick={() => setShowDetailsModal(false)}
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-fadeIn"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg max-h-[85vh] overflow-y-auto relative"
+          >
+            <button
+              type="button"
+              onClick={() => setShowDetailsModal(false)}
+              aria-label="Close category details"
+              className="absolute right-4 top-4 z-10 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            >
+              ✕
+            </button>
+            <CategoryDetailsPanel 
+              selectedCategory={selectedCategory} 
+              onEditCategory={(cat) => {
+                setShowDetailsModal(false);
+                handleOpenEditModal(cat);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Category Modal Form Overlay */}
       <CategoryModal 

@@ -14,9 +14,9 @@ export default function SuperAdminSkills({ onToast }) {
   const [error, setError] = useState(null);
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all');
   const [categoryFilter, setCategoryFilter] = useState('all');
   const [categoriesList, setCategoriesList] = useState([]);
+  const [showDetailsModal, setShowDetailsModal] = useState(false);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [skillToEdit, setSkillToEdit] = useState(null);
@@ -28,7 +28,7 @@ export default function SuperAdminSkills({ onToast }) {
   // Reset to page 1 whenever filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, statusFilter, categoryFilter]);
+  }, [searchTerm, categoryFilter]);
 
   const totalPages = Math.max(1, Math.ceil(skills.length / PAGE_SIZE));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -61,7 +61,7 @@ export default function SuperAdminSkills({ onToast }) {
     setError(null);
     const res = await fetchSkills({
       search: searchTerm,
-      status: statusFilter,
+      status: 'all',
       category_id: categoryFilter,
       page_size: 100,
     });
@@ -76,11 +76,11 @@ export default function SuperAdminSkills({ onToast }) {
       setError(res.message || 'Failed to fetch skills.');
     }
     setLoading(false);
-  }, [searchTerm, statusFilter, categoryFilter, selectedSkill]);
+  }, [searchTerm, categoryFilter, selectedSkill]);
 
   useEffect(() => {
     loadSkillsData();
-  }, [searchTerm, statusFilter, categoryFilter]);
+  }, [searchTerm, categoryFilter]);
 
   const handleOpenAddModal = () => {
     setSkillToEdit(null);
@@ -174,16 +174,6 @@ export default function SuperAdminSkills({ onToast }) {
 
           <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
             <select
-              value={statusFilter}
-              onChange={(e) => setStatusFilter(e.target.value)}
-              className="flex-1 sm:flex-none rounded-xl border border-slate-200 bg-white px-3 sm:px-4 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-teal-500 transition-colors cursor-pointer shadow-2xs"
-            >
-              <option value="all">All status</option>
-              <option value="active">Active</option>
-              <option value="inactive">Inactive</option>
-            </select>
-
-            <select
               value={categoryFilter}
               onChange={(e) => setCategoryFilter(e.target.value)}
               className="flex-1 sm:flex-none rounded-xl border border-slate-200 bg-white px-3 sm:px-4 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-teal-500 transition-colors cursor-pointer shadow-2xs max-w-[180px]"
@@ -212,22 +202,22 @@ export default function SuperAdminSkills({ onToast }) {
         </div>
       </div>
 
-      {/* Grid container layout */}
-      <div className="grid grid-cols-1 gap-4 sm:gap-5 xl:grid-cols-3 items-start">
-        {/* Left Side Table */}
-        <div className="xl:col-span-2 space-y-4 min-w-0">
-          <SkillsTable 
-            skills={paginatedSkills}
-            selectedSkill={selectedSkill}
-            onSelectSkill={setSelectedSkill}
-            onEditSkill={handleOpenEditModal}
-            onToggleStatus={handleToggleStatusClick}
-            onDeleteSkill={handleDeleteClick}
-            loading={loading}
-            error={error}
-            onRetry={loadSkillsData}
-            isFiltered={!!searchTerm || statusFilter !== 'all' || categoryFilter !== 'all'}
-          />
+      {/* Full-width Table Layout */}
+      <div className="space-y-4 min-w-0">
+        <SkillsTable 
+          skills={paginatedSkills}
+          selectedSkill={selectedSkill}
+          onSelectSkill={(sk) => {
+            setSelectedSkill(sk);
+            setShowDetailsModal(true);
+          }}
+          onEditSkill={handleOpenEditModal}
+          onDeleteSkill={handleDeleteClick}
+          loading={loading}
+          error={error}
+          onRetry={loadSkillsData}
+          isFiltered={!!searchTerm || categoryFilter !== 'all'}
+        />
           <SuperAdminPagination
             currentPage={safeCurrentPage}
             totalItems={skills.length}
@@ -235,17 +225,36 @@ export default function SuperAdminSkills({ onToast }) {
             onPageChange={setCurrentPage}
             itemName="skills"
           />
-        </div>
-
-        {/* Right Side details */}
-        <div>
-          <SkillDetailsPanel 
-            selectedSkill={selectedSkill}
-            onEditSkill={handleOpenEditModal}
-            onToggleStatus={handleToggleStatusClick}
-          />
-        </div>
       </div>
+
+      {/* Skill Details Modal (Opened on row click) */}
+      {showDetailsModal && selectedSkill && (
+        <div
+          onClick={() => setShowDetailsModal(false)}
+          className="fixed inset-0 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-fadeIn"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-lg max-h-[85vh] overflow-y-auto relative"
+          >
+            <button
+              type="button"
+              onClick={() => setShowDetailsModal(false)}
+              aria-label="Close skill details"
+              className="absolute right-4 top-4 z-10 rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 cursor-pointer"
+            >
+              ✕
+            </button>
+            <SkillDetailsPanel 
+              selectedSkill={selectedSkill} 
+              onEditSkill={(sk) => {
+                setShowDetailsModal(false);
+                handleOpenEditModal(sk);
+              }}
+            />
+          </div>
+        </div>
+      )}
 
       {/* Skill Modal Form Overlay */}
       <SkillModal 

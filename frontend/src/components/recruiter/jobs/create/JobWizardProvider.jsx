@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { JobWizardContext } from './JobWizardContext';
+import { getPostingPlans } from '../../../../services/recruiter/recruiterPricingService';
 
 const STORAGE_WIZARD_DETAILS_KEY = 'tnjobz_wizard_job_details';
 const STORAGE_WIZARD_PLAN_KEY = 'tnjobz_wizard_selected_plan';
@@ -51,7 +52,10 @@ export function JobWizardProvider({ children }) {
   const [selectedPlan, setSelectedPlanState] = useState(() => {
     try {
       const stored = sessionStorage.getItem(STORAGE_WIZARD_PLAN_KEY);
-      if (stored) return JSON.parse(stored);
+      if (stored) {
+        const savedId = JSON.parse(stored)?.id;
+        return getPostingPlans().find((plan) => plan.id === savedId) || null;
+      }
     } catch {}
     return null;
   });

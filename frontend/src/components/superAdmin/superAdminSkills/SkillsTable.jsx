@@ -1,7 +1,7 @@
-import { Edit2, Power, Trash2, Wrench } from 'lucide-react';
+import { Edit2, Trash2, Wrench } from 'lucide-react';
 import TableActionMenu from '../../shared/TableActionMenu';
 
-function ActionMenu({ item, onEdit, onToggleStatus, onDelete }) {
+function ActionMenu({ item, onEdit, onDelete }) {
   return (
     <TableActionMenu
       items={[
@@ -9,11 +9,6 @@ function ActionMenu({ item, onEdit, onToggleStatus, onDelete }) {
           label: 'Edit',
           icon: <Edit2 className="h-3.5 w-3.5 text-slate-400" />,
           onClick: () => onEdit && onEdit(item),
-        },
-        {
-          label: item.is_active ? 'Deactivate' : 'Activate',
-          icon: <Power className={`h-3.5 w-3.5 ${item.is_active ? 'text-amber-500' : 'text-emerald-500'}`} />,
-          onClick: () => onToggleStatus && onToggleStatus(item),
         },
         {
           label: 'Delete',
@@ -76,16 +71,15 @@ export default function SkillsTable({
         <table className="w-full text-left border-collapse min-w-[480px]">
           <thead>
             <tr className="border-b border-slate-100 bg-slate-50/70 text-xs font-black text-slate-500 uppercase tracking-wider">
-              <th className="px-5 py-3 w-[38%]">Skill</th>
-              <th className="px-4 py-3 w-[30%]">Job Category</th>
-              <th className="px-4 py-3 w-[16%] text-center">Status</th>
-              <th className="px-5 py-3 text-right w-[16%]">Actions</th>
+              <th className="px-5 py-3 w-[44%]">Skill</th>
+              <th className="px-4 py-3 w-[38%]">Job Category</th>
+              <th className="px-5 py-3 text-right w-[18%]">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {skills.length === 0 ? (
               <tr>
-                <td colSpan="4" className="px-6 py-16 text-center">
+                <td colSpan="3" className="px-6 py-16 text-center">
                   <div className="flex flex-col items-center justify-center space-y-3.5">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-50 border border-slate-200 text-slate-400">
                       <Wrench className="h-6 w-6" />
@@ -122,20 +116,10 @@ export default function SkillsTable({
                       </span>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-center">
-                    <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold border ${
-                      s.is_active 
-                        ? 'border-emerald-200 bg-emerald-50 text-emerald-700' 
-                        : 'border-slate-200 bg-slate-100 text-slate-600'
-                    }`}>
-                      {s.is_active ? 'Active' : 'Inactive'}
-                    </span>
-                  </td>
                   <td className="px-5 py-3 text-right">
                     <ActionMenu 
                       item={s}
                       onEdit={onEditSkill}
-                      onToggleStatus={onToggleStatus}
                       onDelete={onDeleteSkill}
                     />
                   </td>

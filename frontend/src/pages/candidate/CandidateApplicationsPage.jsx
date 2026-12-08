@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
 import { useCandidateUser } from '../../context/CandidateUserContext';
@@ -16,7 +16,10 @@ import {
   AlertCircle, 
   RotateCcw,
   Building2,
-  ExternalLink
+  ExternalLink,
+  Search,
+  Clock,
+  X
 } from 'lucide-react';
 
 export default function CandidateApplicationsPage() {
@@ -24,6 +27,8 @@ export default function CandidateApplicationsPage() {
   const { profile } = useCandidateUser();
 
   const [activeTab, setActiveTab] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const [searchQuery, setSearchQuery] = useState('');
 
   const [summary, setSummary] = useState(null); // null means uninitialized/loading, object holds count
   const [summaryError, setSummaryError] = useState(false);
@@ -122,6 +127,93 @@ export default function CandidateApplicationsPage() {
       </span>
     );
   };
+
+  const getStageTrackerInfo = (app) => {
+    const st = String(app?.status || 'APPLIED').toUpperCase();
+    const steps = ['Applied', 'Under Review', 'Shortlisted', 'Selected'];
+    if (st === 'REJECTED') {
+      return {
+        steps,
+        activeIndex: 1,
+        isRejected: true,
+        isSelected: false,
+        title: 'Application Not Selected',
+        subtitle: app?.remarks || 'The employer has decided not to move forward with this application.'
+      };
+    }
+    if (st === 'WITHDRAWN') {
+      return {
+        steps,
+        activeIndex: 0,
+        isRejected: true,
+        isSelected: false,
+        title: 'Application Withdrawn',
+        subtitle: 'You withdrew this application.'
+      };
+    }
+    if (['SELECTED', 'ACCEPTED', 'HIRED', 'OFFER_ACCEPTED'].includes(st)) {
+      return {
+        steps,
+        activeIndex: 3,
+        isRejected: false,
+        isSelected: true,
+        title: 'Offer / Selected',
+        subtitle: app?.remarks || 'Congratulations! You have been selected for this position.'
+      };
+    }
+    if (st === 'SHORTLISTED') {
+      return {
+        steps,
+        activeIndex: 2,
+        isRejected: false,
+        isSelected: false,
+        title: 'Shortlisted by Employer',
+        subtitle: app?.remarks || 'Great news! Your profile is shortlisted for the next hiring step.'
+      };
+    }
+    if (['UNDER_REVIEW', 'VIEWED'].includes(st)) {
+      return {
+        steps,
+        activeIndex: 1,
+        isRejected: false,
+        isSelected: false,
+        title: 'Profile Under Review',
+        subtitle: app?.remarks || 'The hiring team is currently reviewing your profile and resume.'
+      };
+    }
+    return {
+      steps,
+      activeIndex: 0,
+      isRejected: false,
+      isSelected: false,
+      title: 'Application Submitted',
+      subtitle: app?.remarks || 'Your application has been sent and is awaiting recruiter review.'
+    };
+  };
+
+  const filteredApplications = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return (applications || []).filter((app) => {
+      const st = String(app.status || 'APPLIED').toUpperCase();
+      if (statusFilter !== 'ALL') {
+        if (statusFilter === 'UNDER_REVIEW') {
+          if (!['UNDER_REVIEW', 'VIEWED'].includes(st)) return false;
+        } else if (statusFilter === 'INTERVIEW') {
+          if (!['INTERVIEW', 'INTERVIEW_SCHEDULED'].includes(st) && !app.interview) return false;
+        } else if (statusFilter === 'SELECTED') {
+          if (!['SELECTED', 'ACCEPTED', 'HIRED', 'OFFER_ACCEPTED'].includes(st)) return false;
+        } else if (st !== statusFilter) {
+          return false;
+        }
+      }
+      if (q) {
+        const title = String(app.jobTitle || '').toLowerCase();
+        const company = String(app.companyName || '').toLowerCase();
+        if (!title.includes(q) && !company.includes(q)) return false;
+      }
+      return true;
+    });
+  }, [applications, statusFilter, searchQuery]);
 
   if (isCheckingOnboarding) {
     return (
@@ -249,32 +341,61 @@ export default function CandidateApplicationsPage() {
 
         </div>
 
-        {/* --- MOBILE TABS BAR (Matching Mobile Figma/Image 3) --- */}
-        <div className="sm:hidden border-b border-slate-200">
-          <nav aria-label="Applications filter tabs" className="flex items-center space-x-6 overflow-x-auto scrollbar-none">
+        {/* --- RESPONSIVE FILTER BAR & SEARCH (All Devices) --- */}
+        <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          {/* Status Filter Pills */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
             {[
-              { id: 'all', label: 'All' },
-              { id: 'active', label: 'Active' },
-              { id: 'interview', label: `Interview ${summary?.interviewsCount > 0 ? `(${summary.interviewsCount})` : ''}` },
-              { id: 'offered', label: 'Offered' }
-            ].map((tab) => {
-              const isActive = activeTab === tab.id;
+              { id: 'ALL', label: 'All' },
+              { id: 'APPLIED', label: 'Applied' },
+              { id: 'UNDER_REVIEW', label: 'Under Review' },
+              { id: 'SHORTLISTED', label: 'Shortlisted' },
+              { id: 'INTERVIEW', label: 'Interview' },
+              { id: 'SELECTED', label: 'Selected' },
+              { id: 'REJECTED', label: 'Rejected' }
+            ].map((pill) => {
+              const isActive = statusFilter === pill.id;
               return (
                 <button
-                  key={tab.id}
+                  key={pill.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`pb-3 text-xs font-black transition-all border-b-2 whitespace-nowrap cursor-pointer ${
+                  onClick={() => {
+                    setStatusFilter(pill.id);
+                    if (activeTab !== 'all') setActiveTab('all');
+                  }}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                     isActive
-                      ? 'border-[#3B00FF] text-[#3B00FF]'
-                      : 'border-transparent text-slate-500 hover:text-slate-900'
+                      ? 'bg-[#3B00FF] text-white shadow-xs shadow-[#3B00FF]/25'
+                      : 'bg-slate-50 text-slate-600 hover:bg-indigo-50 hover:text-[#3B00FF] border border-slate-200/80'
                   }`}
                 >
-                  {tab.label}
+                  {pill.label}
                 </button>
               );
             })}
-          </nav>
+          </div>
+
+          {/* Search Box */}
+          <div className="relative w-full lg:w-72 shrink-0">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search role or company..."
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-8 py-2 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:border-[#3B00FF] focus:bg-white focus:outline-none transition-colors min-h-[38px]"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* --- APPLICATIONS LIST / GRID --- */}
@@ -298,28 +419,45 @@ export default function CandidateApplicationsPage() {
               <span>Retry</span>
             </button>
           </div>
-        ) : applications.length === 0 ? (
+        ) : filteredApplications.length === 0 ? (
           <div className="p-8 sm:p-12 rounded-3xl bg-white border border-slate-200 text-center space-y-4 max-w-lg mx-auto my-8 shadow-2xs">
             <div className="h-12 w-12 rounded-2xl bg-indigo-50 text-[#3B00FF] flex items-center justify-center mx-auto">
               <FolderKanban className="h-6 w-6" />
             </div>
             <div className="space-y-1">
-              <h3 className="text-base sm:text-lg font-black text-slate-900">No applications yet</h3>
+              <h3 className="text-base sm:text-lg font-black text-slate-900">
+                {applications.length === 0 ? 'No applications yet' : 'No matching applications'}
+              </h3>
               <p className="text-xs font-semibold text-slate-500">
-                Jobs you apply for will appear here so you can track your application status.
+                {applications.length === 0
+                  ? 'Jobs you apply for will appear here so you can track your application status.'
+                  : 'Try clearing or changing your selected status filter or search query.'}
               </p>
             </div>
-            <Link
-              to="/candidate/jobs"
-              className="inline-block px-5 py-2.5 rounded-xl bg-[#3B00FF] text-white text-xs font-extrabold shadow-md shadow-[#3B00FF]/20 cursor-pointer"
-            >
-              Browse Jobs
-            </Link>
+            {applications.length === 0 ? (
+              <Link
+                to="/candidate/jobs"
+                className="inline-block px-5 py-2.5 rounded-xl bg-[#3B00FF] text-white text-xs font-extrabold shadow-md shadow-[#3B00FF]/20 cursor-pointer"
+              >
+                Browse Jobs
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setStatusFilter('ALL');
+                  setSearchQuery('');
+                }}
+                className="inline-block px-5 py-2.5 rounded-xl bg-[#3B00FF] text-white text-xs font-extrabold shadow-md shadow-[#3B00FF]/20 cursor-pointer"
+              >
+                Reset Filters
+              </button>
+            )}
           </div>
         ) : (
           /* Applications Cards Grid: 3 cols on Desktop (Image 1), 1 col on Mobile (Image 3) */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {applications.map((app) => {
+            {filteredApplications.map((app) => {
               const isInterview = ['INTERVIEW', 'INTERVIEW_SCHEDULED'].includes(app.status) || Boolean(app.interview);
               const isHired = ['HIRED', 'OFFER_ACCEPTED'].includes(app.status);
 
@@ -364,8 +502,8 @@ export default function CandidateApplicationsPage() {
                     </div>
                   </div>
 
-                  {/* Interview Special Callout Card (Matches Image 3 Screen) */}
-                  {isInterview && (
+                  {/* Interview Special Callout Card OR Live Application Stage Tracker */}
+                  {isInterview ? (
                     <div className="p-3 rounded-xl bg-purple-50/70 border border-purple-100 space-y-2">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2 text-[#3B00FF]">
@@ -400,7 +538,69 @@ export default function CandidateApplicationsPage() {
                         </button>
                       )}
                     </div>
-                  )}
+                  ) : (() => {
+                    const tracker = getStageTrackerInfo(app);
+                    return (
+                      <div className={`p-3.5 rounded-xl border space-y-2.5 ${
+                        tracker.isRejected
+                          ? 'bg-rose-50/60 border-rose-100'
+                          : tracker.isSelected
+                            ? 'bg-emerald-50/60 border-emerald-100'
+                            : 'bg-slate-50/80 border-slate-200/80'
+                      }`}>
+                        <div className="flex items-center justify-between gap-2">
+                          <div className={`flex items-center gap-1.5 text-xs font-black ${
+                            tracker.isRejected
+                              ? 'text-rose-700'
+                              : tracker.isSelected
+                                ? 'text-emerald-700'
+                                : 'text-slate-800'
+                          }`}>
+                            {tracker.isSelected ? (
+                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                            ) : tracker.isRejected ? (
+                              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                            ) : (
+                              <Clock className="h-3.5 w-3.5 text-[#3B00FF] shrink-0" />
+                            )}
+                            <span>{tracker.title}</span>
+                          </div>
+                          <span className="text-[10px] font-extrabold text-slate-400 shrink-0">
+                            Step {tracker.activeIndex + 1}/{tracker.steps.length}
+                          </span>
+                        </div>
+
+                        {/* 4-Step Visual Progress Bar */}
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {tracker.steps.map((stepLabel, idx) => {
+                            const filled = idx <= tracker.activeIndex;
+                            return (
+                              <div key={stepLabel} className="space-y-1">
+                                <div className={`h-1.5 rounded-full transition-colors ${
+                                  !filled
+                                    ? 'bg-slate-200'
+                                    : tracker.isRejected
+                                      ? 'bg-rose-500'
+                                      : tracker.isSelected
+                                        ? 'bg-emerald-500'
+                                        : 'bg-[#3B00FF]'
+                                }`} />
+                                <span className={`block text-[9px] font-bold truncate ${
+                                  filled ? 'text-slate-700' : 'text-slate-400'
+                                }`}>
+                                  {stepLabel}
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+
+                        <p className="text-[11px] font-medium text-slate-600 leading-snug line-clamp-2">
+                          {tracker.subtitle}
+                        </p>
+                      </div>
+                    );
+                  })()}
 
                   {/* Applied Date & View Details Link */}
                   <div className="pt-3 border-t border-slate-150 flex items-center justify-between text-xs">

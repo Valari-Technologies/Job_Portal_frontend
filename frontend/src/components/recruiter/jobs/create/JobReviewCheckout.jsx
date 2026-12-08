@@ -1,9 +1,9 @@
-import { useContext, useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useContext, useState, useEffect } from 'react';
+import { useNavigate, Navigate } from 'react-router-dom';
 import { Briefcase, CreditCard, QrCode, Building2, Wallet, ArrowLeft, ShieldCheck, Check, CheckCircle2, Zap, Sparkles } from 'lucide-react';
 import { JobWizardContext } from './JobWizardContext.js';
 import { createJobDraftService } from '../../../../services/recruiter/recruiterJobsService';
-import { checkRecruiterPlanStatus, deductJobCreditService, subscribePlanService } from '../../../../services/recruiter/recruiterCommerceService';
+import { checkRecruiterPlanStatus, deductJobCreditService, fetchCommerceSummaryService, subscribePlanService } from '../../../../services/recruiter/recruiterCommerceService';
 
 export default function JobReviewCheckout() {
   const navigate = useNavigate();
@@ -12,10 +12,15 @@ export default function JobReviewCheckout() {
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [remainingCredits, setRemainingCredits] = useState(null);
 
-  const planStatus = useMemo(() => checkRecruiterPlanStatus(), []);
+  const [planStatus, setPlanStatus] = useState(() => checkRecruiterPlanStatus());
+
+  useEffect(() => {
+    fetchCommerceSummaryService().then(() => setPlanStatus(checkRecruiterPlanStatus()));
+  }, []);
 
   // Determine if this is a credit-deducting flow from active plan OR a plan purchase flow
-  const isUsingActiveCredits = planStatus.canPostJob && !selectedPlan;
+  const isUsingActiveCredits = planStatus.canPostJob;
+  const cost = planStatus.creditsPerJob;
 
   // Active or selected plan
   const plan = isUsingActiveCredits 
@@ -26,11 +31,10 @@ export default function JobReviewCheckout() {
         duration_days: planStatus.daysRemaining, 
         is_free: true 
       }
-    : (selectedPlan || { name: 'Basic', price: 0, formatted_price: 'Free', duration_days: 30, is_free: true });
+    : (selectedPlan || {});
 
   const subtotal = isUsingActiveCredits ? 0 : (plan.price || 0);
-  const gst = plan.is_free ? 0 : Math.round(subtotal * 0.18 * 100) / 100;
-  const total = subtotal + gst;
+  const total = subtotal;
 
   const paymentMethods = [
     { id: 'card', label: 'Card', icon: CreditCard },
@@ -44,13 +48,22 @@ export default function JobReviewCheckout() {
     try {
       // 1. If user chose a new plan from the wizard, activate that plan first
       if (!isUsingActiveCredits && selectedPlan) {
-        await subscribePlanService({ planId: selectedPlan.id, paymentMethod });
+        const payment = await subscribePlanService({ planId: selectedPlan.id, paymentMethod });
+        if (!payment.success) {
+          alert(payment.message);
+          return;
+        }
+        setPlanStatus(checkRecruiterPlanStatus());
       }
 
       // 2. Create the job record in database/storage
       const jobRes = await createJobDraftService(jobDetails);
+      if (!jobRes?.success) {
+        alert(jobRes?.message || 'Failed to publish job posting. Please try again.');
+        return;
+      }
 
-      // 3. Deduct 1 credit from active balance and log transaction & notifications
+      // 3. Deduct the plan's credits from active balance and log transaction & notifications
       const creditRes = await deductJobCreditService({
         jobId: jobRes?.job?.id,
         jobTitle: jobDetails?.title || 'Job Position',
@@ -71,6 +84,10 @@ export default function JobReviewCheckout() {
     }
   };
 
+  if (!isUsingActiveCredits && !selectedPlan) {
+    return <Navigate to="/recruiter/jobs/create/plan" replace />;
+  }
+
   return (
     <div className="space-y-8 bg-white rounded-2xl border border-slate-150 p-6 sm:p-8 shadow-xs">
       {/* Header */}
@@ -78,7 +95,7 @@ export default function JobReviewCheckout() {
         <h2 className="text-xl md:text-2xl font-black text-indigo-950 tracking-tight">Review & Publish Job</h2>
         <p className="text-xs md:text-sm font-bold text-slate-450 mt-1">
           {isUsingActiveCredits 
-            ? 'Review your position details and confirm to publish using 1 credit from your active plan.' 
+            ? 'Review your position details and confirm to publish using credits from your active plan.' 
             : 'Please review your job posting details and complete plan selection to publish.'}
         </p>
       </div>
@@ -137,11 +154,11 @@ export default function JobReviewCheckout() {
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 text-xs font-semibold text-slate-700 border-t border-emerald-100/80">
                 <div>
                   <span className="text-slate-400 block text-[11px]">Cost for this job:</span>
-                  <span className="font-extrabold text-slate-900">1 Credit</span>
+                  <span className="font-extrabold text-slate-900">{cost} Credits</span>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[11px]">Balance After Post:</span>
-                  <span className="font-extrabold text-emerald-700">{Math.max(0, planStatus.availableCredits - 1)} Credits</span>
+                  <span className="font-extrabold text-emerald-700">{Math.max(0, planStatus.availableCredits - cost)} Credits</span>
                 </div>
                 <div>
                   <span className="text-slate-400 block text-[11px]">Plan Valid Until:</span>
@@ -216,17 +233,17 @@ export default function JobReviewCheckout() {
                 </div>
                 <div className="flex justify-between text-indigo-600 font-extrabold">
                   <span>Credit Deduction</span>
-                  <span>-1 Credit</span>
+                  <span>-{cost} Credits</span>
                 </div>
 
                 <div className="h-px bg-slate-150 my-2" />
 
                 <div className="flex justify-between text-sm font-black text-slate-900 pt-1">
                   <span>Remaining Balance</span>
-                  <span className="text-base font-black text-emerald-600">{Math.max(0, planStatus.availableCredits - 1)} Credits</span>
+                  <span className="text-base font-black text-emerald-600">{Math.max(0, planStatus.availableCredits - cost)} Credits</span>
                 </div>
                 <p className="text-[11px] text-slate-500 font-medium pt-1">
-                  No payment needed. 1 credit will be deducted from your active subscription.
+                  No payment needed. {cost} credits will be deducted from your active subscription.
                 </p>
               </div>
             ) : (
@@ -239,13 +256,6 @@ export default function JobReviewCheckout() {
                   <span>Job Posting Plan</span>
                   <span className="font-bold text-slate-900">{plan.formatted_price}</span>
                 </div>
-                {!plan.is_free && (
-                  <div className="flex justify-between">
-                    <span>GST (18%)</span>
-                    <span className="font-bold text-slate-900">₹ {gst.toFixed(2)}</span>
-                  </div>
-                )}
-
                 <div className="h-px bg-slate-150 my-2" />
 
                 <div className="flex justify-between text-sm font-black text-indigo-950 pt-1">
@@ -292,7 +302,7 @@ export default function JobReviewCheckout() {
             {isPublishing 
               ? 'Publishing...' 
               : isUsingActiveCredits 
-                ? 'Use 1 Credit & Publish Job' 
+                ? `Use ${cost} Credits & Publish Job` 
                 : plan.is_free 
                   ? 'Activate & Publish Job' 
                   : 'Pay & Publish Job'}
@@ -315,7 +325,7 @@ export default function JobReviewCheckout() {
               </p>
               {remainingCredits !== null && (
                 <div className="mt-3 p-3 bg-emerald-50 border border-emerald-200/80 rounded-2xl text-xs font-bold text-emerald-900">
-                  ⚡ 1 Credit Deducted • <span className="font-extrabold text-emerald-700">{remainingCredits} Job Credits</span> remaining on {planStatus.planName}
+                  ⚡ {cost} Credits Deducted • <span className="font-extrabold text-emerald-700">{remainingCredits} Job Credits</span> remaining on {planStatus.planName}
                 </div>
               )}
             </div>

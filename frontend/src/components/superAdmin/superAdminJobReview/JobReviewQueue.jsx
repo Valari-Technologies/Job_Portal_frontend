@@ -48,8 +48,7 @@ export function JobReviewQueue({
     { id: 'PENDING_REVIEW', label: 'Pending Review' },
     { id: 'PUBLISHED', label: 'Published' },
     { id: 'REJECTED', label: 'Rejected' },
-    { id: 'CLOSED', label: 'Closed' },
-    { id: 'EXPIRED', label: 'Expired' },
+    { id: 'CLOSED_EXPIRED', label: 'Closed / Expired' },
     { id: 'ALL', label: 'All Jobs' },
   ];
 

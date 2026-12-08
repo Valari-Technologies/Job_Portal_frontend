@@ -322,7 +322,7 @@ export default function JobDetailsForm() {
                 </span>
               </div>
               <p className="text-xs font-semibold text-slate-600 mt-1">
-                Publishing this job will use <strong className="text-slate-900">1 credit</strong>. Plan valid until <strong className="text-slate-900">{planStatus.validUntil}</strong> ({planStatus.daysRemaining} days remaining).
+                Publishing this job will use <strong className="text-slate-900">{planStatus.creditsPerJob} credit(s)</strong>. Plan valid until <strong className="text-slate-900">{planStatus.validUntil}</strong> ({planStatus.daysRemaining} days remaining).
               </p>
             </div>
           </div>

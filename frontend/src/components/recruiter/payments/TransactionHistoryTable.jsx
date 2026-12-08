@@ -1,7 +1,14 @@
 import { Download, CreditCard } from 'lucide-react';
 import TransactionStatusBadge from './TransactionStatusBadge';
+import { downloadInvoiceService } from '../../../services/recruiter/recruiterCommerceService';
 
 export default function TransactionHistoryTable({ transactions = [] }) {
+  const handleDownload = async (event, tx) => {
+    event.preventDefault();
+    const ok = await downloadInvoiceService(tx.invoice_url, tx.id);
+    if (!ok) alert('Could not download the invoice. Please try again.');
+  };
+
   return (
     <div className="bg-white rounded-2xl border border-slate-150 p-6 space-y-4 shadow-xs">
       <h3 className="text-lg font-bold text-slate-900">Transaction History</h3>
@@ -31,8 +38,8 @@ export default function TransactionHistoryTable({ transactions = [] }) {
                     {tx.invoice_url ? (
                       <a
                         href={tx.invoice_url}
-                        target="_blank"
-                        rel="noreferrer"
+                        onClick={(event) => handleDownload(event, tx)}
+                        aria-label={`Download invoice ${tx.id}`}
                         className="inline-flex items-center gap-1 p-2 rounded-lg text-indigo-600 hover:bg-indigo-50 transition-colors"
                       >
                         <Download className="h-4 w-4" />

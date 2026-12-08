@@ -98,6 +98,8 @@ export function checkRecruiterPlanStatus() {
   const totalAllowance = commerce.credits?.total_allowance ?? commerce.usage?.allowance ?? 0;
   const usedCredits = commerce.credits?.used ?? commerce.usage?.used ?? 0;
 
+  const creditsPerJob = plan?.credits_per_job || 1;
+
   let isExpired = false;
   let daysRemaining = 0;
 
@@ -113,7 +115,7 @@ export function checkRecruiterPlanStatus() {
   }
 
   const hasActivePlan = !!(plan && plan.id);
-  const canPostJob = hasActivePlan && !isExpired && credits > 0;
+  const canPostJob = hasActivePlan && !isExpired && credits >= creditsPerJob;
 
   return {
     hasActivePlan,
@@ -123,6 +125,7 @@ export function checkRecruiterPlanStatus() {
     isExpired,
     daysRemaining,
     availableCredits: credits,
+    creditsPerJob,
     totalAllowance,
     usedCredits,
     canPostJob
@@ -130,7 +133,7 @@ export function checkRecruiterPlanStatus() {
 }
 
 /**
- * Deducts 1 job credit when a job is published, logs to usage_jobs & transactions,
+ * Deducts the plan's per-job credits when a job is published, logs to usage_jobs & transactions,
  * and triggers smart notifications.
  */
 export async function deductJobCreditService({ jobId, jobTitle, listingDays = 30 }) {
@@ -145,7 +148,9 @@ export async function deductJobCreditService({ jobId, jobTitle, listingDays = 30
     };
   }
 
-  if (status.availableCredits <= 0) {
+  const cost = status.creditsPerJob;
+
+  if (status.availableCredits < cost) {
     return {
       success: false,
       reason: 'NO_CREDITS',
@@ -153,9 +158,8 @@ export async function deductJobCreditService({ jobId, jobTitle, listingDays = 30
     };
   }
 
-  // Deduct 1 credit
-  const newAvailable = Math.max(0, commerce.credits.available - 1);
-  const newUsed = (commerce.credits.used || 0) + 1;
+  const newAvailable = Math.max(0, commerce.credits.available - cost);
+  const newUsed = (commerce.credits.used || 0) + cost;
 
   commerce.credits.available = newAvailable;
   commerce.credits.used = newUsed;
@@ -172,7 +176,8 @@ export async function deductJobCreditService({ jobId, jobTitle, listingDays = 30
     id: jobId || `job_${Date.now()}`,
     title: jobTitle || 'Untitled Job Position',
     date: todayStr,
-    credits_deducted: 1,
+    credits_deducted: cost,
+    credits_used: cost,
     duration_days: listingDays || commerce.current_plan?.duration_days || 30,
     remaining_balance: newAvailable,
     status: 'ACTIVE'
@@ -184,9 +189,9 @@ export async function deductJobCreditService({ jobId, jobTitle, listingDays = 30
   const txnRecord = {
     id: `TXN_${Date.now()}`,
     date: todayStr,
-    description: `Job Posting: ${jobTitle || 'Job Position'} (-1 Credit)`,
+    description: `Job Posting: ${jobTitle || 'Job Position'} (-${cost} Credits)`,
     amount: 0,
-    formatted_amount: "-1 Credit",
+    formatted_amount: `-${cost} Credits`,
     status: "SUCCESS",
     invoice_url: null
   };
@@ -200,7 +205,7 @@ export async function deductJobCreditService({ jobId, jobTitle, listingDays = 30
   try {
     await addRecruiterNotification({
       title: 'Job Published Successfully',
-      message: `1 credit used for "${jobTitle || 'Job Position'}". Remaining balance: ${newAvailable} credit(s).`,
+      message: `${cost} credit(s) used for "${jobTitle || 'Job Position'}". Remaining balance: ${newAvailable} credit(s).`,
       notification_type: 'JOB',
       reference_type: 'job',
       reference_id: jobId || null
@@ -235,28 +240,85 @@ export async function deductJobCreditService({ jobId, jobTitle, listingDays = 30
   };
 }
 
-export async function subscribePlanService({ planId, paymentMethod = 'CARD' }) {
-  const status = checkRecruiterPlanStatus();
-  if (status.hasActivePlan && !status.isExpired && status.availableCredits > 0) {
-    return {
-      success: false,
-      message: `Your ${status.planName} is still active with ${status.availableCredits} credit(s) remaining (valid until ${status.validUntil}). You can purchase a new plan only after finishing your current plan.`
+const CHECKOUT_SCRIPT = 'https://checkout.razorpay.com/v1/checkout.js';
+const CHECKOUT_METHODS = {
+  upi: 'upi',
+  card: 'card',
+  netbanking: 'netbanking',
+  net_banking: 'netbanking',
+  wallet: 'wallet'
+};
+
+function loadRazorpayCheckout() {
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = CHECKOUT_SCRIPT;
+    script.onload = () => resolve(true);
+    script.onerror = () => {
+      script.remove();
+      resolve(false);
     };
-  }
+    document.body.appendChild(script);
+  });
+}
 
-  const url = `${API_BASE_URL}/accounts/recruiter/commerce/subscribe/`;
-  try {
-    const response = await authenticatedFetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ plan_id: planId, payment_method: paymentMethod })
+// Resolves with Razorpay's response after payment, or null if the popup is closed.
+function openRazorpayCheckout(order, paymentMethod) {
+  return new Promise((resolve) => {
+    const method = CHECKOUT_METHODS[String(paymentMethod || '').toLowerCase()];
+    const checkout = new window.Razorpay({
+      key: order.key_id,
+      order_id: order.order_id,
+      amount: order.amount,
+      currency: order.currency,
+      name: 'TN Jobz',
+      description: order.plan_name,
+      prefill: { ...order.prefill, ...(method ? { method } : {}) },
+      theme: { color: '#4f46e5' },
+      handler: resolve,
+      modal: { ondismiss: () => resolve(null) }
     });
+    checkout.open();
+  });
+}
 
-    const resData = await response.json().catch(() => ({}));
-    if (!response.ok) {
+async function postJson(path, body) {
+  const response = await authenticatedFetch(`${API_BASE_URL}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body)
+  });
+  const data = await response.json().catch(() => ({}));
+  return { status: response.status, ok: response.ok, data };
+}
+
+/**
+ * Pays for a plan with Razorpay Checkout. Credits are added by the backend only
+ * after it has verified the payment.
+ */
+export async function subscribePlanService({ planId, paymentMethod }) {
+  try {
+    const order = await postJson('/accounts/recruiter/commerce/razorpay/order/', { plan_id: planId });
+    if (!order.ok) {
+      return { success: false, message: order.data?.detail || 'Could not start the payment.' };
+    }
+
+    if (!(await loadRazorpayCheckout())) {
+      return { success: false, message: 'Could not load Razorpay. Check your connection and try again.' };
+    }
+
+    const payment = await openRazorpayCheckout(order.data, paymentMethod);
+    if (!payment) {
+      return { success: false, message: 'Payment was not completed.' };
+    }
+
+    const verified = await postJson('/accounts/recruiter/commerce/razorpay/verify/', payment);
+    // 202: paid but not yet confirmed; the webhook will add the credits.
+    if (!verified.ok || verified.status === 202) {
       return {
         success: false,
-        message: resData?.detail || 'Failed to activate plan.'
+        message: verified.data?.detail || 'We could not confirm the payment. Check Payments in a few minutes.'
       };
     }
 
@@ -264,7 +326,7 @@ export async function subscribePlanService({ planId, paymentMethod = 'CARD' }) {
     try {
       await addRecruiterNotification({
         title: 'Plan Activated Successfully',
-        message: resData?.message || 'Your posting plan is now active.',
+        message: verified.data?.message || 'Your posting plan is now active.',
         notification_type: 'BILLING',
         reference_type: 'payment',
         reference_id: null
@@ -273,13 +335,31 @@ export async function subscribePlanService({ planId, paymentMethod = 'CARD' }) {
 
     return {
       success: true,
-      message: resData?.message || 'Plan activated successfully!',
+      message: verified.data?.message || 'Plan activated successfully!',
       commerce: updatedCommerce
     };
   } catch {
     return {
       success: false,
-      message: 'Network error while activating plan. Please try again.'
+      message: 'Network error during payment. If money was debited, check Payments in a few minutes.'
     };
+  }
+}
+
+export async function downloadInvoiceService(invoiceUrl, fileName) {
+  try {
+    const response = await authenticatedFetch(`${API_BASE_URL}${invoiceUrl}`);
+    if (!response.ok) return false;
+    const url = URL.createObjectURL(await response.blob());
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `${fileName || 'receipt'}.pdf`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return true;
+  } catch {
+    return false;
   }
 }

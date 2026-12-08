@@ -89,7 +89,7 @@ export default function JobCreditUsageTable({ usageJobs = [] }) {
           </div>
           <h4 className="text-sm font-bold text-slate-800">No job credits consumed yet</h4>
           <p className="text-xs font-medium text-slate-500 max-w-sm mx-auto">
-            When you post a job using your active plan, 1 credit will be deducted and its usage history will be tracked here.
+            When you post a job using your active plan, your plan's credits will be deducted and its usage history will be tracked here.
           </p>
         </div>
       )}

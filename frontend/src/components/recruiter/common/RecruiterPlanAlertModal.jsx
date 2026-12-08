@@ -39,7 +39,7 @@ export default function RecruiterPlanAlertModal({ commerceSummary, isLoaded }) {
       badge: 'Action Required',
       title: 'Choose a Suitable Posting Plan',
       message:
-        "Welcome! You don't have an active job posting plan yet. Choose a plan (Basic Free, Professional, or Premium) that fits your hiring needs to start posting jobs.",
+        "Welcome! You don't have an active job posting plan yet. Choose a plan (Basic, Professional, or Premium) that fits your hiring needs to start posting jobs.",
       primaryLabel: 'Choose a Plan',
       primaryPath: '/recruiter/payments/plans',
       secondaryLabel: 'Later',
@@ -56,7 +56,7 @@ export default function RecruiterPlanAlertModal({ commerceSummary, isLoaded }) {
       primaryPath: '/recruiter/payments/plans',
       secondaryLabel: 'Dismiss',
     };
-  } else if (status.availableCredits <= 0) {
+  } else if (status.availableCredits < status.creditsPerJob) {
     alertConfig = {
       key: `exhausted_${status.planId}`,
       tone: 'amber',
