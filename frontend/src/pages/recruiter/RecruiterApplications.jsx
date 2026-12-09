@@ -37,19 +37,29 @@ export default function RecruiterApplications() {
   const pagination = data?.pagination || { current_page: 1, total_pages: 1, total_items: 0, page_size: 12 };
 
   const handleUpdateStatus = async (appId, newStatus) => {
+    const previousApps = data?.applications || [];
+    const previousSelected = selectedApplication;
+
+    setData(prev => ({
+      ...prev,
+      applications: (prev.applications || []).map(app =>
+        String(app.id) === String(appId) ? { ...app, status: newStatus } : app
+      ),
+    }));
+    if (selectedApplication && String(selectedApplication.id) === String(appId)) {
+      setSelectedApplication(prev => ({ ...prev, status: newStatus }));
+    }
+
     try {
-      await updateApplicationStatusService(appId, newStatus);
-      setData(prev => ({
-        ...prev,
-        applications: prev.applications.map(app => 
-          app.id === appId ? { ...app, status: newStatus } : app
-        )
-      }));
-      if (selectedApplication && selectedApplication.id === appId) {
-        setSelectedApplication(prev => ({ ...prev, status: newStatus }));
+      const res = await updateApplicationStatusService(appId, newStatus);
+      if (res && res.success === false) {
+        setData(prev => ({ ...prev, applications: previousApps }));
+        setSelectedApplication(previousSelected);
       }
     } catch (err) {
       console.error("Failed to update status", err);
+      setData(prev => ({ ...prev, applications: previousApps }));
+      setSelectedApplication(previousSelected);
     }
   };
 

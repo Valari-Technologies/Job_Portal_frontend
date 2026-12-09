@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { fetchEmployersService, updateEmployerTrustService, deleteEmployerService } from '../../../services/superAdmin/superAdminService';
+import { fetchEmployersService, updateEmployerTrustService, updateEmployerStatusService, deleteEmployerService } from '../../../services/superAdmin/superAdminService';
 import { getActionQueues } from '../superAdminOverview/superAdminOverviewService';
 import { useNavigate } from 'react-router-dom';
 import EmployerFilters from '../../../components/superAdmin/superAdminEmployers/EmployerFilters';
@@ -126,6 +126,34 @@ export default function SuperAdminEmployers({ onToast = () => {} }) {
       console.error(res.message);
       loadEmployers();
     }
+  };
+
+  const handleUpdateAccountStatus = async (employerId, newStatus) => {
+    const normalized = String(newStatus || '').toUpperCase().trim();
+    if (!normalized) return;
+
+    const prevEmployers = employers;
+    const prevSelected = selectedEmployer;
+
+    setEmployers((prev) =>
+      prev.map((emp) =>
+        emp.id === employerId ? { ...emp, status: normalized, account_status: normalized } : emp
+      )
+    );
+    setSelectedEmployer((prev) =>
+      prev && prev.id === employerId ? { ...prev, status: normalized, account_status: normalized } : prev
+    );
+
+    const res = await updateEmployerStatusService(employerId, normalized);
+    if (!res.success) {
+      setEmployers(prevEmployers);
+      setSelectedEmployer(prevSelected);
+      if (onToast) onToast(res.message || 'Failed to update employer account status.');
+      loadEmployers();
+      return;
+    }
+
+    if (onToast) onToast(`Employer account status updated to ${normalized}.`);
   };
 
   const handleExportCSV = () => {
@@ -446,6 +474,7 @@ export default function SuperAdminEmployers({ onToast = () => {} }) {
         panelTitle={panelTitle}
         selectedEmployer={selectedEmployer}
         onUpdateTrustLevel={handleUpdateTrustLevel}
+        onUpdateAccountStatus={handleUpdateAccountStatus}
       />
 
       {/* Delete confirmation modal */}

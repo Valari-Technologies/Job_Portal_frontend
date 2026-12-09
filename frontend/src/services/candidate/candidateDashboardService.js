@@ -32,13 +32,15 @@ export async function getCandidateDashboardProfile() {
 }
 
 export async function getRecommendedJobs() {
-  const dashData = await getCandidateDashboardData();
+  const [dashData, jobsModule] = await Promise.all([
+    getCandidateDashboardData(),
+    import('./candidateJobsService'),
+  ]);
   const rawJobs = dashData.recommendedJobs || [];
-  const { normalizeJobRecord, getCandidateAppliedJobIds } = await import('./candidateJobsService');
-  const appliedJobIds = await getCandidateAppliedJobIds();
+  const appliedJobIds = await jobsModule.getCandidateAppliedJobIds();
 
   return rawJobs
-    .map(raw => normalizeJobRecord(raw, appliedJobIds))
+    .map(raw => jobsModule.normalizeJobRecord(raw, appliedJobIds))
     .filter(j => j && !j.isExpired && !j.hasApplied && !j.isApplied && (!appliedJobIds || !appliedJobIds.has(String(j.id))));
 }
 

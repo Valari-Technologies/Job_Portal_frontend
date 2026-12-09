@@ -609,6 +609,12 @@ export default function SuperAdminNotifications() {
             </div>
 
             <form onSubmit={handleSendBroadcast} className="space-y-4">
+              {broadcastFeedback.message && broadcastFeedback.isError && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-bold text-red-700">
+                  {broadcastFeedback.message}
+                </div>
+              )}
+
               <div>
                 <label className="text-xs font-bold text-slate-700 block mb-1">Target Audience</label>
                 <select

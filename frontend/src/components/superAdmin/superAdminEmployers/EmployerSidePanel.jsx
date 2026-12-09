@@ -7,7 +7,8 @@ export default function EmployerSidePanel({
   panelType, 
   panelTitle,
   selectedEmployer,
-  onUpdateTrustLevel 
+  onUpdateTrustLevel,
+  onUpdateAccountStatus 
 }) {
   if (!isOpen) return null;
 
@@ -98,6 +99,10 @@ export default function EmployerSidePanel({
                   <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase ${
                     emp.status === 'ACTIVE' 
                       ? 'bg-emerald-50 border border-emerald-200 text-emerald-700' 
+                      : emp.status === 'SUSPENDED'
+                      ? 'bg-rose-50 border border-rose-200 text-rose-700'
+                      : emp.status === 'PENDING_ACTIVATION'
+                      ? 'bg-amber-50 border border-amber-200 text-amber-700'
                       : 'bg-slate-100 border border-slate-200 text-slate-600'
                   }`}>
                     {emp.status || 'ACTIVE'}
@@ -220,6 +225,54 @@ export default function EmployerSidePanel({
                   Registered on: {emp.created_at ? new Date(emp.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }) : 'Recently'}
                 </span>
                 <span>User ID: #{emp.id}</span>
+              </div>
+
+              {/* Account Status Management Card */}
+              <div className="rounded-2xl border border-slate-150 bg-slate-50/60 p-4.5 shadow-2xs space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-black text-slate-900 uppercase tracking-wider">Account Status Management</h4>
+                    <p className="text-[11px] text-slate-500 font-medium">
+                      Control whether this employer can sign in and manage job postings.
+                    </p>
+                  </div>
+                  <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-[10px] font-extrabold uppercase shrink-0 ${
+                    emp.status === 'ACTIVE'
+                      ? 'bg-emerald-50 border border-emerald-200 text-emerald-700'
+                      : emp.status === 'SUSPENDED'
+                      ? 'bg-rose-50 border border-rose-200 text-rose-700'
+                      : emp.status === 'PENDING_ACTIVATION'
+                      ? 'bg-amber-50 border border-amber-200 text-amber-700'
+                      : 'bg-slate-100 border border-slate-200 text-slate-600'
+                  }`}>
+                    {emp.status || 'ACTIVE'}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2 pt-1">
+                  {[
+                    { value: 'ACTIVE', label: 'Active', activeClass: 'bg-emerald-600 text-white border-emerald-600 shadow-xs' },
+                    { value: 'INACTIVE', label: 'Inactive', activeClass: 'bg-slate-700 text-white border-slate-700 shadow-xs' },
+                    { value: 'SUSPENDED', label: 'Suspended', activeClass: 'bg-rose-600 text-white border-rose-600 shadow-xs' },
+                  ].map((opt) => {
+                    const isCurrent = String(emp.status || 'ACTIVE').toUpperCase() === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        disabled={isCurrent}
+                        onClick={() => onUpdateAccountStatus && onUpdateAccountStatus(emp.id, opt.value)}
+                        className={`rounded-xl border py-2 px-3 text-xs font-extrabold transition-all ${
+                          isCurrent
+                            ? `${opt.activeClass} cursor-default`
+                            : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Trust Status & Quick Action Card (At the bottom) */}

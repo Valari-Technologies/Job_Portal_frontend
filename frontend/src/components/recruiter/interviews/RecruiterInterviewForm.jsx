@@ -16,13 +16,14 @@ export default function RecruiterInterviewForm({ eligibleApplications = [], pres
   const [phoneNumber, setPhoneNumber] = useState('');
   const [notes, setNotes] = useState('');
   const [errors, setErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
   const selectedApp = eligibleApplications.find(app => String(app.id) === String(selectedAppId));
 
   const validate = () => {
     const errs = {};
-    if (!selectedAppId && eligibleApplications.length > 0) {
+    if (!selectedAppId) {
       errs.application = 'Please select a candidate application.';
     }
     if (!scheduledDate) errs.scheduledDate = 'Date is required.';
@@ -43,10 +44,11 @@ export default function RecruiterInterviewForm({ eligibleApplications = [], pres
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!validate()) return;
+    if (!validate() || isSubmitting) return;
 
+    setIsSubmitting(true);
     try {
-      await scheduleInterviewService({
+      const res = await scheduleInterviewService({
         application_id: selectedAppId,
         interview_type: interviewType,
         scheduled_date: scheduledDate,
@@ -57,9 +59,16 @@ export default function RecruiterInterviewForm({ eligibleApplications = [], pres
         phone_number: phoneNumber,
         notes
       });
+      if (res && res.success === false) {
+        setErrors(prev => ({ ...prev, submit: res.message || 'Unable to schedule interview.' }));
+        return;
+      }
       setSubmitted(true);
     } catch (err) {
       console.error("Failed to schedule interview", err);
+      setErrors(prev => ({ ...prev, submit: 'Failed to schedule interview. Please try again.' }));
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -71,7 +80,7 @@ export default function RecruiterInterviewForm({ eligibleApplications = [], pres
         </div>
         <h2 className="text-xl font-black text-slate-900">Interview Scheduled</h2>
         <p className="text-xs font-medium text-slate-500">
-          The interview schedule has been recorded. Candidate notification will be dispatched automatically once the Django API connects.
+          The interview has been scheduled and the candidate has been notified.
         </p>
         <button
           type="button"
@@ -265,6 +274,12 @@ export default function RecruiterInterviewForm({ eligibleApplications = [], pres
         />
       </div>
 
+      {errors.submit && (
+        <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-bold text-red-700">
+          {errors.submit}
+        </div>
+      )}
+
       {/* Actions */}
       <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-150">
         <button
@@ -276,9 +291,10 @@ export default function RecruiterInterviewForm({ eligibleApplications = [], pres
         </button>
         <button
           type="submit"
-          className="px-6 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-md shadow-indigo-600/20 hover:bg-indigo-700 transition-colors cursor-pointer"
+          disabled={isSubmitting}
+          className="px-6 py-2.5 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-md shadow-indigo-600/20 hover:bg-indigo-700 transition-colors cursor-pointer disabled:opacity-50"
         >
-          Schedule Interview
+          {isSubmitting ? 'Scheduling...' : 'Schedule Interview'}
         </button>
       </div>
 

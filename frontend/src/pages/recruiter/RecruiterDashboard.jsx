@@ -58,14 +58,16 @@ export default function RecruiterDashboard() {
   };
 
   const handleUpdateStatus = async (appId, newStatus) => {
+    const previousSelected = selectedApplication;
+    if (selectedApplication && String(selectedApplication.id) === String(appId)) {
+      setSelectedApplication(prev => ({ ...prev, status: newStatus }));
+    }
     try {
       await updateApplicationStatusService(appId, newStatus);
       setData(getRecruiterDashboardData());
-      if (selectedApplication && String(selectedApplication.id) === String(appId)) {
-        setSelectedApplication(prev => ({ ...prev, status: newStatus }));
-      }
     } catch (err) {
       console.error("Failed to update status", err);
+      setSelectedApplication(previousSelected);
     }
   };
 

@@ -1,5 +1,6 @@
-import { getAuthenticatedUser } from '../auth/adminAuthService';
+import { authenticatedFetch, getAuthenticatedUser } from '../auth/adminAuthService';
 
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 const NOTIF_STORAGE_PREFIX = 'tnjobz_recruiter_notifications';
 
 function getNotificationStorageKey() {
@@ -12,58 +13,54 @@ function getNotificationStorageKey() {
   }
 }
 
-function getDefaultNotifications() {
-  return [
-    {
-      id: 'notif_welcome',
-      title: 'Welcome to TN Jobz Recruiter Portal',
-      message: 'Your account is active. Free Starter Plan with 10 job credits is enabled.',
-      notification_type: 'SYSTEM',
-      reference_type: 'payment',
-      reference_id: null,
-      is_read: false,
-      created_at: new Date(Date.now() - 3600000 * 24).toISOString()
-    }
-  ];
-}
-
-function getStoredNotifications() {
-  const key = getNotificationStorageKey();
-  try {
-    const raw = localStorage.getItem(key);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
-    }
-  } catch {}
-  const defaults = getDefaultNotifications();
-  try {
-    localStorage.setItem(key, JSON.stringify(defaults));
-  } catch {}
-  return defaults;
-}
-
-function saveNotifications(items) {
-  const key = getNotificationStorageKey();
-  try {
-    localStorage.setItem(key, JSON.stringify(items));
-    window.dispatchEvent(new Event('recruiter_notifications_updated'));
-  } catch {}
-}
-
 export async function getRecruiterNotifications(params = {}) {
-  const items = getStoredNotifications();
-  const unreadCount = items.filter(n => !n.is_read).length;
+  const query = new URLSearchParams();
+  if (params.unread_only) query.append('unread_only', 'true');
+  if (params.category && params.category !== 'all') query.append('category', params.category);
+  if (params.search) query.append('search', params.search);
+  if (params.page) query.append('page', params.page);
+
+  try {
+    const [listRes, countRes] = await Promise.all([
+      authenticatedFetch(`${API_BASE_URL}/accounts/notifications/?${query.toString()}`),
+      authenticatedFetch(`${API_BASE_URL}/accounts/notifications/unread-count/`),
+    ]);
+
+    if (listRes.ok) {
+      const data = await listRes.json();
+      const items = Array.isArray(data) ? data : (data.results || []);
+      let unreadCount = items.filter(n => !n.is_read).length;
+      if (countRes.ok) {
+        const countData = await countRes.json().catch(() => ({}));
+        if (typeof countData.unread_count === 'number') {
+          unreadCount = countData.unread_count;
+        }
+      }
+
+      return {
+        results: items,
+        unread_count: unreadCount,
+        pagination: {
+          current_page: params.page || 1,
+          total_pages: data.count ? Math.ceil(data.count / (data.page_size || 10)) : 1,
+          total_items: data.count || items.length,
+          page_size: data.page_size || params.page_size || 10,
+        },
+      };
+    }
+  } catch (err) {
+    console.warn("Failed to fetch live recruiter notifications:", err);
+  }
 
   return {
-    results: items,
-    unread_count: unreadCount,
+    results: [],
+    unread_count: 0,
     pagination: {
       current_page: params.page || 1,
       total_pages: 1,
-      total_items: items.length,
-      page_size: params.page_size || 20
-    }
+      total_items: 0,
+      page_size: params.page_size || 10,
+    },
   };
 }
 
@@ -74,7 +71,6 @@ export async function addRecruiterNotification({
   reference_type = 'payment',
   reference_id = null
 }) {
-  const items = getStoredNotifications();
   const newNotif = {
     id: `notif_${Date.now()}_${Math.random().toString(36).substring(2, 6)}`,
     title,
@@ -86,27 +82,55 @@ export async function addRecruiterNotification({
     created_at: new Date().toISOString()
   };
 
-  const updated = [newNotif, ...items];
-  saveNotifications(updated);
+  try {
+    const key = getNotificationStorageKey();
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    const updated = [newNotif, ...(Array.isArray(parsed) ? parsed : [])];
+    localStorage.setItem(key, JSON.stringify(updated));
+    window.dispatchEvent(new Event('recruiter_notifications_updated'));
+  } catch {}
+
   return newNotif;
 }
 
 export async function getUnreadNotificationCount() {
-  const items = getStoredNotifications();
-  const unreadCount = items.filter(n => !n.is_read).length;
-  return { unread_count: unreadCount };
+  try {
+    const response = await authenticatedFetch(`${API_BASE_URL}/accounts/notifications/unread-count/`);
+    if (response.ok) {
+      const data = await response.json();
+      return { unread_count: data.unread_count || 0 };
+    }
+  } catch {}
+  return { unread_count: 0 };
 }
 
 export async function markNotificationAsRead(notificationId) {
-  const items = getStoredNotifications();
-  const updated = items.map(n => n.id === notificationId ? { ...n, is_read: true } : n);
-  saveNotifications(updated);
-  return { success: true, notification_id: notificationId, is_read: true };
+  try {
+    const response = await authenticatedFetch(`${API_BASE_URL}/accounts/notifications/${notificationId}/mark-read/`, {
+      method: 'POST',
+    });
+    if (response.ok) {
+      window.dispatchEvent(new Event('recruiter_notifications_updated'));
+      return { success: true, notification_id: notificationId, is_read: true };
+    }
+  } catch (err) {
+    console.warn("markNotificationAsRead error:", err);
+  }
+  return { success: false, notification_id: notificationId };
 }
 
 export async function markAllNotificationsAsRead() {
-  const items = getStoredNotifications();
-  const updated = items.map(n => ({ ...n, is_read: true }));
-  saveNotifications(updated);
-  return { success: true, unread_count: 0 };
+  try {
+    const response = await authenticatedFetch(`${API_BASE_URL}/accounts/notifications/mark-all-read/`, {
+      method: 'POST',
+    });
+    if (response.ok) {
+      window.dispatchEvent(new Event('recruiter_notifications_updated'));
+      return { success: true, unread_count: 0 };
+    }
+  } catch (err) {
+    console.warn("markAllNotificationsAsRead error:", err);
+  }
+  return { success: false };
 }

@@ -194,6 +194,24 @@ export async function updateEmployerTrustService(employerId, trustLevel) {
   }
 }
 
+export async function updateEmployerStatusService(employerId, accountStatus) {
+  try {
+    const response = await fetchWithAuth(`${API_BASE_URL}/accounts/admin/employers/${employerId}/`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ status: accountStatus })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return { success: false, message: data.detail || data.message || "Failed to update account status." };
+    }
+    return { success: true, employer: data.employer || data };
+  } catch (error) {
+    console.error("updateEmployerStatusService error:", error);
+    return { success: false, message: "Network error occurred while updating account status." };
+  }
+}
+
 export async function deleteEmployerService(employerId) {
   try {
     const response = await fetchWithAuth(`${API_BASE_URL}/accounts/admin/employers/${employerId}/`, {

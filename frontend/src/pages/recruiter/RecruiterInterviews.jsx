@@ -240,9 +240,13 @@ export default function RecruiterInterviews() {
           
           {/* Left Main Column: Date-Grouped Interviews or Empty State */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Upcoming Sessions Section */}
-            {upcomingInterviews.length > 0 ? (
-              <div className="space-y-4">
+            {/* Upcoming & Past Sessions Sections */}
+            {upcomingInterviews.length === 0 && pastInterviews.length === 0 ? (
+              <RecruiterInterviewEmptyState />
+            ) : (
+              <div className="space-y-6">
+                {upcomingInterviews.length > 0 && (
+                  <div className="space-y-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h2 className="text-sm font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
                     <span>Upcoming Scheduled Interviews</span>
@@ -347,9 +351,31 @@ export default function RecruiterInterviews() {
                     />
                   ))}
                 </div>
+                  </div>
+                )}
+
+                {pastInterviews.length > 0 && (
+                  <div className="space-y-4">
+                    <h2 className="text-sm font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                      <span>Past & Completed Interviews</span>
+                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-black">
+                        {pastInterviews.length}
+                      </span>
+                    </h2>
+                    <div className="space-y-3">
+                      {pastInterviews.map((inv) => (
+                        <RecruiterInterviewCard
+                          key={inv.id}
+                          interview={inv}
+                          isPastSession={true}
+                          selectable={false}
+                          onClickDetails={(i) => setSelectedInterview(i)}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-            ) : (
-              <RecruiterInterviewEmptyState />
             )}
           </div>
 

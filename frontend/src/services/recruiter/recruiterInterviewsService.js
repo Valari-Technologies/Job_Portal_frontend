@@ -177,141 +177,84 @@ export async function fetchRecruiterInterviewsFromApi() {
 }
 
 export async function scheduleInterviewService(payload) {
+  if (!payload?.application_id) {
+    return { success: false, message: 'Please select a candidate application.' };
+  }
+
   const storageKey = getRecruiterInterviewsStorageKey();
+  const appsData = getRecruiterApplicationsData();
+  const allApplications = appsData?.applications || [];
+  const targetApp = allApplications.find(a => String(a.id) === String(payload.application_id));
+
+  const candName = payload.candidate_name || payload.candidateName || targetApp?.candidate?.full_name || 'Candidate';
+  const jTitle = payload.job_title || payload.jobTitle || targetApp?.job?.title || 'Position';
+
+  const requestBody = {
+    interview_type: payload.interview_type || payload.interviewType || 'ONLINE',
+    scheduled_date: payload.scheduled_date || payload.scheduledDate || new Date().toISOString().split('T')[0],
+    scheduled_time: payload.scheduled_time || payload.scheduledTime || '10:00 AM',
+    meeting_link: payload.meeting_link || payload.meetingLink || '',
+    location: payload.location || '',
+    phone_number: payload.phone_number || targetApp?.candidate?.phone || '',
+    notes: payload.notes || ''
+  };
+
   try {
-    const stored = localStorage.getItem(storageKey);
-    const list = stored ? JSON.parse(stored) : [];
+    const url = `${API_BASE_URL}/accounts/recruiter/applications/${payload.application_id}/interview/`;
+    const response = await authenticatedFetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(requestBody)
+    });
 
-    const appsData = getRecruiterApplicationsData();
-    const allApplications = appsData?.applications || [];
-    const targetApp = allApplications.find(a => String(a.id) === String(payload.application_id));
+    const resData = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return {
+        success: false,
+        message: resData.detail || resData.message || 'Unable to schedule interview.'
+      };
+    }
 
-    const candName = payload.candidate_name || payload.candidateName || targetApp?.candidate?.full_name || 'Candidate';
-    const jTitle = payload.job_title || payload.jobTitle || targetApp?.job?.title || 'Position';
-
+    const backendInterview = resData.interview || {};
     const newInterview = {
-      id: `int_${Date.now()}`,
-      application_id: String(payload.application_id || ''),
+      id: String(backendInterview.id || resData.interview_id || `int_${Date.now()}`),
+      application_id: String(payload.application_id),
       candidate: targetApp?.candidate || { full_name: candName },
       candidateName: candName,
       job: targetApp?.job || { title: jTitle },
       jobTitle: jTitle,
-      scheduled_by: { full_name: 'You' },
-      interview_type: payload.interview_type || payload.interviewType || 'ONLINE',
-      scheduled_date: payload.scheduled_date || payload.scheduledDate || new Date().toISOString().split('T')[0],
-      scheduled_time: payload.scheduled_time || payload.scheduledTime || '10:00 AM',
-      location: payload.location || '',
-      meeting_link: payload.meeting_link || payload.meetingLink || '',
-      phone_number: payload.phone_number || targetApp?.candidate?.phone || '',
-      notes: payload.notes || '',
-      status: 'SCHEDULED',
-      result: 'PENDING',
-      created_at: new Date().toISOString()
+      scheduled_by: backendInterview.scheduled_by || { full_name: 'You' },
+      interview_type: backendInterview.interview_type || requestBody.interview_type,
+      scheduled_date: backendInterview.scheduled_date || requestBody.scheduled_date,
+      scheduled_time: backendInterview.scheduled_time || requestBody.scheduled_time,
+      location: backendInterview.location ?? requestBody.location,
+      meeting_link: backendInterview.meeting_link ?? requestBody.meeting_link,
+      phone_number: backendInterview.phone_number ?? requestBody.phone_number,
+      notes: backendInterview.notes ?? requestBody.notes,
+      status: backendInterview.status || 'SCHEDULED',
+      result: backendInterview.result || 'PENDING',
+      created_at: backendInterview.created_at || new Date().toISOString()
     };
 
-    list.unshift(newInterview);
-    localStorage.setItem(storageKey, JSON.stringify(list));
+    try {
+      const stored = localStorage.getItem(storageKey);
+      const list = stored ? JSON.parse(stored) : [];
+      const filteredList = Array.isArray(list) ? list.filter(i => String(i.id) !== String(newInterview.id)) : [];
+      filteredList.unshift(newInterview);
+      localStorage.setItem(storageKey, JSON.stringify(filteredList));
+    } catch {}
 
-    // Update application stage in pipeline to INTERVIEW
-    if (payload.application_id) {
-      await updateApplicationStatusService(payload.application_id, 'INTERVIEW', payload.notes);
-
-      // Sync into recruiter application object
-      const storageKey = (function() {
-        try {
-          const user = getAuthenticatedUser();
-          const email = (user?.email || '').toLowerCase().trim();
-          return `tnjobz_recruiter_applications_${email || 'default'}`;
-        } catch { return 'tnjobz_recruiter_applications'; }
-      })();
-
-      try {
-        const rStored = localStorage.getItem(storageKey);
-        if (rStored) {
-          const rApps = JSON.parse(rStored);
-          const rIdx = rApps.findIndex(a => String(a.id) === String(payload.application_id));
-          if (rIdx !== -1) {
-            rApps[rIdx].status = 'INTERVIEW';
-            rApps[rIdx].interviews = rApps[rIdx].interviews || [];
-            rApps[rIdx].interviews.unshift(newInterview);
-            localStorage.setItem(storageKey, JSON.stringify(rApps));
-          }
-        }
-      } catch (err) {
-        console.warn("Error updating recruiter apps storage:", err);
-      }
-
-      // Sync to candidate storage so candidate portal reflects the interview
-      try {
-        const candAppsStr = localStorage.getItem('tnjobz_candidate_applications');
-        if (candAppsStr) {
-          let candApps = JSON.parse(candAppsStr);
-          candApps = candApps.map(a => {
-            if (String(a.id) === String(payload.application_id) || (a.job_id && String(a.job_id) === String(targetApp?.job_id))) {
-              return {
-                ...a,
-                status: 'INTERVIEW',
-                interview: {
-                  status: 'SCHEDULED',
-                  round_title: 'Technical Interview - Round 1',
-                  scheduled_at: `${newInterview.scheduled_date} at ${newInterview.scheduled_time}`,
-                  scheduled_date: newInterview.scheduled_date,
-                  scheduled_time: newInterview.scheduled_time,
-                  meeting_link: newInterview.meeting_link,
-                  location: newInterview.location
-                }
-              };
-            }
-            return a;
-          });
-          localStorage.setItem('tnjobz_candidate_applications', JSON.stringify(candApps));
-        }
-
-        const candIntsStr = localStorage.getItem('tnjobz_candidate_interviews');
-        let candInts = candIntsStr ? JSON.parse(candIntsStr) : [];
-        const intRecord = {
-          id: newInterview.id,
-          application: payload.application_id,
-          job_title: jTitle,
-          company_name: targetApp?.job?.company_name || 'Employer',
-          scheduled_date: newInterview.scheduled_date,
-          scheduled_time: newInterview.scheduled_time,
-          interview_type: newInterview.interview_type,
-          meeting_link: newInterview.meeting_link,
-          location: newInterview.location,
-          notes: newInterview.notes,
-          status: 'SCHEDULED'
-        };
-        candInts = [intRecord, ...candInts.filter(i => String(i.id) !== String(newInterview.id) && String(i.application) !== String(payload.application_id))];
-        localStorage.setItem('tnjobz_candidate_interviews', JSON.stringify(candInts));
-      } catch (candErr) {
-        console.warn("Candidate interview sync warning:", candErr);
-      }
-
-      // Also call backend API
-      try {
-        const url = `${API_BASE_URL}/accounts/recruiter/applications/${payload.application_id}/interview/`;
-        await authenticatedFetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            interview_type: newInterview.interview_type,
-            scheduled_date: newInterview.scheduled_date,
-            scheduled_time: newInterview.scheduled_time,
-            meeting_link: newInterview.meeting_link,
-            location: newInterview.location,
-            notes: newInterview.notes
-          })
-        });
-      } catch (beErr) {
-        console.warn("Backend interview post warning:", beErr);
-      }
-    }
-
-    return { success: true, interview_id: newInterview.id };
+    return {
+      success: true,
+      interview_id: newInterview.id,
+      interview: newInterview
+    };
   } catch (err) {
-    console.error("Failed to store recruiter interview locally:", err);
-    return { success: true, interview_id: `int_${Date.now()}` };
+    console.error("Failed to schedule interview:", err);
+    return {
+      success: false,
+      message: 'Network error while scheduling interview. Please try again.'
+    };
   }
 }
 

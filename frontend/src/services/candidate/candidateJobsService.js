@@ -16,26 +16,35 @@ import { authenticatedFetch, getAuthenticatedUser } from '../auth/adminAuthServi
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
 let companyLogosCache = {};
+let companyLogosLoadPromise = null;
 let cachedAllCategories = [];
 
-export async function loadCompanyLogos() {
-  try {
-    const response = await fetch(`${API_BASE_URL}/accounts/companies/public/`);
-    if (response.ok) {
-      const data = await response.json();
-      if (Array.isArray(data)) {
-        data.forEach(c => {
-          if (c.company_name && c.company_logo) {
-            companyLogosCache[c.company_name.toLowerCase().trim()] = c.company_logo;
-            companyLogosCache[c.company_name.trim()] = c.company_logo;
-          }
-        });
-      }
-    }
-  } catch (err) {
-    // ignore
+export async function loadCompanyLogos(forceRefresh = false) {
+  if (!forceRefresh && companyLogosLoadPromise) {
+    return companyLogosLoadPromise;
   }
-  return companyLogosCache;
+
+  companyLogosLoadPromise = (async () => {
+    try {
+      const response = await fetch(`${API_BASE_URL}/accounts/companies/public/`);
+      if (response.ok) {
+        const data = await response.json();
+        if (Array.isArray(data)) {
+          data.forEach(c => {
+            if (c.company_name && c.company_logo) {
+              companyLogosCache[c.company_name.toLowerCase().trim()] = c.company_logo;
+              companyLogosCache[c.company_name.trim()] = c.company_logo;
+            }
+          });
+        }
+      }
+    } catch (err) {
+      // ignore
+    }
+    return companyLogosCache;
+  })();
+
+  return companyLogosLoadPromise;
 }
 
 export function resolveCompanyLogo(explicitLogo, companyName, employerObj) {
@@ -389,9 +398,6 @@ function getLocalPublishedJobs(appliedJobIds = null) {
  * Fetch candidate jobs with search, filtering, and tab controls from Django API & local storage
  */
 export async function getCandidateJobs(params = {}) {
-  await loadCompanyLogos();
-  const appliedJobIds = await getCandidateAppliedJobIds();
-
   const {
     search = '',
     tab = 'for-you',
@@ -422,18 +428,26 @@ export async function getCandidateJobs(params = {}) {
   let backendCount = 0;
   let hasRecommendations = false;
 
+  const url = `${API_BASE_URL}/accounts/candidate/jobs/?${query.toString()}`;
+  const [, appliedJobIds, jobsResponse] = await Promise.all([
+    loadCompanyLogos(),
+    getCandidateAppliedJobIds(),
+    authenticatedFetch(url).catch(err => {
+      console.warn("Backend fetch candidate jobs warning:", err);
+      return null;
+    }),
+  ]);
+
   try {
-    const url = `${API_BASE_URL}/accounts/candidate/jobs/?${query.toString()}`;
-    const response = await authenticatedFetch(url);
-    if (response.ok) {
-      const data = await response.json();
+    if (jobsResponse && jobsResponse.ok) {
+      const data = await jobsResponse.json();
       const rawList = Array.isArray(data) ? data : (data.results || []);
       backendJobs = rawList.map(raw => normalizeJobRecord(raw, appliedJobIds)).filter(j => j && !j.isExpired);
       backendCount = data.count || backendJobs.length;
       hasRecommendations = Boolean(data.has_recommendations);
     }
   } catch (err) {
-    console.warn("Backend fetch candidate jobs warning:", err);
+    console.warn("Backend parse candidate jobs warning:", err);
   }
 
   // Merge local published jobs without duplicates
@@ -545,10 +559,12 @@ export async function getCandidateJobs(params = {}) {
  * Fetch Saved Jobs for authenticated candidate
  */
 export async function getCandidateSavedJobs() {
-  await loadCompanyLogos();
-  const appliedJobIds = await getCandidateAppliedJobIds();
   const url = `${API_BASE_URL}/accounts/candidate/saved-jobs/`;
-  const response = await authenticatedFetch(url);
+  const [, appliedJobIds, response] = await Promise.all([
+    loadCompanyLogos(),
+    getCandidateAppliedJobIds(),
+    authenticatedFetch(url),
+  ]);
 
   if (!response.ok) {
     return { jobs: [], totalCount: 0 };
@@ -659,14 +675,19 @@ export async function getJobFilterOptions() {
  * Fetch Job Details by ID
  */
 export async function getCandidateJobDetails(jobId) {
-  await loadCompanyLogos();
-  const appliedJobIds = await getCandidateAppliedJobIds();
+  const url = `${API_BASE_URL}/accounts/candidate/jobs/${jobId}/`;
+  const [, appliedJobIds, response] = await Promise.all([
+    loadCompanyLogos(),
+    getCandidateAppliedJobIds(),
+    authenticatedFetch(url).catch(err => {
+      console.warn("Backend getCandidateJobDetails warning:", err);
+      return null;
+    }),
+  ]);
   const hasAppliedFromHistory = appliedJobIds && appliedJobIds.has(String(jobId));
 
   try {
-    const url = `${API_BASE_URL}/accounts/candidate/jobs/${jobId}/`;
-    const response = await authenticatedFetch(url);
-    if (response.ok) {
+    if (response && response.ok) {
       const data = await response.json();
       const normalized = normalizeJobRecord(data, appliedJobIds);
       if (hasAppliedFromHistory && normalized) {
