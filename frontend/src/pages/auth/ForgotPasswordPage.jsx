@@ -40,9 +40,9 @@ export default function ForgotPasswordPage() {
 
       const data = await response.json().catch(() => ({}));
       if (response.ok) {
-        setSuccessMessage(data.message || 'If an account exists for this email, reset instructions will be sent.');
+        setSuccessMessage(data.message || 'Password reset link has been sent to your registered email address.');
       } else {
-        setError(data.email?.[0] || data.detail || 'Failed to send password reset email.');
+        setError(data.email?.[0] || data.detail || data.message || 'Failed to send password reset email.');
       }
     } catch {
       setError('Unable to connect to backend server. Please try again.');

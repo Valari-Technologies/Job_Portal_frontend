@@ -1,13 +1,13 @@
 import { useContext, useState, useEffect } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
-import { Briefcase, CreditCard, QrCode, Building2, Wallet, ArrowLeft, ShieldCheck, Check, CheckCircle2, Zap, Sparkles } from 'lucide-react';
+import { Briefcase, ArrowLeft, ShieldCheck, Check, CheckCircle2, Zap, Sparkles } from 'lucide-react';
 import { JobWizardContext } from './JobWizardContext.js';
 import { createJobDraftService } from '../../../../services/recruiter/recruiterJobsService';
 import { checkRecruiterPlanStatus, deductJobCreditService, fetchCommerceSummaryService, subscribePlanService } from '../../../../services/recruiter/recruiterCommerceService';
 
 export default function JobReviewCheckout() {
   const navigate = useNavigate();
-  const { jobDetails, selectedPlan, paymentMethod, setPaymentMethod, clearWizard } = useContext(JobWizardContext);
+  const { jobDetails, selectedPlan, clearWizard } = useContext(JobWizardContext);
   const [isPublishing, setIsPublishing] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [remainingCredits, setRemainingCredits] = useState(null);
@@ -36,19 +36,15 @@ export default function JobReviewCheckout() {
   const subtotal = isUsingActiveCredits ? 0 : (plan.price || 0);
   const total = subtotal;
 
-  const paymentMethods = [
-    { id: 'card', label: 'Card', icon: CreditCard },
-    { id: 'upi', label: 'UPI', icon: QrCode },
-    { id: 'netbanking', label: 'Net Banking', icon: Building2 },
-    { id: 'wallet', label: 'Wallet', icon: Wallet },
-  ];
-
   const handlePublishJob = async () => {
     setIsPublishing(true);
     try {
       // 1. If user chose a new plan from the wizard, activate that plan first
       if (!isUsingActiveCredits && selectedPlan) {
-        const payment = await subscribePlanService({ planId: selectedPlan.id, paymentMethod });
+        const payment = await subscribePlanService({
+          planId: selectedPlan.id,
+          paymentMethod: plan.is_free ? 'FREE' : 'UPI',
+        });
         if (!payment.success) {
           alert(payment.message);
           return;
@@ -182,35 +178,6 @@ export default function JobReviewCheckout() {
               >
                 Change Plan
               </button>
-            </div>
-          )}
-
-          {/* Payment Method Selector (Only shown if buying a paid plan) */}
-          {!isUsingActiveCredits && !plan.is_free && (
-            <div className="space-y-3 pt-2">
-              <h4 className="text-xs font-black text-slate-800 uppercase tracking-wider">Payment Method</h4>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                {paymentMethods.map((method) => {
-                  const Icon = method.icon;
-                  const isSelected = paymentMethod === method.id;
-
-                  return (
-                    <button
-                      key={method.id}
-                      type="button"
-                      onClick={() => setPaymentMethod(method.id)}
-                      className={`flex flex-col items-center justify-center p-4 rounded-xl border text-xs font-bold transition-all ${
-                        isSelected
-                          ? 'border-2 border-indigo-600 bg-indigo-50 text-indigo-700 shadow-xs'
-                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                      }`}
-                    >
-                      <Icon className={`h-6 w-6 mb-2 ${isSelected ? 'text-indigo-600' : 'text-slate-500'}`} />
-                      <span>{method.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
             </div>
           )}
 
