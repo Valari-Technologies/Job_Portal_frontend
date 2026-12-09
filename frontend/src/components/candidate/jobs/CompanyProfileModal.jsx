@@ -69,11 +69,6 @@ export default function CompanyProfileModal({
                     <span>{industry}</span>
                   </span>
                 )}
-                {trustLevel && (
-                  <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-[#3B00FF] text-[10px] font-black">
-                    {trustLevel} Trust
-                  </span>
-                )}
               </div>
             </div>
           </div>

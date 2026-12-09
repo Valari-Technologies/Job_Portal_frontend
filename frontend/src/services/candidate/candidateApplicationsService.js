@@ -369,7 +369,7 @@ export async function getCandidateResumes() {
       backendResumes = rawList.map(r => ({
         id: String(r.id),
         fileName: r.file_name,
-        fileUrl: r.file_path,
+        fileUrl: r.file_url || r.file_path,
         isPrimary: Boolean(r.is_default),
         uploadedAt: formatApplicationDate(r.created_at || r.uploaded_at)
       }));

@@ -799,7 +799,7 @@ export default function CandidateResumePage() {
           resumeIdToUse = savedRes.resume.id;
           triggerToast('Tailored resume created & saved with your improvements!');
 
-          const rawPath = savedRes.resume.file_path || '';
+          const rawPath = savedRes.resume.file_url || savedRes.resume.file_path || '';
           const fullUrl = rawPath ? (
             rawPath.startsWith('http') || rawPath.startsWith('data:')
               ? rawPath

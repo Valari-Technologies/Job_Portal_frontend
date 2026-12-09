@@ -444,11 +444,6 @@ export default function CandidateJobDetailsPage() {
                   <span>Verified Company</span>
                 </span>
               )}
-              {job.companyProfile?.trustLevel && (
-                <span className="px-2.5 py-1 rounded-full bg-indigo-50 text-[#3B00FF] border border-indigo-100 text-[11px] font-black">
-                  {job.companyProfile.trustLevel} Trust
-                </span>
-              )}
             </div>
           </div>
 
