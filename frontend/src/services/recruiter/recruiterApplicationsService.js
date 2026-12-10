@@ -88,7 +88,7 @@ const DEFAULT_DSS_APP = {
   }
 };
 
-export function formatApplicationsResponse(rawApps = [], backendMetrics = null, backendFilters = null) {
+export function formatApplicationsResponse(rawApps = [], backendMetrics = null) {
   const auth = getCurrentRecruiterAuth();
 
   const applications = (rawApps || []).map(app => {
@@ -133,7 +133,7 @@ export function formatApplicationsResponse(rawApps = [], backendMetrics = null, 
             if (matched.resume_id) resolvedResumeId = matched.resume_id;
           }
         }
-      } catch {}
+      } catch { /* browser storage is optional */ }
     }
 
     // 4. Default filename only if a resume URL actually exists
@@ -141,12 +141,11 @@ export function formatApplicationsResponse(rawApps = [], backendMetrics = null, 
       resolvedResumeFilename = 'Candidate_Resume.pdf';
     }
 
-    const fallbackHeadline = cand.headline || app.job?.title || app.job_title || 'Software Developer';
-
     return {
       id: String(app.id),
       job_id: String(app.job_id || app.job?.id || ''),
       status: app.status || 'APPLIED',
+      match_score: app.match_score ?? null,
       applied_at: app.applied_at || new Date().toISOString(),
       applied_time: formatAppTime(app.applied_at),
       candidate_note: app.candidate_note || app.remarks || '',
@@ -238,7 +237,7 @@ export function getRecruiterApplicationsData() {
   const myEmail = (auth?.email || '').toLowerCase().trim();
   const storageKey = getRecruiterAppsStorageKey();
 
-  let rawApps = [];
+  let rawApps;
   try {
     const stored = localStorage.getItem(storageKey);
     if (stored !== null) {
@@ -247,10 +246,10 @@ export function getRecruiterApplicationsData() {
       // ONLY seeded MSD Tech gets the historical DSS application
       if (myEmail === 'msd@gmail.com' || myCompany === 'msd tech') {
         rawApps = [DEFAULT_DSS_APP];
-        try { localStorage.setItem(storageKey, JSON.stringify(rawApps)); } catch {}
+        try { localStorage.setItem(storageKey, JSON.stringify(rawApps)); } catch { /* browser storage is optional */ }
       } else {
         rawApps = [];
-        try { localStorage.setItem(storageKey, JSON.stringify(rawApps)); } catch {}
+        try { localStorage.setItem(storageKey, JSON.stringify(rawApps)); } catch { /* browser storage is optional */ }
       }
     }
   } catch {
@@ -276,7 +275,7 @@ export async function fetchRecruiterApplicationsFromApi() {
       } catch (storageErr) {
         console.warn("Storage quota warning when saving recruiter applications:", storageErr);
       }
-      return formatApplicationsResponse(apps, data.metrics, data.filters);
+      return formatApplicationsResponse(apps, data.metrics);
     }
   } catch (err) {
     console.warn("Backend recruiter applications fetch warning:", err);
@@ -492,7 +491,7 @@ export async function scheduleRecruiterInterviewService(applicationId, payload) 
           const recList = JSON.parse(recStored).filter(i => String(i.id) !== String(newInterview.id));
           localStorage.setItem(recIntsKey, JSON.stringify(recList));
         }
-      } catch {}
+      } catch { /* browser storage is optional */ }
       return {
         success: false,
         message: data?.detail || 'Failed to schedule interview.'
@@ -511,7 +510,7 @@ export async function scheduleRecruiterInterviewService(applicationId, payload) 
             : i
         );
         localStorage.setItem(recIntsKey, JSON.stringify(updatedList));
-      } catch {}
+      } catch { /* browser storage is optional */ }
     }
   } catch (backendErr) {
     console.warn("Backend interview schedule notice:", backendErr);

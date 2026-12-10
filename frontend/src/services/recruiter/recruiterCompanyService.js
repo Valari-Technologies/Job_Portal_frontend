@@ -75,17 +75,23 @@ export function getRecruiterCompanyProfileData(dataFromApi = null) {
 
 export async function updateCompanyProfileService(payload) {
   try {
+    // Only what the caller passes is sent. A field left undefined is dropped from
+    // the request, so the server keeps its current value.
+    const addressParts = [payload.locality, payload.city, payload.district, payload.state];
+    const hasAddressParts = addressParts.some(part => part !== undefined);
+
     const response = await fetchWithAuth(`${API_BASE_URL}/accounts/employer/profile/`, {
       method: 'PATCH',
       body: JSON.stringify({
         company_name: payload.company_name,
         company_description: payload.company_description,
-        company_phone: payload.company_phone || payload.phone,
-        company_email: payload.company_email || payload.email,
-        company_website: payload.website || payload.company_website,
-        company_address: payload.company_address || [payload.locality, payload.city, payload.district, payload.state].filter(Boolean).join(', '),
+        company_phone: payload.company_phone ?? payload.phone,
+        company_email: payload.company_email ?? payload.email,
+        company_website: payload.website ?? payload.company_website,
+        company_address: payload.company_address ?? (hasAddressParts ? addressParts.filter(Boolean).join(', ') : undefined),
         company_logo: payload.company_logo,
         designation: payload.designation,
+        full_name: payload.full_name,
       }),
     });
 

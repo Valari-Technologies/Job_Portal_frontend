@@ -3,12 +3,24 @@
 // Notification Preference, Company Membership, Invitation, and Permission APIs.
 // Never replace missing backend data with hardcoded frontend records.
 
+import { authenticatedFetch } from '../auth/adminAuthService';
+import { blobToCompressedDataUrl } from './recruiterProfileService';
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
+
 export async function getGeneralSettings() {
-  // Future API GET /api/v1/account/settings/general/
+  let user = {};
+  try {
+    const response = await authenticatedFetch(`${API_BASE_URL}/accounts/me/`);
+    if (response.ok) user = await response.json();
+  } catch (err) {
+    console.warn("getGeneralSettings error:", err);
+  }
+  // Language and time zone have no backend field yet.
   return {
-    avatar_url: null,
-    full_name: "",
-    email: "",
+    avatar_url: user.company_logo || user.profile_photo || null,
+    full_name: user.full_name || "",
+    email: user.email || "",
     email_editable: false,
     language: "English (US)",
     timezone: "Pacific Time (PT)",
@@ -24,22 +36,35 @@ export async function getGeneralSettings() {
   };
 }
 
-export async function updateGeneralSettings(changes) {
-  // Future API PATCH /api/v1/account/settings/general/
-  console.log("Updating General Settings:", changes);
-  return { success: true, changes };
-}
-
-export async function uploadRecruiterAvatar(file) {
-  // Future API POST /api/v1/account/avatar/
-  console.log("Uploading Recruiter Avatar:", file.name);
-  return { success: true, avatar_url: URL.createObjectURL(file) };
-}
-
-export async function removeRecruiterAvatar() {
-  // Future API DELETE /api/v1/account/avatar/
-  console.log("Removing Recruiter Avatar");
-  return { success: true };
+/**
+ * Saves the name and, when avatarUrl is given, the avatar (which is also the
+ * company logo). avatarUrl: undefined keeps it, null removes it.
+ * Sends only these fields, so the rest of the company profile is left alone.
+ */
+export async function updateGeneralSettings({ fullName, avatarUrl }) {
+  if (!fullName.trim()) {
+    return { success: false, message: 'Please enter your full name.' };
+  }
+  try {
+    const payload = { full_name: fullName.trim() };
+    if (avatarUrl !== undefined) {
+      payload.company_logo = avatarUrl
+        ? await blobToCompressedDataUrl(await (await fetch(avatarUrl)).blob())
+        : '';
+    }
+    const response = await authenticatedFetch(`${API_BASE_URL}/accounts/employer/profile/`, {
+      method: 'PATCH',
+      body: JSON.stringify(payload)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return { success: false, message: data.detail || 'Failed to save settings.' };
+    }
+    return { success: true, full_name: data.full_name, avatar_url: data.company_logo || null };
+  } catch (err) {
+    console.warn("updateGeneralSettings error:", err);
+    return { success: false, message: 'Could not save settings. Please try again.' };
+  }
 }
 
 export async function getNotificationPreferences() {
@@ -61,10 +86,25 @@ export async function updateNotificationPreferences(changes) {
   return { success: true };
 }
 
-export async function changePassword(payload) {
-  // Future API POST /api/v1/auth/password/change/
-  console.log("Changing Password:", payload ? "Password payload submitted" : "No payload");
-  return { success: true };
+export async function changePassword({ currentPassword, newPassword, confirmNewPassword }) {
+  try {
+    const response = await authenticatedFetch(`${API_BASE_URL}/accounts/change-password/`, {
+      method: 'POST',
+      body: JSON.stringify({
+        current_password: currentPassword,
+        new_password: newPassword,
+        confirm_new_password: confirmNewPassword
+      })
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return { success: false, message: data.detail || 'Failed to update password.' };
+    }
+    return { success: true, message: data.message || 'Password updated successfully.' };
+  } catch (err) {
+    console.warn("changePassword error:", err);
+    return { success: false, message: 'Network error while updating password. Please check your connection.' };
+  }
 }
 
 export async function getTwoFactorStatus() {

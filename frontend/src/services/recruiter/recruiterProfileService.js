@@ -46,7 +46,7 @@ export function buildProfileFromData(data) {
 }
 
 // Convert image File/Blob to compressed JPEG Data URL (max 400x400)
-function blobToCompressedDataUrl(blob, maxWidth = 400, maxHeight = 400, quality = 0.85) {
+export function blobToCompressedDataUrl(blob, maxWidth = 400, maxHeight = 400) {
   return new Promise((resolve, reject) => {
     if (!blob) {
       resolve(null);
@@ -119,9 +119,7 @@ export async function updateCurrentRecruiterProfile(payload) {
       company_logo: payload.company_logo || payload.profilePhotoUrl
     };
     if (payload.fullName) {
-      const names = payload.fullName.trim().split(' ', 2);
-      patchPayload.first_name = names[0];
-      patchPayload.last_name = names[1] || '';
+      patchPayload.full_name = payload.fullName.trim();
     }
     const res = await updateCompanyProfileService(patchPayload);
     if (res.success) {

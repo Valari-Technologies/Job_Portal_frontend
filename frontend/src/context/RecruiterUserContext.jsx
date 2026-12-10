@@ -121,20 +121,6 @@ export function RecruiterUserProvider({ children }) {
     const res = await updateCurrentRecruiterProfile(changes);
     if (res.success && res.data) {
       setProfile(res.data);
-    } else {
-      setProfile((prev) => ({
-        ...prev,
-        identity: {
-          ...prev.identity,
-          ...(changes.fullName !== undefined && { fullName: changes.fullName }),
-          ...(changes.mobileNumber !== undefined && { mobileNumber: changes.mobileNumber })
-        },
-        recruiterProfile: {
-          ...prev.recruiterProfile,
-          ...(changes.designation !== undefined && { designation: changes.designation }),
-          ...(changes.department !== undefined && { department: changes.department })
-        }
-      }));
     }
     return res;
   };

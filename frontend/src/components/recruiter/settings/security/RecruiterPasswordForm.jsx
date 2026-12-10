@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Lock, Eye, EyeOff } from 'lucide-react';
 
 export default function RecruiterPasswordForm({ onUpdatePassword }) {
@@ -11,8 +11,9 @@ export default function RecruiterPasswordForm({ onUpdatePassword }) {
   const [showConfirm, setShowConfirm] = useState(false);
 
   const [message, setMessage] = useState(null);
+  const isSubmitting = useRef(false);
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!currentPassword || !newPassword || !confirmPassword) {
       setMessage({ type: 'error', text: 'Please fill in all password fields.' });
@@ -23,8 +24,23 @@ export default function RecruiterPasswordForm({ onUpdatePassword }) {
       return;
     }
 
-    onUpdatePassword({ currentPassword, newPassword });
-    setMessage({ type: 'success', text: 'Password update request submitted.' });
+    // A second submit would be checked against the password the first one replaced.
+    if (isSubmitting.current) return;
+    isSubmitting.current = true;
+    setMessage(null);
+
+    const result = await onUpdatePassword({
+      currentPassword,
+      newPassword,
+      confirmNewPassword: confirmPassword
+    });
+    isSubmitting.current = false;
+
+    if (!result.success) {
+      setMessage({ type: 'error', text: result.message });
+      return;
+    }
+    setMessage({ type: 'success', text: result.message });
     setCurrentPassword('');
     setNewPassword('');
     setConfirmPassword('');

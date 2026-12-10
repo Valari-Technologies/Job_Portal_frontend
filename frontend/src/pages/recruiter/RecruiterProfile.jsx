@@ -82,8 +82,10 @@ function RecruiterProfileContent() {
 
   const handleCropComplete = async (croppedBlob) => {
     try {
-      await uploadPhoto(croppedBlob);
-      setSaveMessage({ type: 'success', text: 'Profile photo updated successfully.' });
+      const res = await uploadPhoto(croppedBlob);
+      setSaveMessage(res.success
+        ? { type: 'success', text: 'Profile photo updated successfully.' }
+        : { type: 'error', text: 'Failed to update photo. Please try again.' });
     } catch (err) {
       console.error("Failed to upload photo:", err);
       setSaveMessage({ type: 'error', text: 'Failed to update photo. Please try again.' });
@@ -98,8 +100,10 @@ function RecruiterProfileContent() {
   const handleRemovePhoto = async () => {
     if (window.confirm("Are you sure you want to remove your profile photo?")) {
       try {
-        await removePhoto();
-        setSaveMessage({ type: 'success', text: 'Profile photo removed.' });
+        const res = await removePhoto();
+        setSaveMessage(res.success
+          ? { type: 'success', text: 'Profile photo removed.' }
+          : { type: 'error', text: 'Failed to remove photo. Please try again.' });
       } catch (err) {
         console.error("Failed to remove photo:", err);
       }

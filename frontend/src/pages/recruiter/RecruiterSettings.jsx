@@ -19,10 +19,12 @@ import {
   getTeamMembers,
   inviteTeamMember
 } from '../../services/recruiter/recruiterSettingsService';
+import { useRecruiterUser } from '../../context/RecruiterUserContext';
 
 export default function RecruiterSettings() {
   const location = useLocation();
   const navigate = useNavigate();
+  const { refreshProfile } = useRecruiterUser();
 
   // Determine active tab from URL path
   const getTabFromPath = (pathname) => {
@@ -66,10 +68,23 @@ export default function RecruiterSettings() {
   }, []);
 
   const handleSaveGeneral = async (changes) => {
-    const res = await updateGeneralSettings(changes);
-    if (res.success) {
-      setGeneralData((prev) => ({ ...prev, ...changes }));
+    const res = await updateGeneralSettings({
+      fullName: changes.fullName,
+      avatarUrl: changes.avatarUrl !== generalData?.avatar_url ? changes.avatarUrl : undefined
+    });
+    if (!res.success) {
+      alert(res.message);
+      return;
     }
+    setGeneralData((prev) => ({
+      ...prev,
+      full_name: res.full_name,
+      avatar_url: res.avatar_url,
+      language: changes.language,
+      timezone: changes.timezone
+    }));
+    // Show the new name and photo in the header.
+    refreshProfile();
   };
 
   const handleSaveNotifications = async (changes) => {
@@ -77,7 +92,7 @@ export default function RecruiterSettings() {
   };
 
   const handleUpdatePassword = async (payload) => {
-    await changePassword(payload);
+    return changePassword(payload);
   };
 
   const handleInviteTeamMember = async (payload) => {
