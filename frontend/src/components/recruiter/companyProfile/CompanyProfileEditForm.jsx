@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Upload, ArrowLeft, CheckCircle } from 'lucide-react';
 import { updateCompanyProfileService } from '../../../services/recruiter/recruiterCompanyService';
+import CandidateLocationSelector from '../../candidate/profile/CandidateLocationSelector';
 
 function fileToDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -22,10 +23,11 @@ export default function CompanyProfileEditForm({ initialData = {} }) {
   const [website, setWebsite] = useState(initialData.website || initialData.company_website || '');
   const [email, setEmail] = useState(initialData.company_email || initialData.email || '');
   const [phone, setPhone] = useState(initialData.company_phone || initialData.phone_number || '');
-  const [state, setState] = useState(initialData.location?.state || initialData.company_address || '');
-  const [district, setDistrict] = useState(initialData.location?.district || '');
-  const [city, setCity] = useState(initialData.location?.city || '');
-  const [locality, setLocality] = useState(initialData.location?.locality || '');
+  const locDetails = initialData.location_details || (typeof initialData.location === 'object' ? initialData.location : {}) || {};
+  const [state, setState] = useState(locDetails.state || '');
+  const [district, setDistrict] = useState(locDetails.district || '');
+  const [city, setCity] = useState(locDetails.city || '');
+  const [locality, setLocality] = useState(locDetails.locality || '');
   const [logoPreview, setLogoPreview] = useState(initialData.company_logo || null);
 
   const [errors, setErrors] = useState({});
@@ -220,51 +222,20 @@ export default function CompanyProfileEditForm({ initialData = {} }) {
         <div className="space-y-4 pt-2 border-t border-slate-150">
           <h3 className="text-xs font-black text-slate-400 uppercase tracking-wider">Location</h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">State</label>
-              <input
-                type="text"
-                placeholder="e.g. Tamil Nadu"
-                value={state}
-                onChange={(e) => setState(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 p-3 text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">District</label>
-              <input
-                type="text"
-                placeholder="e.g. Chennai"
-                value={district}
-                onChange={(e) => setDistrict(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 p-3 text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">City / Town</label>
-              <input
-                type="text"
-                placeholder="e.g. Adyar"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 p-3 text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">Locality</label>
-              <input
-                type="text"
-                placeholder="e.g. MG Road"
-                value={locality}
-                onChange={(e) => setLocality(e.target.value)}
-                className="w-full rounded-xl border border-slate-200 p-3 text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
-              />
-            </div>
-          </div>
+          <CandidateLocationSelector
+            state={state}
+            district={district}
+            city={city}
+            locality={locality}
+            onChange={({ state: s, district: d, city: c, locality: l }) => {
+              setState(s);
+              setDistrict(d);
+              setCity(c);
+              setLocality(l);
+            }}
+            gridClassName="grid grid-cols-1 sm:grid-cols-2 gap-4"
+            labelClassName="text-xs font-bold text-slate-700 block mb-1.5"
+          />
         </div>
 
         {/* Read-only verification info */}

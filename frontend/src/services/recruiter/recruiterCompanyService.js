@@ -28,11 +28,11 @@ export function getRecruiterCompanyProfileData(dataFromApi = null) {
     const user = getAuthenticatedUser();
     const data = dataFromApi || user || {};
 
-    const loc = data.location;
+    const loc = data.location_details || data.location;
     let locationStr = data.company_address || null;
     if (!locationStr && loc) {
       if (typeof loc === 'string') locationStr = loc;
-      else if (typeof loc === 'object') locationStr = loc.full_path || [loc.name, loc.district, loc.state].filter(Boolean).join(', ');
+      else if (typeof loc === 'object') locationStr = loc.full_path || [loc.locality, loc.city, loc.district, loc.state].filter(Boolean).join(', ') || loc.name;
     }
 
     return {
@@ -45,6 +45,7 @@ export function getRecruiterCompanyProfileData(dataFromApi = null) {
       website: data.company_website || data.website || "",
       company_website: data.company_website || data.website || "",
       location: locationStr,
+      location_details: data.location_details || null,
       company_address: locationStr,
       verification_status: data.verification_status || "PENDING",
       trust_level: data.trust_level || "NEW",
@@ -89,6 +90,10 @@ export async function updateCompanyProfileService(payload) {
         company_email: payload.company_email ?? payload.email,
         company_website: payload.website ?? payload.company_website,
         company_address: payload.company_address ?? (hasAddressParts ? addressParts.filter(Boolean).join(', ') : undefined),
+        state: payload.state,
+        district: payload.district,
+        city: payload.city,
+        locality: payload.locality,
         company_logo: payload.company_logo,
         designation: payload.designation,
         full_name: payload.full_name,
