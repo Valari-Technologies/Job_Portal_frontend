@@ -64,7 +64,7 @@ export default function ResumeRequiredModal({
               {job.title}
             </p>
             <p className="text-[11px] font-bold text-slate-500 truncate">
-              {job.company || job.companyName} • {job.location || 'Tamil Nadu'}
+              {job.company || job.companyName} • {job.location || 'Location not specified'}
             </p>
           </div>
         )}

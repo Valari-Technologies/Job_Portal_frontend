@@ -98,7 +98,7 @@ export default function ProfileCompletionRequiredModal({
               {job.title}
             </p>
             <p className="text-[11px] font-bold text-slate-500 truncate">
-              {job.company || job.companyName || 'Employer'} • {job.location || 'Tamil Nadu'}
+              {job.company || job.companyName || 'Employer'} • {job.location || 'Location not specified'}
             </p>
           </div>
         )}

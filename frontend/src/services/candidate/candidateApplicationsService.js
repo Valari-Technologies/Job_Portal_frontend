@@ -457,11 +457,6 @@ export async function getCandidateApplicationDetails(applicationId) {
  */
 export async function submitCandidateApplication(payload) {
   let parsedJobId = isNaN(Number(payload.jobId)) ? payload.jobId : Number(payload.jobId);
-  if (isNaN(Number(parsedJobId))) {
-    if (String(payload.jobTitle || '').toLowerCase().includes('sde') || String(parsedJobId).includes('rec_01')) {
-      parsedJobId = 8;
-    }
-  }
   const url = `${API_BASE_URL}/accounts/candidate/applications/`;
 
   // Retrieve active resume if not provided
@@ -516,7 +511,9 @@ export async function submitCandidateApplication(payload) {
     resume_id: activeResumeId,
     application_type: normalizedAppType,
     phone_number: payload.phone || null,
-    candidate_note: payload.candidateNote || ''
+    candidate_note: payload.candidateNote || '',
+    current_ctc: payload.currentCtc || '',
+    notice_period: payload.noticePeriod || ''
   };
 
   let candidateUser = null;
@@ -554,16 +551,33 @@ export async function submitCandidateApplication(payload) {
   let createdAppRecord = null;
 
   try {
-    const response = await authenticatedFetch(url, {
+    const send = (extra) => authenticatedFetch(url, {
       method: 'POST',
-      body: JSON.stringify(bodyData)
+      body: JSON.stringify({ ...bodyData, ...extra })
     });
+    let response = await send();
+    let errData = null;
+
+    // A job with screening questions is refused until they are answered.
+    if (!response.ok) {
+      errData = await response.json().catch(() => ({}));
+      if (errData?.screening_questions) {
+        const { default: askScreeningQuestions } = await import('../../components/candidate/jobs/askScreeningQuestions');
+        const accepted = await askScreeningQuestions(
+          errData.screening_questions,
+          (answers) => send({ screening_answers: answers })
+        );
+        if (!accepted) {
+          return { success: false, message: 'Application not sent. Answer the questions to apply.' };
+        }
+        response = accepted;
+      }
+    }
 
     if (response.ok) {
       const resData = await response.json();
       createdAppRecord = normalizeApplicationRecord(resData);
     } else {
-      const errData = await response.json().catch(() => ({}));
       if (errData?.require_profile_completion || String(errData?.detail || '').toLowerCase().includes('profile completion')) {
         return {
           success: false,
@@ -615,9 +629,9 @@ export async function submitCandidateApplication(payload) {
         id: String(parsedJobId || payload.jobId || ''),
         title: payload.jobTitle || 'Job',
         company_name: payload.company || payload.companyName || 'Company',
-        location: payload.location || 'Tamil Nadu',
+        location: payload.location || '',
         work_mode: payload.workMode || 'On-site',
-        salary: payload.salary || 'Competitive Salary'
+        salary: payload.salary || ''
       },
       candidate: candidateProfile
     };

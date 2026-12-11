@@ -123,7 +123,7 @@ export default function EmployerSidePanel({
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[11px]">Designation</span>
-                    <span className="font-extrabold text-slate-900 text-sm">{emp.designation || 'HR Manager'}</span>
+                    <span className="font-extrabold text-slate-900 text-sm">{emp.designation || 'Not specified'}</span>
                   </div>
                   <div>
                     <span className="text-slate-400 block text-[11px]">Personal Email</span>

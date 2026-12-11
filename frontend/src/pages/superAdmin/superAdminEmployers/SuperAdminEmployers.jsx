@@ -422,7 +422,7 @@ export default function SuperAdminEmployers({ onToast = () => {} }) {
                 <div className="space-y-1.5 pt-2.5 text-xs font-semibold text-slate-700">
                   <div className="flex justify-between py-1 border-b border-slate-100">
                     <span className="text-slate-400 font-medium">Designation</span>
-                    <span className="font-extrabold text-slate-800">{selectedEmployer.designation || 'HR Manager'}</span>
+                    <span className="font-extrabold text-slate-800">{selectedEmployer.designation || 'Not specified'}</span>
                   </div>
                   <div className="flex justify-between py-1 border-b border-slate-100">
                     <span className="text-slate-400 font-medium">Location</span>

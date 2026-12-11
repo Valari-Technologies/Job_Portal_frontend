@@ -177,7 +177,6 @@ export default function AdminCreateRecruiter() {
         company_phone: `${formState.companyPhoneCountryCode}${formState.companyPhone}`.trim(),
         website: formState.website.trim() || null,
         linkedin_url: formState.linkedinUrl.trim() || null,
-        designation: 'HR Manager',
         status: 'ACTIVE',
         profile_photo: photoDataUrl,
         company_logo: photoDataUrl

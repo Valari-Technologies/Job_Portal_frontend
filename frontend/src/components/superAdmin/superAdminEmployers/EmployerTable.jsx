@@ -172,7 +172,7 @@ export default function EmployerTable({
                     </select>
                   </td>
                   <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-xs font-medium text-slate-600">
-                    {emp.designation || 'HR Manager'}
+                    {emp.designation || 'Not specified'}
                   </td>
                   <td className="px-4 py-2.5 sm:py-3 text-right whitespace-nowrap w-16">
                     <EmployerActionMenu 

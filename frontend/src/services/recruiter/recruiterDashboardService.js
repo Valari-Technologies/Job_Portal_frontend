@@ -69,6 +69,10 @@ export function getRecruiterDashboardData() {
         applied_time: app.applied_time || 'Recently',
         match_score: app.match_score ?? null,
         match_details: app.match_details || null,
+        current_ctc: app.current_ctc || '',
+        notice_period: app.notice_period || '',
+        screening_answers: app.screening_answers || [],
+        screening_summary: app.screening_summary || null,
         recruiter_notes: app.recruiter_notes || [],
         raw_app: app
       };

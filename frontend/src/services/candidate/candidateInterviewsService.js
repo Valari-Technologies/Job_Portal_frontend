@@ -178,13 +178,13 @@ export function normalizeInterviewRecord(raw) {
   const rawType = String(raw.interview_type || raw.mode || 'ONLINE').toUpperCase();
   const isOnline = rawType.includes('ONLINE') || rawType.includes('MEET') || rawType.includes('ZOOM');
   const mode = isOnline ? 'ONLINE' : 'IN_PERSON';
-  const meetingLink = raw.meeting_link || 'https://meet.google.com/abc-jobz-portal';
+  const meetingLink = raw.meeting_link || '';
   const provider = meetingLink.includes('meet.google')
     ? 'Google Meet Video Call'
     : (meetingLink.includes('zoom') ? 'Zoom Video Call' : 'Online Video Call');
 
   const companyName = raw.company_name || 'Employer';
-  const roundName = raw.round_name || raw.roundName || raw.notes || 'Technical Interview - Round 1';
+  const roundName = raw.round_name || raw.roundName || raw.notes || 'Interview';
 
   let isLive = false;
   let isPast = false;

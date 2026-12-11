@@ -142,7 +142,7 @@ export default function CandidateJobDetailsPage() {
       }
       return `₹${Number(minVal).toLocaleString('en-IN')}${periodStr}`;
     }
-    return job.salary || 'Competitive Salary';
+    return job.salary || 'Salary not disclosed';
   };
 
   const getResponsibilitiesList = () => {

@@ -528,7 +528,7 @@ export default function CandidateInterviewsPage() {
                         {/* Top Line: Round Name + Status Badge */}
                         <div className="flex items-start justify-between gap-3">
                           <h3 className={`text-lg sm:text-xl font-black leading-snug truncate ${isPastSession ? 'text-slate-700' : 'text-slate-900'}`}>
-                            {interview.roundName || 'Technical Interview - Round 1'}
+                            {interview.roundName || 'Interview'}
                           </h3>
 
                           <span className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 border ${

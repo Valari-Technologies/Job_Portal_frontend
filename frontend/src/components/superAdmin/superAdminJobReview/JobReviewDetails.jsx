@@ -71,8 +71,8 @@ export default function JobReviewDetails({ job, onBack, onDecision }) {
   const deadlineVal = job.application_deadline || job.deadline;
   const skillsList = Array.isArray(job.skills) && job.skills.length > 0 ? job.skills.map(s => s.name || s) : [];
   const categoryName = job.category_info?.name || job.category || job.industry || 'Engineering';
-  const workModeName = job.work_mode_info?.name || job.workMode || 'On-site';
-  const responsibilitiesText = job.responsibilities || job.requirements || '• Build high-performance scalable web components.\n• Collaborate with cross-functional development teams.\n• Write clean, maintainable, and well-tested code.';
+  const workModeName = job.work_mode_info?.name || job.workMode || 'Not specified';
+  const responsibilitiesText = job.responsibilities || job.requirements || '';
 
   return (
     <div className="space-y-8 animate-fadeIn">
@@ -114,7 +114,7 @@ export default function JobReviewDetails({ job, onBack, onDecision }) {
                 <p className="font-extrabold text-slate-800 text-sm">
                   {(minSal || maxSal) ? (
                     `₹${Number(minSal || 0).toLocaleString()} - ₹${Number(maxSal || 0).toLocaleString()} ${job.salary_period ? `/${job.salary_period}` : '/ month'}`
-                  ) : '₹35,000 - ₹50,000 / month'}
+                  ) : 'Salary not disclosed'}
                 </p>
               </div>
               <div className="space-y-1">
@@ -178,6 +178,15 @@ export default function JobReviewDetails({ job, onBack, onDecision }) {
                 <div className="text-xs font-medium text-slate-700 leading-relaxed whitespace-pre-line bg-slate-50 p-4 rounded-xl border border-slate-150">
                   {responsibilitiesText}
                 </div>
+              </div>
+            )}
+
+            {job.screening_questions?.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-xs font-black text-slate-400 uppercase tracking-wider">Screening Questions</h3>
+                <ul className="list-disc pl-5 space-y-1 text-xs font-semibold text-slate-700">
+                  {job.screening_questions.map(q => <li key={q.id}>{q.text}</li>)}
+                </ul>
               </div>
             )}
 

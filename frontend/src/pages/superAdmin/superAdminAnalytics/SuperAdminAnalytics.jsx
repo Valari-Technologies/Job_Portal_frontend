@@ -14,6 +14,7 @@ export default function SuperAdminAnalytics({ onToast }) {
   const [districtOptions, setDistrictOptions] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [analyticsData, setAnalyticsData] = useState(null);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -53,13 +54,15 @@ export default function SuperAdminAnalytics({ onToast }) {
         district: selectedDistrict
       });
       setAnalyticsData(data);
+      setLoadError('');
     } catch (err) {
       console.error("Failed to load platform analytics:", err);
-      if (onToast) onToast("Unable to load latest analytics. Loaded baseline data.");
+      setAnalyticsData(null);
+      setLoadError('Unable to load analytics. Please try again.');
     } finally {
       setIsLoading(false);
     }
-  }, [dateRange, selectedState, selectedDistrict, onToast]);
+  }, [dateRange, selectedState, selectedDistrict]);
 
   useEffect(() => {
     loadAnalytics();
@@ -194,6 +197,12 @@ export default function SuperAdminAnalytics({ onToast }) {
           </button>
         </div>
       </div>
+
+      {loadError && (
+        <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-bold text-rose-700">
+          {loadError}
+        </div>
+      )}
 
       {/* Top 4 KPI Metric Cards */}
       <AnalyticsMetricGrid metrics={analyticsData?.metrics} />

@@ -26,7 +26,7 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
 
   // Schedule Interview form state
   const [interviewType, setInterviewType] = useState('ONLINE');
-  const [interviewRound, setInterviewRound] = useState('Technical Interview - Round 1');
+  const [interviewRound, setInterviewRound] = useState('');
   const [interviewDate, setInterviewDate] = useState(new Date(Date.now() + 86400000).toISOString().split('T')[0]);
   const [interviewTime, setInterviewTime] = useState('11:00 AM');
   const [meetingLink, setMeetingLink] = useState('');
@@ -236,7 +236,7 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
                   </span>
                   <span className="flex items-center gap-1">
                     <Briefcase className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                    <span>{job.work_mode || 'On-site'}</span>
+                    <span>{job.work_mode || 'Not specified'}</span>
                   </span>
                   <span className="flex items-center gap-1">
                     <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
@@ -282,6 +282,44 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
                   : 'Experience: no minimum for this job'}
                 {match.location_fit && ` • Location: ${{ MATCH: 'matches', SAME_STATE: 'same state only', DIFFERENT: 'different' }[match.location_fit]}`}
               </p>
+            </div>
+          )}
+
+          {/* Details given while applying */}
+          {(application.current_ctc || application.notice_period) && (
+            <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-3.5 sm:p-5 grid grid-cols-2 gap-3 shadow-2xs">
+              <div>
+                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">Current CTC</span>
+                <span className="text-xs font-black text-slate-900">{application.current_ctc || 'Not given'}</span>
+              </div>
+              <div>
+                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider block">Notice Period</span>
+                <span className="text-xs font-black text-slate-900">{application.notice_period || 'Not given'}</span>
+              </div>
+            </div>
+          )}
+
+          {/* Screening answers */}
+          {application.screening_answers?.length > 0 && (
+            <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-3.5 sm:p-5 space-y-3 shadow-2xs">
+              <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">Screening Answers</span>
+              {application.screening_answers.map(item => (
+                <div key={item.id} className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-xs font-semibold text-slate-500">{item.question}</p>
+                    <p className="text-xs font-black text-slate-900 break-words">
+                      {item.type === 'YES_NO' ? (item.answer === 'YES' ? 'Yes' : 'No') : item.answer}
+                    </p>
+                  </div>
+                  {item.matched !== null && (
+                    <span className={`px-2 py-0.5 rounded-lg text-[11px] font-bold border shrink-0 ${
+                      item.matched ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-700 border-red-100'
+                    }`}>
+                      {item.matched ? '✓ As wanted' : '✕ Not as wanted'}
+                    </span>
+                  )}
+                </div>
+              ))}
             </div>
           )}
 
@@ -751,6 +789,7 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
                 <input
                   type="text"
                   value={interviewRound}
+                  placeholder="e.g. Technical Round 1"
                   onChange={(e) => setInterviewRound(e.target.value)}
                   required
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#3B00FF]"

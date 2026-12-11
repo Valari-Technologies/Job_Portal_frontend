@@ -84,7 +84,7 @@ export default function CandidateJobCard({ job, onStatusChange }) {
       }
       return `₹${Number(minVal).toLocaleString('en-IN')}${periodStr}`;
     }
-    return job.salary || 'Competitive Salary';
+    return job.salary || 'Salary not disclosed';
   };
 
   return (

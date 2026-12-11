@@ -179,11 +179,19 @@ export default function ApplicationCard({ application, onViewDetails, onUpdateSt
 
       {/* Footer: Status Badge & View Action */}
       <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <ApplicationStatusBadge status={application.status} />
           {application.match_score !== null && application.match_score !== undefined && (
             <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-[#3B00FF] border border-indigo-100 text-[10px] font-black">
               {application.match_score}% match
+            </span>
+          )}
+          {application.screening_summary && (
+            <span
+              title="Screening answers that match what you wanted"
+              className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 border border-slate-200 text-[10px] font-black"
+            >
+              {application.screening_summary.matched}/{application.screening_summary.total} answers
             </span>
           )}
         </div>

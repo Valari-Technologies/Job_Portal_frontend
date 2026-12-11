@@ -148,8 +148,8 @@ export async function createJobDraftService(jobPayload, options = {}) {
       company_logo: logoUrl || null,
       employer: {
         company_name: companyName,
-        contact_name: auth?.fullName || 'HR Manager',
-        email: auth?.email || 'hr@company.com',
+        contact_name: auth?.fullName || '',
+        email: auth?.email || '',
         company_logo: logoUrl || null,
         profile_photo: logoUrl || null,
         verification_status: 'APPROVED',
@@ -221,6 +221,7 @@ export async function createJobDraftService(jobPayload, options = {}) {
           deadline: newJob.deadline,
           responsibilities: responsibilitiesArr,
           skills: newJob.skills,
+          screeningQuestions: jobPayload?.screeningQuestions || [],
           ...(isDraft ? { status: 'DRAFT' } : {})
         })
       });

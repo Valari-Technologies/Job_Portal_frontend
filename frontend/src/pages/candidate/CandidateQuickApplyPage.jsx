@@ -16,8 +16,8 @@ export default function CandidateQuickApplyPage() {
   const [resumes, setResumes] = useState([]);
   const [selectedResumeId, setSelectedResumeId] = useState('');
 
-  const [currentCtc, setCurrentCtc] = useState('₹8 LPA');
-  const [noticePeriod, setNoticePeriod] = useState('30 Days');
+  const [currentCtc, setCurrentCtc] = useState('');
+  const [noticePeriod, setNoticePeriod] = useState('');
   const [candidateNote, setCandidateNote] = useState('');
 
   const [isLoading, setIsLoading] = useState(true);
@@ -95,7 +95,7 @@ export default function CandidateQuickApplyPage() {
         companyInitials: job.companyInitials || (job.company ? job.company.charAt(0) : 'J'),
         resumeId: isSimpleLocal ? null : (selectedResumeId || null),
         applicationType: job.applicationType || 'PROFILE_RESUME',
-        currentCtc,
+        currentCtc: currentCtc ? `${currentCtc} LPA` : '',
         noticePeriod,
         candidateNote: candidateNote.trim()
       };
@@ -290,20 +290,24 @@ export default function CandidateQuickApplyPage() {
                 Additional Information
               </h2>
               <p className="text-xs font-bold text-slate-400 mt-0.5">
-                This job requires a few more details.
+                Optional. Shared with the recruiter.
               </p>
             </div>
 
             {/* Current CTC */}
             <div className="space-y-1.5">
               <label htmlFor="current_ctc" className="text-xs font-black text-slate-700">
-                Current CTC
+                Current CTC (LPA)
               </label>
-              <CustomDropdown
+              <input
                 id="current_ctc"
+                type="number"
+                min="0"
+                step="0.1"
                 value={currentCtc}
                 onChange={(e) => setCurrentCtc(e.target.value)}
-                options={['₹6 LPA', '₹8 LPA', '₹10 LPA', '₹12 LPA', '₹15+ LPA', '$100k', '$120k', '$150k']}
+                placeholder="e.g. 4.5 (leave empty if fresher)"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-medium text-slate-800 focus:border-[#3B00FF] focus:outline-none placeholder-slate-400 min-h-[44px]"
               />
             </div>
 
@@ -316,7 +320,7 @@ export default function CandidateQuickApplyPage() {
                 id="notice_period"
                 value={noticePeriod}
                 onChange={(e) => setNoticePeriod(e.target.value)}
-                options={['Immediate', '15 Days', '30 Days', '60 Days', '90 Days']}
+                options={[{ value: '', label: 'Select' }, 'Immediate', '15 Days', '30 Days', '60 Days', '90 Days'].map(o => (typeof o === 'string' ? { value: o, label: o } : o))}
               />
             </div>
 

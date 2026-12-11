@@ -58,7 +58,7 @@ export default function AdminRecruiters() {
       email: rec.email || '',
       phone_number: rec.phone || rec.raw?.phone_number || '',
       company_name: rec.company_name !== 'N/A' ? rec.company_name : '',
-      designation: rec.designation || 'HR Manager',
+      designation: rec.designation || 'Not specified',
       industry: rec.industry !== 'Human Resources' ? rec.industry : '',
       status: rec.raw?.status || (rec.account_status === 'Active' ? 'ACTIVE' : 'INACTIVE'),
       company_logo: rec.company_logo || rec.profile_photo || null

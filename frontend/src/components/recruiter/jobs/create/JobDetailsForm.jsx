@@ -6,6 +6,7 @@ import { getActiveIndustries, getSpecializationsByIndustry } from '../../../../s
 import { fetchActivePublicSkills } from '../../../../services/superAdmin/categorySkillService';
 import CandidateLocationSelector from '../../../candidate/profile/CandidateLocationSelector';
 import CustomDropdown from '../../../shared/CustomDropdown';
+import ScreeningQuestionsEditor from './ScreeningQuestionsEditor';
 import { checkRecruiterPlanStatus } from '../../../../services/recruiter/recruiterCommerceService';
 import { createJobDraftService, updateRecruiterJob } from '../../../../services/recruiter/recruiterJobsService';
 
@@ -241,6 +242,10 @@ export default function JobDetailsForm({ editJobId }) {
       if (formState.deadline < today) {
         newErrors.deadline = 'Deadline cannot be before today.';
       }
+    }
+
+    if ((formState.screeningQuestions || []).some(q => !q.text.trim())) {
+      newErrors.screeningQuestions = 'Type every question or remove the empty one.';
     }
 
     setErrors(newErrors);
@@ -822,6 +827,15 @@ export default function JobDetailsForm({ editJobId }) {
           ))}
         </div>
       </div>
+
+      <ScreeningQuestionsEditor
+        questions={formState.screeningQuestions || []}
+        onChange={(screeningQuestions) => {
+          setFormState(prev => ({ ...prev, screeningQuestions }));
+          setErrors(prev => ({ ...prev, screeningQuestions: null }));
+        }}
+        error={errors.screeningQuestions}
+      />
 
       {/* 10. APPLICATION DETAILS */}
       <div className="space-y-5">

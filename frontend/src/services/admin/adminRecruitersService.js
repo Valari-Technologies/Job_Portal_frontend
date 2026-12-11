@@ -35,7 +35,7 @@ export async function getAdminRecruiters(params = {}) {
       email: r.email,
       phone: r.phone_number || r.company_phone || 'N/A',
       industry: r.industry || r.designation || 'Human Resources',
-      designation: r.designation || 'HR Manager',
+      designation: r.designation || 'Not specified',
       account_status:
         r.status === 'ACTIVE'
           ? 'Active'
