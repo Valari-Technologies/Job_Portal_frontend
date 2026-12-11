@@ -15,7 +15,6 @@ import {
   getNotificationPreferences,
   updateNotificationPreferences,
   changePassword,
-  getTwoFactorStatus,
   getTeamMembers,
   inviteTeamMember
 } from '../../services/recruiter/recruiterSettingsService';
@@ -46,7 +45,6 @@ export default function RecruiterSettings() {
   // State management
   const [generalData, setGeneralData] = useState(null);
   const [notificationData, setNotificationData] = useState(null);
-  const [twoFactorData, setTwoFactorData] = useState({ two_factor_supported: true, two_factor_enabled: false });
   const [teamData, setTeamData] = useState(null);
 
   // Load initial data from service boundary
@@ -58,8 +56,6 @@ export default function RecruiterSettings() {
       const notifs = await getNotificationPreferences();
       setNotificationData(notifs);
 
-      const tfa = await getTwoFactorStatus();
-      setTwoFactorData(tfa);
 
       const team = await getTeamMembers();
       setTeamData(team);
@@ -88,7 +84,8 @@ export default function RecruiterSettings() {
   };
 
   const handleSaveNotifications = async (changes) => {
-    await updateNotificationPreferences(changes);
+    const res = await updateNotificationPreferences(changes);
+    if (!res.success) alert(res.message);
   };
 
   const handleUpdatePassword = async (payload) => {
@@ -96,7 +93,8 @@ export default function RecruiterSettings() {
   };
 
   const handleInviteTeamMember = async (payload) => {
-    await inviteTeamMember(payload);
+    const res = await inviteTeamMember(payload);
+    if (!res.success) alert(res.message);
     const updatedTeam = await getTeamMembers();
     setTeamData(updatedTeam);
   };
@@ -128,12 +126,7 @@ export default function RecruiterSettings() {
           )}
 
           {activeTab === 'security' && (
-            <RecruiterSecuritySettings
-              twoFactorSupported={twoFactorData.two_factor_supported}
-              twoFactorEnabled={twoFactorData.two_factor_enabled}
-              onUpdatePassword={handleUpdatePassword}
-              onManage2FA={() => alert('2FA Management endpoint pending integration.')}
-            />
+            <RecruiterSecuritySettings onUpdatePassword={handleUpdatePassword} />
           )}
 
           {activeTab === 'team' && (

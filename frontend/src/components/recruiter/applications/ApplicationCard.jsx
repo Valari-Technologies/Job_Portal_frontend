@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MoreVertical, MapPin, Phone, Mail, FileText, Briefcase } from 'lucide-react';
 import ApplicationStatusBadge from './ApplicationStatusBadge';
 
-export default function ApplicationCard({ application, onViewDetails, onUpdateStatus }) {
+export default function ApplicationCard({ application, onViewDetails, onUpdateStatus, isSelected = false, onToggleSelect }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const candidate = application?.candidate || {};
@@ -13,12 +13,22 @@ export default function ApplicationCard({ application, onViewDetails, onUpdateSt
   return (
     <div 
       onClick={() => onViewDetails(application)}
-      className="bg-white rounded-3xl border border-slate-200 p-5 space-y-4 shadow-2xs hover:border-[#3B00FF]/40 hover:shadow-md transition-all relative flex flex-col justify-between cursor-pointer group"
+      className={`bg-white rounded-3xl border p-5 space-y-4 shadow-2xs hover:border-[#3B00FF]/40 hover:shadow-md transition-all relative flex flex-col justify-between cursor-pointer group ${isSelected ? 'border-[#3B00FF]/60' : 'border-slate-200'}`}
     >
       
       {/* Top Row: Candidate Header & Three-dot menu */}
       <div className="flex items-start justify-between">
         <div className="flex items-center gap-3">
+          {onToggleSelect && (
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={() => onToggleSelect(application.id)}
+              onClick={(e) => e.stopPropagation()}
+              aria-label={`Select ${candidate.full_name || 'candidate'}`}
+              className="h-4 w-4 shrink-0 accent-[#3B00FF] cursor-pointer"
+            />
+          )}
           {candidate.profile_photo ? (
             <img 
               src={candidate.profile_photo} 
@@ -111,9 +121,9 @@ export default function ApplicationCard({ application, onViewDetails, onUpdateSt
       <div className="space-y-1">
         <div className="flex items-center justify-between">
           <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider">APPLIED ROLE</span>
-          <span className="text-[10px] font-bold text-slate-500">{job.company_name || 'MSD Tech'}</span>
+          <span className="text-[10px] font-bold text-slate-500">{job.company_name || 'Company'}</span>
         </div>
-        <p className="text-sm font-black text-slate-900 leading-snug">{job.title || 'SDE'}</p>
+        <p className="text-sm font-black text-slate-900 leading-snug">{job.title || 'Job'}</p>
       </div>
 
       {/* Candidate Contact & Details Row */}
@@ -169,7 +179,14 @@ export default function ApplicationCard({ application, onViewDetails, onUpdateSt
 
       {/* Footer: Status Badge & View Action */}
       <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-        <ApplicationStatusBadge status={application.status} />
+        <div className="flex items-center gap-1.5">
+          <ApplicationStatusBadge status={application.status} />
+          {application.match_score !== null && application.match_score !== undefined && (
+            <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-[#3B00FF] border border-indigo-100 text-[10px] font-black">
+              {application.match_score}% match
+            </span>
+          )}
+        </div>
         
         <span className="text-xs font-black text-[#3B00FF] group-hover:underline flex items-center gap-1">
           View Profile &rarr;

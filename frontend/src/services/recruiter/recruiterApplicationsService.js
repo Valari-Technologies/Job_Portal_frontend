@@ -33,7 +33,7 @@ export function getCurrentRecruiterAuth() {
     return {
       userId: user.id || user.user_id,
       email,
-      companyName: company || (email.includes('kannan') ? 'Kannan Tech' : email.includes('msd') ? 'MSD Tech' : '')
+      companyName: company
     };
   } catch {
     return null;
@@ -45,48 +45,6 @@ function getRecruiterAppsStorageKey() {
   if (!auth?.email) return 'tnjobz_recruiter_applications_guest';
   return `tnjobz_recruiter_applications_${auth.email}`;
 }
-
-const DEFAULT_DSS_APP = {
-  id: '2',
-  job_id: '8',
-  job_title: 'SDE',
-  company_name: 'MSD Tech',
-  status: 'APPLIED',
-  applied_at: new Date().toISOString(),
-  applied_time: 'Oct 9, 2026',
-  candidate_note: 'I am a Senior Full-Stack Developer with 3+ years of experience in React, Python, Django and modern web technologies.',
-  application_type: 'PROFILE_RESUME',
-  resume_id: 8,
-  resume_filename: 'DHANAIS RESUME (1)',
-  resume_url: 'http://127.0.0.1:8000/media/resumes/DHANAIS_RESUME_1.pdf',
-  job: {
-    id: '8',
-    title: 'SDE',
-    company_name: 'MSD Tech',
-    location: 'Tambaram, Chennai, Tamil Nadu',
-    work_mode: 'On-site',
-    salary: '₹35,000 - ₹50,000/month'
-  },
-  candidate: {
-    id: 1,
-    full_name: 'DSS',
-    headline: 'Senior Full-Stack Developer',
-    email: 'ds@gmail.com',
-    phone: '6365865876',
-    location: 'Chennai, Tamil Nadu',
-    profile_photo: 'http://127.0.0.1:8000/media/profile_pictures/profile_picture_5WzjMcl.jpg',
-    profile_completion: 95,
-    initials: 'D',
-    skills: ['Python', 'JavaScript', 'React.js', 'Django REST Framework', 'PostgreSQL', 'Docker', 'Tailwind CSS', 'Git'],
-    experiences: [
-      { id: 1, roleTitle: 'Senior Full-Stack Developer', companyName: 'TechSolutions Pvt Ltd', period: '2023 - Present', location: 'Chennai, India', description: 'Built enterprise web apps and API microservices.' },
-      { id: 2, roleTitle: 'Software Development Engineer', companyName: 'Innovate AI Labs', period: '2021 - 2022', location: 'Chennai, India', description: 'Developed full stack components and integrations.' }
-    ],
-    education: [
-      { id: 1, degree: 'B.E. Computer Science & Engineering', institution: 'Anna University, Chennai', year: '2021' }
-    ]
-  }
-};
 
 export function formatApplicationsResponse(rawApps = [], backendMetrics = null) {
   const auth = getCurrentRecruiterAuth();
@@ -146,6 +104,7 @@ export function formatApplicationsResponse(rawApps = [], backendMetrics = null) 
       job_id: String(app.job_id || app.job?.id || ''),
       status: app.status || 'APPLIED',
       match_score: app.match_score ?? null,
+      match_details: app.match_details || null,
       applied_at: app.applied_at || new Date().toISOString(),
       applied_time: formatAppTime(app.applied_at),
       candidate_note: app.candidate_note || app.remarks || '',
@@ -158,14 +117,14 @@ export function formatApplicationsResponse(rawApps = [], backendMetrics = null) 
       interviews: app.interviews || [],
       job: {
         id: String(app.job?.id || app.job_id || ''),
-        title: app.job?.title || app.job_title || 'Software Developer',
-        company_name: app.job?.company_name || app.company_name || auth?.companyName || 'My Company',
-        location: app.job?.location || 'Chennai, Tamil Nadu',
-        work_mode: app.job?.work_mode || 'On-site',
-        salary: app.job?.salary || '₹35,000 - ₹50,000/month'
+        title: app.job?.title || app.job_title || 'Job',
+        company_name: app.job?.company_name || app.company_name || auth?.companyName || '',
+        location: app.job?.location || '',
+        work_mode: app.job?.work_mode || '',
+        salary: app.job?.salary || ''
       },
       candidate: {
-        id: cand.id || 'cand_1',
+        id: cand.id || '',
         full_name: fullName,
         headline: cand.headline || '',
         email: cand.email || '',
@@ -206,8 +165,8 @@ export function formatApplicationsResponse(rawApps = [], backendMetrics = null) 
   return {
     metrics: {
       total_active: backendMetrics?.total_active !== undefined ? backendMetrics.total_active : totalActive,
-      conversion_rate: (backendMetrics?.conversion_rate !== undefined ? `${backendMetrics.conversion_rate}%` : (applications.length > 0 ? '100%' : '0%')),
-      avg_time_to_hire: backendMetrics?.average_time_to_hire_days ? `${backendMetrics.average_time_to_hire_days}d` : (applications.length > 0 ? '5d' : '0d')
+      conversion_rate: (backendMetrics?.conversion_rate !== undefined ? `${backendMetrics.conversion_rate}%` : '0%'),
+      avg_time_to_hire: backendMetrics?.average_time_to_hire_days ? `${backendMetrics.average_time_to_hire_days}d` : '—'
     },
     applications,
     filters: {
@@ -232,9 +191,6 @@ export function formatApplicationsResponse(rawApps = [], backendMetrics = null) 
 }
 
 export function getRecruiterApplicationsData() {
-  const auth = getCurrentRecruiterAuth();
-  const myCompany = (auth?.companyName || '').toLowerCase().trim();
-  const myEmail = (auth?.email || '').toLowerCase().trim();
   const storageKey = getRecruiterAppsStorageKey();
 
   let rawApps;
@@ -243,14 +199,8 @@ export function getRecruiterApplicationsData() {
     if (stored !== null) {
       rawApps = JSON.parse(stored);
     } else {
-      // ONLY seeded MSD Tech gets the historical DSS application
-      if (myEmail === 'msd@gmail.com' || myCompany === 'msd tech') {
-        rawApps = [DEFAULT_DSS_APP];
-        try { localStorage.setItem(storageKey, JSON.stringify(rawApps)); } catch { /* browser storage is optional */ }
-      } else {
-        rawApps = [];
-        try { localStorage.setItem(storageKey, JSON.stringify(rawApps)); } catch { /* browser storage is optional */ }
-      }
+      rawApps = [];
+      try { localStorage.setItem(storageKey, JSON.stringify(rawApps)); } catch { /* browser storage is optional */ }
     }
   } catch {
     rawApps = [];
@@ -283,69 +233,115 @@ export async function fetchRecruiterApplicationsFromApi() {
   return getRecruiterApplicationsData();
 }
 
+function updateStoredApplications(ids, change) {
+  const storageKey = getRecruiterAppsStorageKey();
+  try {
+    const apps = JSON.parse(localStorage.getItem(storageKey) || '[]');
+    const wanted = new Set(ids.map(String));
+    localStorage.setItem(storageKey, JSON.stringify(apps.map(a => (wanted.has(String(a.id)) ? change(a) : a))));
+  } catch { /* browser storage is only a cache */ }
+}
+
+async function errorMessage(response, fallback) {
+  try {
+    const body = await response.json();
+    return body.detail || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+const APPLICATIONS_URL = `${API_BASE_URL}/accounts/recruiter/applications`;
+
 /**
  * Update application status (Under Review, Shortlisted, Selected, Rejected)
  */
-export async function updateApplicationStatusService(applicationId, newStatus, note = '') {
+export async function updateApplicationStatusService(applicationId, newStatus) {
   const normStatus = (newStatus === 'VIEWED') ? 'UNDER_REVIEW' : newStatus;
-  const storageKey = getRecruiterAppsStorageKey();
-
-  // 1. Update Recruiter storage
   try {
-    const stored = localStorage.getItem(storageKey);
-    if (stored) {
-      const apps = JSON.parse(stored);
-      const appIdx = apps.findIndex(a => String(a.id) === String(applicationId));
-      if (appIdx !== -1) {
-        apps[appIdx].status = normStatus;
-        if (note) {
-          apps[appIdx].recruiter_notes = apps[appIdx].recruiter_notes || [];
-          apps[appIdx].recruiter_notes.push({ text: note, date: new Date().toISOString() });
-        }
-        localStorage.setItem(storageKey, JSON.stringify(apps));
-      }
-    }
-  } catch (err) {
-    console.warn("Local application status update error:", err);
-  }
-
-  // 2. Sync to candidate storage so Candidate's dashboard immediately reflects the change
-  try {
-    const candAppsStr = localStorage.getItem('tnjobz_candidate_applications');
-    if (candAppsStr) {
-      let candApps = JSON.parse(candAppsStr);
-      let changed = false;
-      candApps = candApps.map(a => {
-        if (String(a.id) === String(applicationId) || (a.job_id && String(a.job_id) === String(applicationId))) {
-          changed = true;
-          return {
-            ...a,
-            status: normStatus
-          };
-        }
-        return a;
-      });
-      if (changed) {
-        localStorage.setItem('tnjobz_candidate_applications', JSON.stringify(candApps));
-      }
-    }
-  } catch (candErr) {
-    console.warn("Candidate storage sync warning:", candErr);
-  }
-
-  // 3. Update in backend API
-  try {
-    const url = `${API_BASE_URL}/accounts/recruiter/applications/${applicationId}/status/`;
-    await authenticatedFetch(url, {
+    const response = await authenticatedFetch(`${APPLICATIONS_URL}/${applicationId}/status/`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ status: normStatus, note })
+      body: JSON.stringify({ status: normStatus })
     });
-  } catch (backendErr) {
-    console.warn("Backend status update notice:", backendErr);
+    if (!response.ok) {
+      return { success: false, message: await errorMessage(response, 'Unable to update the status.') };
+    }
+  } catch {
+    return { success: false, message: 'Unable to reach the server. Please try again.' };
   }
 
+  updateStoredApplications([applicationId], a => ({ ...a, status: normStatus }));
   return { success: true, status: normStatus };
+}
+
+/**
+ * Shortlist or reject several applicants at once
+ */
+export async function bulkUpdateApplicationStatusService(ids, newStatus) {
+  try {
+    const response = await authenticatedFetch(`${APPLICATIONS_URL}/bulk-status/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ids, status: newStatus })
+    });
+    if (!response.ok) {
+      return { success: false, message: await errorMessage(response, 'Unable to update the applicants.') };
+    }
+    const data = await response.json();
+    updateStoredApplications(data.updated_ids, a => ({ ...a, status: newStatus }));
+    return { success: true, updatedIds: data.updated_ids, skippedCount: data.skipped_count };
+  } catch {
+    return { success: false, message: 'Unable to reach the server. Please try again.' };
+  }
+}
+
+/**
+ * Save a private recruiter note. The candidate never sees it.
+ */
+export async function addRecruiterApplicationNoteService(applicationId, text) {
+  try {
+    const response = await authenticatedFetch(`${APPLICATIONS_URL}/${applicationId}/notes/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text })
+    });
+    if (!response.ok) {
+      return { success: false, message: await errorMessage(response, 'Unable to save the note.') };
+    }
+    const note = await response.json();
+    updateStoredApplications([applicationId], a => ({ ...a, recruiter_notes: [...(a.recruiter_notes || []), note] }));
+    return { success: true, note };
+  } catch {
+    return { success: false, message: 'Unable to reach the server. Please try again.' };
+  }
+}
+
+/**
+ * Download applicants as an Excel file
+ */
+export async function exportRecruiterApplicationsService({ status = 'ALL', jobId = 'ALL', ids = [] } = {}) {
+  const params = new URLSearchParams();
+  if (status !== 'ALL') params.set('status', status);
+  if (jobId !== 'ALL') params.set('job_id', jobId);
+  if (ids.length) params.set('ids', ids.join(','));
+
+  try {
+    const response = await authenticatedFetch(`${APPLICATIONS_URL}/export/?${params}`);
+    if (!response.ok) {
+      return { success: false, message: await errorMessage(response, 'Unable to export applicants.') };
+    }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(await response.blob());
+    link.download = `applicants_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    return { success: true };
+  } catch {
+    return { success: false, message: 'Unable to reach the server. Please try again.' };
+  }
 }
 
 /**

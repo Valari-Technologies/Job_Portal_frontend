@@ -5,10 +5,13 @@ import ApplicationMetrics from '../../components/recruiter/applications/Applicat
 import ApplicationFilters from '../../components/recruiter/applications/ApplicationFilters';
 import ApplicationGrid from '../../components/recruiter/applications/ApplicationGrid';
 import ApplicationDetailsDrawer from '../../components/recruiter/applications/ApplicationDetailsDrawer';
+import ApplicationBulkBar from '../../components/recruiter/applications/ApplicationBulkBar';
 import { 
   getRecruiterApplicationsData, 
   updateApplicationStatusService,
-  fetchRecruiterApplicationsFromApi 
+  fetchRecruiterApplicationsFromApi,
+  bulkUpdateApplicationStatusService,
+  exportRecruiterApplicationsService 
 } from '../../services/recruiter/recruiterApplicationsService';
 
 export default function RecruiterApplications() {
@@ -16,6 +19,10 @@ export default function RecruiterApplications() {
   const [selectedStatus, setSelectedStatus] = useState('ALL');
   const [selectedJobId, setSelectedJobId] = useState('ALL');
   const [selectedApplication, setSelectedApplication] = useState(null);
+  const [checkedIds, setCheckedIds] = useState([]);
+  const [notice, setNotice] = useState(null);
+  const [isBusy, setIsBusy] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   useEffect(() => {
     fetchRecruiterApplicationsFromApi().then(freshData => {
@@ -51,8 +58,10 @@ export default function RecruiterApplications() {
     }
 
     try {
+      setNotice(null);
       const res = await updateApplicationStatusService(appId, newStatus);
       if (res && res.success === false) {
+        setNotice({ type: 'error', text: res.message });
         setData(prev => ({ ...prev, applications: previousApps }));
         setSelectedApplication(previousSelected);
       }
@@ -81,6 +90,57 @@ export default function RecruiterApplications() {
     return true;
   });
 
+  // Only ticked applicants that are still on screen count.
+  const selectedIds = filteredApplications.map(app => String(app.id)).filter(id => checkedIds.includes(id));
+
+  const toggleSelect = (id) => {
+    const key = String(id);
+    setCheckedIds(prev => (prev.includes(key) ? prev.filter(x => x !== key) : [...prev, key]));
+  };
+
+  const toggleSelectAll = () => {
+    setCheckedIds(selectedIds.length === filteredApplications.length ? [] : filteredApplications.map(app => String(app.id)));
+  };
+
+  const handleBulkStatus = async (newStatus) => {
+    setIsBusy(true);
+    setNotice(null);
+    const res = await bulkUpdateApplicationStatusService(selectedIds, newStatus);
+    setIsBusy(false);
+    if (!res.success) {
+      setNotice({ type: 'error', text: res.message });
+      return;
+    }
+    const updated = new Set(res.updatedIds);
+    setData(prev => ({
+      ...prev,
+      applications: (prev.applications || []).map(app =>
+        updated.has(String(app.id)) ? { ...app, status: newStatus } : app
+      ),
+    }));
+    setCheckedIds([]);
+    const done = `${res.updatedIds.length} applicant(s) ${newStatus === 'REJECTED' ? 'rejected' : 'shortlisted'}.`;
+    const skipped = res.skippedCount ? ` ${res.skippedCount} skipped because of their current status.` : '';
+    setNotice({ type: 'success', text: done + skipped });
+  };
+
+  const handleExport = async () => {
+    setIsExporting(true);
+    setNotice(null);
+    const res = await exportRecruiterApplicationsService({ status: selectedStatus, jobId: selectedJobId, ids: selectedIds });
+    setIsExporting(false);
+    if (!res.success) setNotice({ type: 'error', text: res.message });
+  };
+
+  const handleNoteAdded = (appId, note) => {
+    const addNote = app => ({ ...app, recruiter_notes: [...(app.recruiter_notes || []), note] });
+    setData(prev => ({
+      ...prev,
+      applications: (prev.applications || []).map(app => (String(app.id) === String(appId) ? addNote(app) : app)),
+    }));
+    setSelectedApplication(prev => (prev && String(prev.id) === String(appId) ? addNote(prev) : prev));
+  };
+
   return (
     <RecruiterLayout activeTab="applications">
       <main className="p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
@@ -98,6 +158,20 @@ export default function RecruiterApplications() {
           setSelectedJobId={setSelectedJobId}
           statuses={statuses}
           jobs={jobs}
+          onExport={handleExport}
+          isExporting={isExporting}
+          exportCount={filteredApplications.length}
+          selectedCount={selectedIds.length}
+        />
+
+        <ApplicationBulkBar
+          total={filteredApplications.length}
+          selectedCount={selectedIds.length}
+          onToggleAll={toggleSelectAll}
+          onClear={() => setCheckedIds([])}
+          onBulkStatus={handleBulkStatus}
+          isBusy={isBusy}
+          notice={notice}
         />
 
         {/* 4. Applications Grid / Empty State */}
@@ -107,6 +181,8 @@ export default function RecruiterApplications() {
           onPageChange={handlePageChange}
           onViewDetails={(app) => setSelectedApplication(app)}
           onUpdateStatus={handleUpdateStatus}
+          selectedIds={selectedIds}
+          onToggleSelect={toggleSelect}
         />
 
         {/* 5. Details Drawer */}
@@ -115,6 +191,7 @@ export default function RecruiterApplications() {
             application={selectedApplication}
             onClose={() => setSelectedApplication(null)}
             onUpdateStatus={handleUpdateStatus}
+            onNoteAdded={handleNoteAdded}
           />
         )}
       </main>

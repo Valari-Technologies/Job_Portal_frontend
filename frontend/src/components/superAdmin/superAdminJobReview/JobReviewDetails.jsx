@@ -62,22 +62,14 @@ export default function JobReviewDetails({ job, onBack, onDecision }) {
     }
   };
 
-  const emp = {
-    company_name: job.company_name || job.employer_name || job.employer?.company_name || 'MSD Tech',
-    contact_name: job.employer?.contact_name || 'MSD',
-    email: job.employer?.email || 'msd@gmail.com',
-    verification_status: job.employer?.verification_status || 'APPROVED',
-    account_status: job.employer?.account_status || 'ACTIVE',
-    trust_level: job.employer?.trust_level || 'VERIFIED',
-    ...job.employer
-  };
+  const emp = job.employer || {};
 
   const minSal = job.salary_min || job.minSalary;
   const maxSal = job.salary_max || job.maxSalary;
   const minExp = job.experience_min ?? job.minExperience ?? job.experience_required ?? 0;
-  const maxExp = job.experience_max ?? job.maxExperience ?? (Number(minExp) + 3);
+  const maxExp = job.experience_max ?? job.maxExperience ?? minExp;
   const deadlineVal = job.application_deadline || job.deadline;
-  const skillsList = Array.isArray(job.skills) && job.skills.length > 0 ? job.skills : ['React', 'Node.js', 'REST APIs', 'SQL'];
+  const skillsList = Array.isArray(job.skills) && job.skills.length > 0 ? job.skills.map(s => s.name || s) : [];
   const categoryName = job.category_info?.name || job.category || job.industry || 'Engineering';
   const workModeName = job.work_mode_info?.name || job.workMode || 'On-site';
   const responsibilitiesText = job.responsibilities || job.requirements || '• Build high-performance scalable web components.\n• Collaborate with cross-functional development teams.\n• Write clean, maintainable, and well-tested code.';

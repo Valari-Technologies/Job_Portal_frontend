@@ -21,6 +21,7 @@ import {
   Phone,
   ShieldCheck
 } from 'lucide-react';
+import { formatExperience } from '../../utils/jobDisplay';
 
 export default function CandidateJobDetailsPage() {
   const { jobId } = useParams();
@@ -366,7 +367,7 @@ export default function CandidateJobDetailsPage() {
               <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Experience</span>
               <p className="text-xs font-extrabold text-slate-800 flex items-center gap-1">
                 <Clock className="h-3.5 w-3.5 text-slate-400" />
-                <span>{job.experienceMin ? `${job.experienceMin}–${job.experienceMax || job.experienceMin + 2} Yrs` : '3–5 Yrs'}</span>
+                <span>{formatExperience(job.experienceMin, job.experienceMax)}</span>
               </p>
             </div>
           </div>

@@ -23,7 +23,7 @@ export async function getGeneralSettings() {
     email: user.email || "",
     email_editable: false,
     language: "English (US)",
-    timezone: "Pacific Time (PT)",
+    timezone: "Asia/Kolkata (IST)",
     supported_languages: ["English (US)", "English (UK)", "Spanish", "French", "German"],
     supported_timezones: [
       "Pacific Time (PT)",
@@ -80,10 +80,9 @@ export async function getNotificationPreferences() {
   };
 }
 
-export async function updateNotificationPreferences(changes) {
-  // Future API PATCH /api/v1/notifications/preferences/
-  console.log("Updating Notification Preferences:", changes);
-  return { success: true };
+export async function updateNotificationPreferences() {
+  // No backend for these yet, so nothing is reported as saved.
+  return { success: false, message: 'Saving notification preferences is not available yet.' };
 }
 
 export async function changePassword({ currentPassword, newPassword, confirmNewPassword }) {
@@ -105,32 +104,6 @@ export async function changePassword({ currentPassword, newPassword, confirmNewP
     console.warn("changePassword error:", err);
     return { success: false, message: 'Network error while updating password. Please check your connection.' };
   }
-}
-
-export async function getTwoFactorStatus() {
-  // Future API GET /api/v1/auth/2fa/status/
-  return {
-    two_factor_supported: true,
-    two_factor_enabled: false
-  };
-}
-
-export async function startTwoFactorSetup(payload) {
-  // Future API POST /api/v1/auth/2fa/setup/
-  console.log("Starting 2FA Setup:", payload);
-  return { success: true };
-}
-
-export async function confirmTwoFactorSetup(payload) {
-  // Future API POST /api/v1/auth/2fa/confirm/
-  console.log("Confirming 2FA Setup:", payload);
-  return { success: true };
-}
-
-export async function disableTwoFactor(payload) {
-  // Future API POST /api/v1/auth/2fa/disable/
-  console.log("Disabling 2FA:", payload);
-  return { success: true };
 }
 
 export async function getTeamMembers(params = {}) {
@@ -155,28 +128,7 @@ export async function getAvailableTeamRoles() {
   return ["Admin", "Recruiter", "Sourcer"];
 }
 
-export async function inviteTeamMember(payload) {
-  // Future API POST /api/v1/company/invitations/
-  console.log("Inviting team member:", payload);
-  return { success: true };
-}
-
-export async function resendTeamInvitation(invitationId) {
-  console.log("Resending invitation:", invitationId);
-  return { success: true };
-}
-
-export async function cancelTeamInvitation(invitationId) {
-  console.log("Cancelling invitation:", invitationId);
-  return { success: true };
-}
-
-export async function updateTeamMemberRole(memberId, payload) {
-  console.log("Updating member role:", memberId, payload);
-  return { success: true };
-}
-
-export async function removeTeamMember(memberId) {
-  console.log("Removing team member:", memberId);
-  return { success: true };
+export async function inviteTeamMember() {
+  // No backend for team accounts yet, so no invitation is reported as sent.
+  return { success: false, message: 'Team invitations are not available yet.' };
 }

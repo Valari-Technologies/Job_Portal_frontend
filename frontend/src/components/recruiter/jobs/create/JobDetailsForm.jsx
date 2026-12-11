@@ -7,9 +7,9 @@ import { fetchActivePublicSkills } from '../../../../services/superAdmin/categor
 import CandidateLocationSelector from '../../../candidate/profile/CandidateLocationSelector';
 import CustomDropdown from '../../../shared/CustomDropdown';
 import { checkRecruiterPlanStatus } from '../../../../services/recruiter/recruiterCommerceService';
-import { createJobDraftService } from '../../../../services/recruiter/recruiterJobsService';
+import { createJobDraftService, updateRecruiterJob } from '../../../../services/recruiter/recruiterJobsService';
 
-export default function JobDetailsForm() {
+export default function JobDetailsForm({ editJobId }) {
   const navigate = useNavigate();
   const { jobDetails, setJobDetails } = useContext(JobWizardContext);
 
@@ -279,6 +279,21 @@ export default function JobDetailsForm() {
     }
   };
 
+  const [isSavingEdit, setIsSavingEdit] = useState(false);
+
+  const saveEdit = async () => {
+    if (isSavingEdit) return;
+    setIsSavingEdit(true);
+    setDraftFeedback(null);
+    const res = await updateRecruiterJob(editJobId, formState);
+    setIsSavingEdit(false);
+    if (!res.success) {
+      setDraftFeedback({ type: 'error', text: res.message });
+      return;
+    }
+    navigate('/recruiter/jobs');
+  };
+
   const handleNext = (e) => {
     e.preventDefault();
     if (!validate()) {
@@ -286,6 +301,11 @@ export default function JobDetailsForm() {
         const firstErrorEl = document.querySelector('[data-error="true"] input, [data-error="true"] select, [data-error="true"] textarea');
         if (firstErrorEl) firstErrorEl.focus();
       }, 50);
+      return;
+    }
+
+    if (editJobId) {
+      saveEdit();
       return;
     }
 
@@ -306,7 +326,7 @@ export default function JobDetailsForm() {
     <form onSubmit={handleNext} className="space-y-8 bg-white rounded-2xl border border-slate-150 p-6 sm:p-8 shadow-xs">
       
       {/* Smart Active Plan & Credits Status Banner */}
-      {planStatus.canPostJob ? (
+      {editJobId ? null : planStatus.canPostJob ? (
         <div className="bg-gradient-to-r from-emerald-50 via-teal-50 to-indigo-50 border border-emerald-200/80 rounded-2xl p-4.5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-2xs">
           <div className="flex items-center gap-3.5">
             <div className="h-10 w-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-xs">
@@ -838,18 +858,19 @@ export default function JobDetailsForm() {
       <div className="flex items-center justify-between pt-6 border-t border-slate-100">
         <button
           type="button"
-          onClick={handleSaveDraft}
-          disabled={isSavingDraft}
+          onClick={editJobId ? () => navigate('/recruiter/jobs') : handleSaveDraft}
+          disabled={isSavingDraft || isSavingEdit}
           className="px-4 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 transition-colors cursor-pointer"
         >
-          {isSavingDraft ? 'Saving Draft...' : 'Save Draft'}
+          {editJobId ? 'Cancel' : isSavingDraft ? 'Saving Draft...' : 'Save Draft'}
         </button>
 
         <button
           type="submit"
+          disabled={isSavingEdit}
           className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-3 text-xs font-bold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-700 transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-100 cursor-pointer min-h-[44px]"
         >
-          <span>Next: Select Plan</span>
+          <span>{editJobId ? (isSavingEdit ? 'Saving...' : 'Save Changes') : 'Next: Select Plan'}</span>
           <ArrowRight className="h-4 w-4" />
         </button>
       </div>

@@ -20,7 +20,7 @@ export function getRecruiterCandidatesData() {
 
   applications.forEach(app => {
     const cand = app.candidate || {};
-    const candidateId = String(cand.id || app.id || '1');
+    const candidateId = String(cand.id || app.id);
 
     if (!candidateMap.has(candidateId)) {
       const topSkills = cand.skills || cand.top_skills || [];
@@ -100,11 +100,8 @@ export function getRecruiterCandidatesData() {
 
 export async function getCandidateDetailsData(candidateId, applicationId) {
   const { candidates } = getRecruiterCandidatesData();
-  const item = candidates.find(c => 
-    String(c.application_id) === String(applicationId) ||
-    String(c.candidate?.id) === String(candidateId) || 
-    String(c.id) === String(candidateId)
-  ) || candidates[0];
+  const item = candidates.find(c => String(c.application_id) === String(applicationId))
+    || candidates.find(c => String(c.id) === String(candidateId));
 
   if (item) {
     const cand = item.candidate || item;

@@ -42,9 +42,6 @@ const DEFAULT_PREFERENCES = {
     shareApplicationHistory: true,
     aiResumeTraining: false
   },
-  security: {
-    mfaEnabled: true
-  },
   dataArchive: {
     status: null, // null | 'PROCESSING' | 'COMPLETED'
     requestedAt: null
@@ -71,9 +68,10 @@ export function getDetectedSession(profile = null) {
   else if (/Firefox/i.test(ua)) browser = 'Firefox';
   else if (/Safari/i.test(ua) && !/Chrome/i.test(ua)) browser = 'Safari';
 
-  const userDistrict = profile?.district || (profile?.location ? profile.location.split(',')[0].trim() : '') || 'Chennai';
-  const userState = profile?.state || 'Tamil Nadu';
-  const locationDisplay = `Active Now • ${userDistrict}, ${userState}`;
+  const userDistrict = profile?.district || (profile?.location ? profile.location.split(',')[0].trim() : '');
+  const userState = profile?.state || '';
+  const place = [userDistrict, userState].filter(Boolean).join(', ');
+  const locationDisplay = place ? `Active Now • ${place}` : 'Active Now';
 
   return {
     id: 'sess_current',
@@ -332,20 +330,6 @@ export async function changeCandidatePassword(payload) {
       message: 'Network error while updating password. Please check your connection.'
     };
   }
-}
-
-/**
- * Toggle 2FA Authentication
- */
-export async function toggle2FASetting() {
-  const settings = getStoredPreferences();
-  settings.security.mfaEnabled = !settings.security.mfaEnabled;
-  saveStoredPreferences(settings);
-  return {
-    success: true,
-    mfaEnabled: settings.security.mfaEnabled,
-    message: settings.security.mfaEnabled ? '2FA is now enabled.' : '2FA has been disabled.'
-  };
 }
 
 /**

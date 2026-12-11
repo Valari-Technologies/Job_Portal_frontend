@@ -12,6 +12,7 @@
  */
 
 import { authenticatedFetch, getAuthenticatedUser } from '../auth/adminAuthService';
+import { formatSalaryRange } from '../../utils/jobDisplay';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
@@ -183,13 +184,14 @@ export function normalizeJobRecord(raw, appliedJobIds = null) {
     salaryMin,
     salaryMax,
     salaryPeriod: raw.salary_period || '',
-    experienceMin: raw.experience_min || 0,
-    experienceMax: raw.experience_max || 0,
+    experienceMin: raw.experience_min ?? null,
+    experienceMax: raw.experience_max ?? null,
     educationRequirement: raw.education_requirement || '',
     deadline: deadlineDateStr,
     applicationDeadline: deadlineDateStr,
     isDeadlinePassed,
     isExpired,
+    isFeatured: Boolean(raw.is_featured),
     status: isExpired ? 'EXPIRED' : (raw.status || 'PUBLISHED'),
     skills: skillsList,
     description: raw.description || '',
@@ -368,18 +370,18 @@ function getLocalPublishedJobs(appliedJobIds = null) {
         companyName,
         companyLogo,
         companyInitials: (companyName || 'M').charAt(0).toUpperCase(),
-        location: j.location || 'Tambaram, Chennai, Tamil Nadu',
-        locationName: j.location || 'Tambaram, Chennai, Tamil Nadu',
+        location: j.location || '',
+        locationName: j.location || '',
         locations: [],
         workMode: j.workMode || 'On-site',
         applicationType: (String(j.applicationType || j.application_type || '').toUpperCase().includes('SIMPLE') || j.employmentType === 'Simple Local') ? 'SIMPLE_LOCAL' : 'PROFILE_RESUME',
-        salary: j.minSalary && j.maxSalary ? `₹${Number(j.minSalary).toLocaleString('en-IN')} - ₹${Number(j.maxSalary).toLocaleString('en-IN')}/${j.salary_period || 'month'}` : '₹35,000 - ₹50,000/month',
-        salaryMin: j.minSalary ? Number(j.minSalary) : 35000,
-        salaryMax: j.maxSalary ? Number(j.maxSalary) : 50000,
+        salary: j.minSalary && j.maxSalary ? `${formatSalaryRange(j.minSalary, j.maxSalary)}/${j.salary_period || 'month'}` : formatSalaryRange(j.minSalary, j.maxSalary),
+        salaryMin: j.minSalary ? Number(j.minSalary) : null,
+        salaryMax: j.maxSalary ? Number(j.maxSalary) : null,
         salaryPeriod: j.salary_period || 'month',
-        experienceMin: j.minExperience ? Number(j.minExperience) : 0,
-        experienceMax: j.maxExperience ? Number(j.maxExperience) : 3,
-        skills: Array.isArray(j.skills) ? j.skills : ['React', 'Node.js', 'REST APIs', 'SQL'],
+        experienceMin: j.minExperience ? Number(j.minExperience) : null,
+        experienceMax: j.maxExperience ? Number(j.maxExperience) : null,
+        skills: Array.isArray(j.skills) ? j.skills : [],
         description: j.description || '',
         responsibilities: responsibilitiesList,
         responsibilitiesList,

@@ -53,6 +53,7 @@ import AdminSettings from './pages/admin/AdminSettings';
 import RecruiterDashboard from './pages/recruiter/RecruiterDashboard';
 import RecruiterJobs from './pages/recruiter/RecruiterJobs';
 import RecruiterCreateJob from './pages/recruiter/RecruiterCreateJob';
+import RecruiterEditJob from './pages/recruiter/RecruiterEditJob';
 import RecruiterSelectPostingPlan from './pages/recruiter/RecruiterSelectPostingPlan';
 import RecruiterJobCheckout from './pages/recruiter/RecruiterJobCheckout';
 import RecruiterApplications from './pages/recruiter/RecruiterApplications';
@@ -300,6 +301,7 @@ export default function App() {
         <Route path="/recruiter/overview" element={<Navigate to="/recruiter/dashboard" replace />} />
         <Route path="/recruiter/jobs" element={<RecruiterJobs />} />
         <Route path="/recruiter/jobs/create" element={<RecruiterCreateJob />} />
+        <Route path="/recruiter/jobs/:jobId/edit" element={<RecruiterEditJob />} />
         <Route path="/recruiter/jobs/create/plan" element={<RecruiterSelectPostingPlan />} />
         <Route path="/recruiter/jobs/create/payment" element={<RecruiterJobCheckout />} />
         <Route path="/recruiter/applications" element={<RecruiterApplications />} />

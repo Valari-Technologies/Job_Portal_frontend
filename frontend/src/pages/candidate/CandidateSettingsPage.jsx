@@ -8,7 +8,6 @@ import {
   updateCandidateGeneralSettings,
   saveStoredPreferences,
   changeCandidatePassword,
-  toggle2FASetting,
   revokeOtherSessions,
   requestCandidateDataArchive,
   requestAccountDeletion
@@ -17,7 +16,6 @@ import { getCandidateOnboardingStatus } from '../../services/candidate/candidate
 import {
   ArrowLeft,
   Lock,
-  Shield,
   Laptop,
   Smartphone,
   Megaphone,
@@ -35,8 +33,8 @@ import {
   CheckCircle2,
   AlertCircle,
   RotateCcw,
-  Check
 } from 'lucide-react';
+import TwoFactorCard from '../../components/shared/TwoFactorCard';
 
 export default function CandidateSettingsPage() {
   const navigate = useNavigate();
@@ -305,22 +303,6 @@ export default function CandidateSettingsPage() {
       triggerToast('Failed to update password.');
     } finally {
       setIsUpdatingPassword(false);
-    }
-  };
-
-  // Action: Toggle 2FA
-  const handleToggle2FA = async () => {
-    try {
-      const res = await toggle2FASetting();
-      if (res.success) {
-        setSettings(prev => ({
-          ...prev,
-          security: { ...prev.security, mfaEnabled: res.mfaEnabled }
-        }));
-        triggerToast(res.message);
-      }
-    } catch (err) {
-      console.error('Error toggling 2FA:', err);
     }
   };
 
@@ -731,38 +713,7 @@ export default function CandidateSettingsPage() {
                 <div className="lg:col-span-6 space-y-6">
                   
                   {/* 2FA Card */}
-                  <div className="bg-white border border-slate-200 p-6 sm:p-7 rounded-3xl space-y-4 shadow-2xs">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <Shield className="h-5 w-5 text-[#3B00FF]" />
-                        <h3 className="text-base font-black text-slate-900">2FA</h3>
-                      </div>
-
-                      {/* Toggle Switch */}
-                      <button
-                        type="button"
-                        onClick={handleToggle2FA}
-                        className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors ${
-                          settings?.security?.mfaEnabled ? 'bg-[#3B00FF]' : 'bg-slate-300'
-                        }`}
-                      >
-                        <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
-                          settings?.security?.mfaEnabled ? 'translate-x-5' : 'translate-x-0'
-                        }`} />
-                      </button>
-                    </div>
-
-                    <p className="text-xs font-semibold text-slate-500 leading-relaxed">
-                      Require an authentication code when you log in from a new device.
-                    </p>
-
-                    <div className="p-3 rounded-xl bg-indigo-50/70 border border-indigo-100 flex items-center gap-2 text-xs font-extrabold text-slate-800">
-                      <div className="h-4 w-4 rounded-full bg-emerald-500 text-white flex items-center justify-center shrink-0">
-                        <Check className="h-3 w-3 stroke-[3]" />
-                      </div>
-                      <span>{settings?.security?.mfaEnabled ? '2FA is enabled' : '2FA is disabled'}</span>
-                    </div>
-                  </div>
+                  <TwoFactorCard />
 
                   {/* Active Sessions Card */}
                   <div className="bg-white border border-slate-200 p-6 sm:p-7 rounded-3xl space-y-4 shadow-2xs">

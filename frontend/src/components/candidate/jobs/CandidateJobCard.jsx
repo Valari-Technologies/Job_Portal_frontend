@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Bookmark, Zap, CheckCircle2, MapPin, Banknote, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import CompanyProfileModal from './CompanyProfileModal';
+import { formatExperience } from '../../../utils/jobDisplay';
 
 export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
   const navigate = useNavigate();
@@ -95,6 +96,7 @@ export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
 
             <div className="space-y-0.5 min-w-0 flex-1">
               <h3 className="text-base font-black text-slate-900 leading-snug group-hover:text-[#3B00FF] transition-colors truncate">
+                {job.isFeatured && <span className="mr-1.5 inline-block align-middle px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-black border border-amber-200">Featured</span>}
                 {job.title}
               </h3>
               <button
@@ -223,6 +225,7 @@ export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
 
             <div className="space-y-0.5 min-w-0 flex-1">
               <h3 className="text-sm font-black text-slate-900 leading-snug group-hover:text-[#3B00FF] transition-colors truncate">
+                {job.isFeatured && <span className="mr-1.5 inline-block align-middle px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-black border border-amber-200">Featured</span>}
                 {job.title}
               </h3>
               <button
@@ -273,7 +276,7 @@ export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
               </span>
             )}
             <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[11px] font-black">
-              {job.experienceMin ? `${job.experienceMin}–${job.experienceMax || job.experienceMin + 2} Yrs` : '3–5 Yrs'}
+              {formatExperience(job.experienceMin, job.experienceMax)}
             </span>
           </div>
 

@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { JobWizardContext } from './JobWizardContext';
-import { getPostingPlans } from '../../../../services/recruiter/recruiterPricingService';
 
 const STORAGE_WIZARD_DETAILS_KEY = 'tnjobz_wizard_job_details';
 const STORAGE_WIZARD_PLAN_KEY = 'tnjobz_wizard_selected_plan';
 
-export function JobWizardProvider({ children }) {
+// initialDetails is for editing an existing job: the form starts from it and the
+// unfinished new-job draft in sessionStorage is neither read nor overwritten.
+export function JobWizardProvider({ children, initialDetails }) {
   const [jobDetails, setJobDetailsState] = useState(() => {
+    if (initialDetails) return initialDetails;
     try {
       const stored = sessionStorage.getItem(STORAGE_WIZARD_DETAILS_KEY);
       if (stored) return JSON.parse(stored);
@@ -44,6 +46,7 @@ export function JobWizardProvider({ children }) {
   const setJobDetails = (details) => {
     const nextVal = typeof details === 'function' ? details(jobDetails) : details;
     setJobDetailsState(nextVal);
+    if (initialDetails) return;
     try {
       sessionStorage.setItem(STORAGE_WIZARD_DETAILS_KEY, JSON.stringify(nextVal));
     } catch {}
@@ -53,8 +56,8 @@ export function JobWizardProvider({ children }) {
     try {
       const stored = sessionStorage.getItem(STORAGE_WIZARD_PLAN_KEY);
       if (stored) {
-        const savedId = JSON.parse(stored)?.id;
-        return getPostingPlans().find((plan) => plan.id === savedId) || null;
+        // The plan screen replaces this with the server's current copy.
+        return JSON.parse(stored);
       }
     } catch {}
     return null;

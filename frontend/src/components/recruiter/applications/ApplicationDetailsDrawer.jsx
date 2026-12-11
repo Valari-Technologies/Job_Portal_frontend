@@ -7,13 +7,16 @@ import {
 import ApplicationStatusBadge from './ApplicationStatusBadge';
 import { 
   scheduleRecruiterInterviewService, 
-  sendRecruiterApplicationMessageService 
+  sendRecruiterApplicationMessageService,
+  addRecruiterApplicationNoteService 
 } from '../../../services/recruiter/recruiterApplicationsService';
 import ClockTimePicker from '../../shared/ClockTimePicker';
 
-export default function ApplicationDetailsDrawer({ application, onClose, onUpdateStatus }) {
+export default function ApplicationDetailsDrawer({ application, onClose, onUpdateStatus, onNoteAdded }) {
   const [internalNote, setInternalNote] = useState('');
   const [notesList, setNotesList] = useState(application?.recruiter_notes || []);
+  const [noteError, setNoteError] = useState('');
+  const [isSavingNote, setIsSavingNote] = useState(false);
   
   // Modals state
   const [isPreviewResumeOpen, setIsPreviewResumeOpen] = useState(false);
@@ -26,10 +29,10 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
   const [interviewRound, setInterviewRound] = useState('Technical Interview - Round 1');
   const [interviewDate, setInterviewDate] = useState(new Date(Date.now() + 86400000).toISOString().split('T')[0]);
   const [interviewTime, setInterviewTime] = useState('11:00 AM');
-  const [meetingLink, setMeetingLink] = useState('https://meet.google.com/abc-jobz-portal');
+  const [meetingLink, setMeetingLink] = useState('');
   const [officeLocation, setOfficeLocation] = useState('');
   const [interviewPhone, setInterviewPhone] = useState('');
-  const [interviewNotes, setInterviewNotes] = useState('Please be prepared with your coding setup and project portfolio.');
+  const [interviewNotes, setInterviewNotes] = useState('');
   const [scheduleError, setScheduleError] = useState('');
   const [isScheduling, setIsScheduling] = useState(false);
 
@@ -43,6 +46,7 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
   const candidate = application.candidate || {};
   const job = application.job || {};
   const currentStatus = application.status || 'APPLIED';
+  const match = application.match_details;
 
   // Robust resume URL and filename resolution
   const apiBase = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
@@ -71,14 +75,20 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
 
   const whatsappUrl = `https://wa.me/${formattedPhone}?text=${encodeURIComponent(defaultWhatsappMessage)}`;
 
-  const handleAddNote = (e) => {
+  const handleAddNote = async (e) => {
     e.preventDefault();
-    if (!internalNote.trim()) return;
-    const newNoteObj = { text: internalNote.trim(), date: new Date().toLocaleString() };
-    setNotesList(prev => [...prev, newNoteObj]);
-    if (onUpdateStatus) {
-      onUpdateStatus(application.id, currentStatus, internalNote.trim());
+    const text = internalNote.trim();
+    if (!text || isSavingNote) return;
+    setNoteError('');
+    setIsSavingNote(true);
+    const res = await addRecruiterApplicationNoteService(application.id, text);
+    setIsSavingNote(false);
+    if (!res.success) {
+      setNoteError(res.message);
+      return;
     }
+    setNotesList(prev => [...prev, res.note]);
+    onNoteAdded?.(application.id, res.note);
     setInternalNote('');
   };
 
@@ -178,7 +188,7 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
             </div>
             <h2 className="text-lg sm:text-xl font-black text-slate-900 mt-1 truncate">{candidate.full_name || 'Candidate Details'}</h2>
             <p className="text-xs font-bold text-slate-500 truncate">
-              Applied for <span className="font-extrabold text-[#3B00FF]">{job.title || application.job_title || 'SDE'}</span> at <span className="text-slate-800 font-extrabold">{job.company_name || application.company_name || 'MSD Tech'}</span>
+              Applied for <span className="font-extrabold text-[#3B00FF]">{job.title || application.job_title || 'Job'}</span> at <span className="text-slate-800 font-extrabold">{job.company_name || application.company_name || 'Company'}</span>
             </p>
           </div>
           <button
@@ -214,15 +224,15 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
               <div>
                 <h4 className="text-sm sm:text-base font-black text-slate-900 flex flex-wrap items-center gap-2">
-                  <span>{job.title || application.job_title || 'SDE'}</span>
+                  <span>{job.title || application.job_title || 'Job'}</span>
                   <span className="px-2 py-0.5 rounded-lg bg-indigo-50 text-[#3B00FF] text-xs font-bold border border-indigo-100">
-                    {job.company_name || application.company_name || 'MSD Tech'}
+                    {job.company_name || application.company_name || 'Company'}
                   </span>
                 </h4>
                 <div className="flex flex-wrap items-center gap-2 sm:gap-3 mt-1.5 text-xs font-semibold text-slate-500">
                   <span className="flex items-center gap-1">
                     <MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                    <span>{job.location || 'Tambaram, Chennai, Tamil Nadu'}</span>
+                    <span>{job.location || 'Not specified'}</span>
                   </span>
                   <span className="flex items-center gap-1">
                     <Briefcase className="h-3.5 w-3.5 text-slate-400 shrink-0" />
@@ -230,18 +240,51 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
                   </span>
                   <span className="flex items-center gap-1">
                     <Calendar className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                    <span>Applied: {application.applied_time || 'Oct 9, 2026'}</span>
+                    <span>Applied: {application.applied_time || 'Not available'}</span>
                   </span>
                 </div>
               </div>
 
               <div className="sm:text-right shrink-0 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-100">
                 <span className="text-[10px] font-bold text-slate-400 block">Offered Compensation</span>
-                <span className="text-xs font-black text-slate-800">{job.salary || '₹35,000 - ₹50,000/month'}</span>
+                <span className="text-xs font-black text-slate-800">{job.salary || 'Not disclosed'}</span>
               </div>
             </div>
           </div>
           
+          {/* Why this match score */}
+          {match && (
+            <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-3.5 sm:p-5 space-y-3 shadow-2xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
+                  <Sparkles className="h-3.5 w-3.5 text-[#3B00FF]" />
+                  Why this match
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-[#3B00FF] border border-indigo-100 text-[10px] font-black">
+                  {application.match_score}% match
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {match.matched_skills.map(skill => (
+                  <span key={skill} className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
+                    ✓ {skill}
+                  </span>
+                ))}
+                {match.missing_skills.map(skill => (
+                  <span key={skill} className="px-2 py-0.5 rounded-lg bg-red-50 text-red-700 border border-red-100 text-[11px] font-bold">
+                    ✕ {skill}
+                  </span>
+                ))}
+              </div>
+              <p className="text-xs font-semibold text-slate-500">
+                {match.required_years > 0
+                  ? `Experience: ${match.candidate_years} of ${match.required_years} years required`
+                  : 'Experience: no minimum for this job'}
+                {match.location_fit && ` • Location: ${{ MATCH: 'matches', SAME_STATE: 'same state only', DIFFERENT: 'different' }[match.location_fit]}`}
+              </p>
+            </div>
+          )}
+
           {/* Candidate Profile Hero Card */}
           <div className="bg-gradient-to-br from-slate-50 to-indigo-50/40 rounded-2xl sm:rounded-3xl border border-slate-200 p-3.5 sm:p-5 space-y-4">
             <div className="flex items-start gap-3 sm:gap-4">
@@ -473,7 +516,7 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
                   </div>
                   <div className="min-w-0 flex-1">
                     <h5 className="text-xs font-black text-slate-900 truncate">
-                      {resumeFilename || 'DHANAIS RESUME'}
+                      {resumeFilename || 'Resume'}
                     </h5>
                     <p className="text-[10px] font-bold text-slate-500 truncate">PDF Document • Primary Candidate Resume</p>
                   </div>
@@ -596,20 +639,24 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
                 placeholder="Add confidential evaluation notes for this candidate (e.g., salary expectation, round feedback)..."
                 className="w-full rounded-2xl border border-slate-200 p-3 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#3B00FF]"
               />
+              {noteError && <p className="text-xs font-bold text-rose-700">{noteError}</p>}
               <button
                 type="submit"
-                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-black hover:bg-slate-800 transition-colors cursor-pointer"
+                disabled={isSavingNote}
+                className="w-full sm:w-auto px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-black hover:bg-slate-800 transition-colors cursor-pointer disabled:opacity-50"
               >
-                Save Internal Note
+                {isSavingNote ? 'Saving...' : 'Save Internal Note'}
               </button>
             </form>
 
             {notesList.length > 0 && (
               <div className="space-y-2 pt-2 divide-y divide-slate-100">
                 {notesList.map((n, i) => (
-                  <div key={i} className="pt-2 text-xs font-medium text-slate-700">
+                  <div key={n.id || i} className="pt-2 text-xs font-medium text-slate-700">
                     <p>{n.text}</p>
-                    <span className="text-[10px] text-slate-400 font-bold block mt-0.5">{n.date}</span>
+                    <span className="text-[10px] text-slate-400 font-bold block mt-0.5">
+                      {n.author ? `${n.author} • ` : ''}{new Date(n.date).toLocaleString()}
+                    </span>
                   </div>
                 ))}
               </div>
@@ -621,7 +668,7 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
         {/* Footer */}
         <div className="p-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
           <span className="text-xs font-bold text-slate-500">
-            Job ID: <span className="font-mono text-slate-800">#{job.id || '8'}</span>
+            Job ID: <span className="font-mono text-slate-800">#{job.id || '-'}</span>
           </span>
           <button
             type="button"
@@ -803,7 +850,7 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
                   rows={2}
                   value={interviewNotes}
                   onChange={(e) => setInterviewNotes(e.target.value)}
-                  placeholder="e.g. Please be prepared with your coding setup..."
+                  placeholder="e.g. Please keep your resume and ID proof ready..."
                   className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#3B00FF]"
                 />
               </div>

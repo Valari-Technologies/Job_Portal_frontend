@@ -282,10 +282,10 @@ export async function getCandidateApplications(params = {}) {
           appliedAt: a.applied_at || new Date().toISOString(),
           candidateNote: a.candidate_note || '',
           jobId: a.job_id,
-          jobTitle: a.job_title || 'Software Developer',
-          companyName: a.company_name || 'MSD Tech',
-          companyInitials: (a.company_name || 'M').charAt(0).toUpperCase(),
-          location: a.location || 'Chennai',
+          jobTitle: a.job_title || 'Job',
+          companyName: a.company_name || 'Company',
+          companyInitials: (a.company_name || 'C').charAt(0).toUpperCase(),
+          location: a.location || '',
           workMode: a.work_mode || 'On-site',
           description: a.description || 'Applied position'
         }));
@@ -441,10 +441,10 @@ export async function getCandidateApplicationDetails(applicationId) {
       appliedAt: found.applied_at || new Date().toISOString(),
       candidateNote: found.candidate_note || '',
       jobId: found.job_id,
-      jobTitle: found.job_title || 'Software Developer',
-      companyName: found.company_name || 'MSD Tech',
-      companyInitials: (found.company_name || 'M').charAt(0).toUpperCase(),
-      location: 'Chennai',
+      jobTitle: found.job_title || 'Job',
+      companyName: found.company_name || 'Company',
+      companyInitials: (found.company_name || 'C').charAt(0).toUpperCase(),
+      location: '',
       workMode: 'On-site'
     };
   }

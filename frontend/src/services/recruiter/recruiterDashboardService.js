@@ -68,6 +68,8 @@ export function getRecruiterDashboardData() {
         status: app.status || 'APPLIED',
         applied_time: app.applied_time || 'Recently',
         match_score: app.match_score ?? null,
+        match_details: app.match_details || null,
+        recruiter_notes: app.recruiter_notes || [],
         raw_app: app
       };
     });

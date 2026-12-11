@@ -19,6 +19,7 @@ import {
   saveTailoredResumeToBackend,
   generateResumePdfBlob
 } from '../../services/candidate/candidateResumeService';
+import { API_BASE_URL } from '../../services/auth/adminAuthService';
 import { getCandidateOnboardingStatus } from '../../services/candidate/candidateOnboardingService';
 import {
   ArrowLeft,
@@ -361,7 +362,9 @@ export default function CandidateResumePage() {
         setAnalysis(res.analysis);
         setCurrentBatch(0);
         setActiveSuggestionIndex(0);
-        triggerToast(`AI Suggestions tailored for ${roleToTarget}!`);
+        triggerToast(res.analysis.suggestions?.length ? `AI Suggestions tailored for ${roleToTarget}!` : `Keyword match checked for ${roleToTarget}.`);
+      } else {
+        triggerToast(res.message);
       }
     } catch (err) {
       console.error('Error running AI analysis:', err);

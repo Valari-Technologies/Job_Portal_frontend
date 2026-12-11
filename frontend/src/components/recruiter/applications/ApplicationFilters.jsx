@@ -7,7 +7,11 @@ export default function ApplicationFilters({
   selectedJobId, 
   setSelectedJobId, 
   statuses = [], 
-  jobs = [] 
+  jobs = [],
+  onExport,
+  isExporting = false,
+  exportCount = 0,
+  selectedCount = 0
 }) {
   const statusOptions = [
     { value: 'ALL', label: 'All Statuses' },
@@ -46,12 +50,13 @@ export default function ApplicationFilters({
       {/* Right: Export Button */}
       <button
         type="button"
-        disabled
-        title="Export endpoint available once Django backend integration is configured."
-        className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-400 opacity-60 cursor-not-allowed min-h-[44px] self-end sm:self-auto"
+        onClick={onExport}
+        disabled={isExporting || exportCount === 0}
+        title={selectedCount ? 'Download the selected applicants as Excel' : 'Download the listed applicants as Excel'}
+        className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:border-[#3B00FF]/40 hover:text-[#3B00FF] transition-colors cursor-pointer disabled:text-slate-400 disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:border-slate-200 min-h-[44px] self-end sm:self-auto"
       >
         <Download className="h-4 w-4" />
-        <span>Export</span>
+        <span>{isExporting ? 'Exporting...' : selectedCount ? `Export (${selectedCount})` : 'Export'}</span>
       </button>
     </div>
   );

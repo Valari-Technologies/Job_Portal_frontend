@@ -2,7 +2,7 @@ import { useState, useEffect, useContext } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, ArrowLeft, ArrowRight, Lock } from 'lucide-react';
 import { JobWizardContext } from './JobWizardContext.js';
-import { getPostingPlans } from '../../../../services/recruiter/recruiterPricingService';
+import { fetchPostingPlans } from '../../../../services/recruiter/recruiterPricingService';
 import {
   checkRecruiterPlanStatus,
   fetchCommerceSummaryService,
@@ -13,10 +13,22 @@ export default function PostingPlanSelection({ source }) {
   const navigate = useNavigate();
   const isPaymentsMode = source === 'payments';
   const { selectedPlan, setSelectedPlan } = useContext(JobWizardContext);
-  const [plans] = useState(() => getPostingPlans());
+  const [plans, setPlans] = useState([]);
   const [planStatus, setPlanStatus] = useState(() => checkRecruiterPlanStatus());
   const [isSubscribing, setIsSubscribing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    fetchPostingPlans()
+      .then((list) => {
+        if (active) setPlans(list);
+      })
+      .catch((err) => {
+        if (active) setErrorMessage(err.message);
+      });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     fetchCommerceSummaryService().then(() => {

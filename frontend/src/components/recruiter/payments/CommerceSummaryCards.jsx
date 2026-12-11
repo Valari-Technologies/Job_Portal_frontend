@@ -121,7 +121,7 @@ export default function CommerceSummaryCards({ commerceSummary }) {
                 <span className="text-xs font-extrabold text-indigo-600">({plan.formatted_price || 'Free'})</span>
               </div>
               <p className="text-xs font-medium text-slate-500 mt-1">
-                Includes {plan.features?.[0] || 'Full portal access'} with {plan.duration_days || 30}-day active listing duration.
+                Includes {plan.features?.[0] || 'Full portal access'} with {plan.duration_days || 30}-day plan validity.
               </p>
 
               <div className="flex items-center justify-between pt-3 text-xs font-semibold text-slate-600 border-t border-slate-100 mt-3">

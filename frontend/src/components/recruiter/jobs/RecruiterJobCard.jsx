@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import RecruiterJobActions from './RecruiterJobActions';
 import { Calendar, Eye, MapPin, Briefcase, DollarSign, Building2, X } from 'lucide-react';
+import { formatExperience, formatSalaryRange } from '../../../utils/jobDisplay';
 
-export default function RecruiterJobCard({ job }) {
+export default function RecruiterJobCard({ job, onJobChanged }) {
   const [showModal, setShowModal] = useState(false);
 
   const getStatusStyle = (status, deadline) => {
@@ -45,14 +47,17 @@ export default function RecruiterJobCard({ job }) {
             )}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setShowModal(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors cursor-pointer"
-          >
-            <Eye className="h-3.5 w-3.5" />
-            <span>View Details</span>
-          </button>
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <RecruiterJobActions job={job} isExpired={statusInfo.label === 'Expired'} onJobChanged={onJobChanged} />
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors cursor-pointer"
+            >
+              <Eye className="h-3.5 w-3.5" />
+              <span>View Details</span>
+            </button>
+          </div>
         </div>
 
         <h3 className="text-lg font-bold text-slate-900 tracking-tight">{job.title}</h3>
@@ -86,7 +91,7 @@ export default function RecruiterJobCard({ job }) {
                 <h2 className="text-2xl font-black text-indigo-950 tracking-tight">{job.title}</h2>
                 <p className="text-xs font-bold text-indigo-600 flex items-center gap-1.5 mt-0.5">
                   <Building2 className="h-3.5 w-3.5" />
-                  <span>{job.company_name || job.employer_name || 'MSD Tech'}</span>
+                  <span>{job.company_name || job.employer_name || 'Company'}</span>
                 </p>
               </div>
               <button
@@ -113,13 +118,13 @@ export default function RecruiterJobCard({ job }) {
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-150">
                   <span className="text-slate-400 font-bold block">Experience</span>
                   <span className="font-bold text-slate-800">
-                    {job.minExperience || job.experience_min || '0'} - {job.maxExperience || job.experience_max || '3'} Yrs
+                    {formatExperience(job.minExperience || job.experience_min, job.maxExperience || job.experience_max)}
                   </span>
                 </div>
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-150">
                   <span className="text-slate-400 font-bold block">Salary Range</span>
                   <span className="font-bold text-slate-800">
-                    {job.minSalary || job.salary_min ? `₹${Number(job.minSalary || job.salary_min).toLocaleString()} - ₹${Number(job.maxSalary || job.salary_max).toLocaleString()}` : '₹35,000 - ₹50,000'}
+                    {formatSalaryRange(job.minSalary || job.salary_min, job.maxSalary || job.salary_max)}
                   </span>
                 </div>
               </div>
@@ -130,7 +135,7 @@ export default function RecruiterJobCard({ job }) {
                   <MapPin className="h-4 w-4 text-slate-400 shrink-0" />
                   <div>
                     <span className="text-slate-400 font-bold block">Location</span>
-                    <span className="font-bold text-slate-800">{job.location || 'Tambaram, Chennai, Tamil Nadu'}</span>
+                    <span className="font-bold text-slate-800">{job.location || 'Not specified'}</span>
                   </div>
                 </div>
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-150 flex items-center gap-2">

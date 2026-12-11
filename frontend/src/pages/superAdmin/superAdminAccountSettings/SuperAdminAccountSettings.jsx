@@ -11,9 +11,9 @@ import {
   EyeOff, 
   Check, 
   X, 
-  AlertTriangle, 
-  ShieldAlert 
+  AlertTriangle 
 } from 'lucide-react';
+import TwoFactorCard from '../../../components/shared/TwoFactorCard';
 
 export default function SuperAdminAccountSettings() {
   const { profile, updateSettings, isLoadingProfile } = useSuperAdminUser();
@@ -451,44 +451,7 @@ export default function SuperAdminAccountSettings() {
             </div>
           </form>
 
-          {/* Two-Factor Authentication Status Card (Mandatory Policy Enforced) */}
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-6">
-            <div className="flex items-center justify-between border-b border-slate-150 pb-4">
-              <div className="flex items-center gap-2.5">
-                <ShieldAlert className="h-5 w-5 text-teal-600" />
-                <h3 className="text-base font-extrabold text-slate-900">Two-Factor Authentication (2FA)</h3>
-              </div>
-              <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-black text-emerald-800">
-                2FA MANDATORY & ENFORCED
-              </span>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-teal-50/60 border border-teal-200 flex items-start gap-3">
-              <ShieldCheck className="h-5 w-5 text-teal-600 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <p className="text-xs font-extrabold text-teal-950">
-                  Mandatory Security Policy Enforced
-                </p>
-                <p className="text-xs font-medium text-slate-650 leading-relaxed">
-                  Per State Jobz Technical Requirements (TRD), Two-Factor Authentication is mandatory for all Super Admin and Admin accounts. Simple disabling is restricted by platform policy.
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center justify-between pt-2">
-              <div>
-                <p className="text-xs font-extrabold text-slate-800">Security Keys & Backup Authentication</p>
-                <p className="text-xs text-slate-500 mt-0.5">Manage authenticator apps, security hardware tokens, and emergency backup codes.</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => showToast('2FA key management protocol accessed.')}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-extrabold text-slate-700 transition-colors cursor-pointer min-h-[44px]"
-              >
-                Manage 2FA Keys
-              </button>
-            </div>
-          </div>
+          <TwoFactorCard accent="teal" />
         </div>
       )}
 
@@ -554,7 +517,7 @@ export default function SuperAdminAccountSettings() {
                       Mandatory
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5">Suspicious logins, password changes, and 2FA events.</p>
+                  <p className="text-xs text-slate-500 mt-0.5">Suspicious logins and password changes.</p>
                 </div>
                 <button
                   type="button"

@@ -1,4 +1,5 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { getTwoFactorStatus } from '../../../services/auth/twoFactorService';
 import { useSuperAdminUser } from '../../../context/SuperAdminUserContext';
 import SuperAdminCropModal from '../../../components/superAdmin/profile/SuperAdminCropModal';
 import SuperAdminLocationModal from '../../../components/superAdmin/common/SuperAdminLocationModal';
@@ -22,6 +23,15 @@ export default function SuperAdminProfile() {
 
   const [isEditing, setIsEditing] = useState(false);
   const [showLocationModal, setShowLocationModal] = useState(false);
+  const [twoFactor, setTwoFactor] = useState(null);
+
+  useEffect(() => {
+    let active = true;
+    getTwoFactorStatus().then(res => {
+      if (active && res.success) setTwoFactor(res.data);
+    });
+    return () => { active = false; };
+  }, []);
   const [formData, setFormData] = useState({
     full_name: profile?.full_name || '',
     mobile_number: profile?.mobile_number || ''
@@ -244,7 +254,7 @@ export default function SuperAdminProfile() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
                 <h2 className="text-2xl font-black text-slate-900 tracking-tight">{profile.full_name}</h2>
-                <p className="text-xs font-semibold text-slate-500 mt-0.5">{profile.email && !profile.email.includes('statejobz.tn.gov') ? profile.email : 'mohammeddhanais22@gmail.com'}</p>
+                <p className="text-xs font-semibold text-slate-500 mt-0.5">{profile.email || ''}</p>
               </div>
 
               {!isEditing && (
@@ -327,7 +337,7 @@ export default function SuperAdminProfile() {
               <div className="relative">
                 <input
                   type="email"
-                  value={profile.email && !profile.email.includes('statejobz.tn.gov') ? profile.email : 'mohammeddhanais22@gmail.com'}
+                  value={profile.email || ''}
                   disabled
                   className="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold text-slate-500 cursor-not-allowed"
                 />
@@ -476,11 +486,15 @@ export default function SuperAdminProfile() {
             <div className="flex items-center justify-between p-3.5 rounded-2xl bg-slate-50 border border-slate-150">
               <div>
                 <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Security State</p>
-                <p className="text-xs font-extrabold text-slate-900 mt-0.5">{profile.verification_state || '2FA Enforced'}</p>
+                <p className="text-xs font-extrabold text-slate-900 mt-0.5">
+                  {!twoFactor ? 'Checking 2FA...' : twoFactor.enabled ? 'Authenticator app on' : '2FA not configured'}
+                </p>
               </div>
-              <span className="rounded-xl bg-blue-100 px-2.5 py-1 text-xs font-black text-blue-800">
-                VERIFIED
-              </span>
+              {twoFactor && (
+                <span className={`rounded-xl px-2.5 py-1 text-xs font-black ${twoFactor.enabled ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                  {twoFactor.enabled ? '2FA ON' : '2FA OFF'}
+                </span>
+              )}
             </div>
 
             {/* Last Login */}

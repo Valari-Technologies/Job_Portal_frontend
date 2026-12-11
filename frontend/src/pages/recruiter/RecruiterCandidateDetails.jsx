@@ -8,39 +8,26 @@ import CandidateExperienceCard from '../../components/recruiter/candidates/detai
 import CandidateEducationCard from '../../components/recruiter/candidates/details/CandidateEducationCard';
 import CandidateTimelineCard from '../../components/recruiter/candidates/details/CandidateTimelineCard';
 import CandidateInterviewFeedbackCard from '../../components/recruiter/candidates/details/CandidateInterviewFeedbackCard';
-import { updateApplicationStatusService } from '../../services/recruiter/recruiterApplicationsService';
+import { updateApplicationStatusService, fetchRecruiterApplicationsFromApi } from '../../services/recruiter/recruiterApplicationsService';
 import { getCandidateDetailsData } from '../../services/recruiter/recruiterCandidatesService';
 
 export default function RecruiterCandidateDetails() {
   const { candidateId, applicationId } = useParams();
   
-  const [candidateData, setCandidateData] = useState({
-    candidate: {
-      id: candidateId,
-      full_name: 'DSS',
-      current_title: 'Senior Full-Stack Developer',
-      location: 'Chennai, Tamil Nadu',
-      willing_to_relocate: true,
-      email: 'ds@gmail.com',
-      phone: '6365865876'
-    },
-    application_status: 'APPLIED',
-    resume_url: `${import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000'}/media/resumes/DHANAIS_RESUME_1.pdf`,
-    skills: ['React', 'JavaScript', 'Python', 'Django', 'Tailwind CSS'],
-    experiences: [],
-    educations: [],
-    history: [],
-    feedback: []
-  });
+  const [candidateData, setCandidateData] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     async function loadCandidate() {
+      await fetchRecruiterApplicationsFromApi();
       const details = await getCandidateDetailsData(candidateId, applicationId);
-      if (details) {
-        setCandidateData(details);
-      }
+      if (!active) return;
+      setCandidateData(details);
+      setIsLoading(false);
     }
     loadCandidate();
+    return () => { active = false; };
   }, [candidateId, applicationId]);
 
   const handleUpdateStatus = async (newStatus) => {
@@ -54,6 +41,16 @@ export default function RecruiterCandidateDetails() {
       console.error("Failed to update status", err);
     }
   };
+
+  if (!candidateData) {
+    return (
+      <RecruiterLayout activeTab="candidates">
+        <main className="p-4 md:p-8 max-w-7xl w-full mx-auto">
+          <p className="text-sm font-semibold text-slate-500">{isLoading ? 'Loading candidate...' : 'Candidate not found.'}</p>
+        </main>
+      </RecruiterLayout>
+    );
+  }
 
   const { candidate, application_status, resume_url, skills, experiences, educations, history, feedback } = candidateData;
 

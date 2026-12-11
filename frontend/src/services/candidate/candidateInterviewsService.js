@@ -11,7 +11,7 @@
  * - POST /accounts/candidate/interviews/{id}/reschedule/ -> Submit reschedule request
  */
 
-import { authenticatedFetch } from '../auth/adminAuthService';
+import { authenticatedFetch, getAuthenticatedUser } from '../auth/adminAuthService';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 

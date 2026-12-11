@@ -22,16 +22,16 @@ const DEFAULT_SUPER_ADMIN_PROFILE = {
   id: 'sa_usr_001',
   full_name: 'Super Admin',
   email: '',
-  mobile_number: '+91 98765 43210',
+  mobile_number: '',
   profile_picture: null, // Data URL or URL string
   role: 'SUPER_ADMIN',
   role_display: 'Super Admin',
   account_status: 'ACTIVE',
-  verification_state: 'Verified (2FA Enforced)',
+  verification_state: 'Verified',
   email_verified: true,
   mobile_verified: true,
-  last_login: '2026-09-04 09:30 AM',
-  created_at: '2024-01-15T00:00:00Z',
+  last_login: '',
+  created_at: '',
   
   // Settings & Preferences
   display_name: 'Super Admin',
@@ -44,8 +44,8 @@ const DEFAULT_SUPER_ADMIN_PROFILE = {
   date_format: 'DD/MM/YYYY',
   
   // Security
-  two_factor_enabled: true,
-  two_factor_mandatory: true,
+  two_factor_enabled: false,
+  two_factor_mandatory: false,
   security_alerts_enabled: true,
 
   // Notification Preferences
@@ -60,16 +60,7 @@ const DEFAULT_SUPER_ADMIN_PROFILE = {
   },
 
   // Session Info
-  active_sessions: [
-    {
-      id: 'sess_cur_01',
-      device: 'Chrome on Windows 11',
-      location: 'Chennai, Tamil Nadu, India',
-      ip_address: '106.51.72.10',
-      last_active: 'Current Session',
-      is_current: true
-    }
-  ]
+  active_sessions: []
 };
 
 // Helper: load stored profile or initialize with default
@@ -117,16 +108,11 @@ function saveProfileToStorage(profile) {
  */
 export async function getSuperAdminProfile() {
   const stored = loadStoredProfile();
-  // The identity (email / id) always comes from the logged-in account in the backend
+  // Name, mobile, email and sign-in times come from the account in the database.
   try {
     const response = await fetchWithAuth(`${API_BASE_URL}/accounts/me/`);
     if (response.ok) {
-      const me = await response.json();
-      return {
-        ...stored,
-        id: me.id ?? stored.id,
-        email: me.email || stored.email
-      };
+      return { ...stored, ...fromAccount(await response.json(), stored) };
     }
   } catch (err) {
     console.warn('Could not load Super Admin identity from backend:', err);
@@ -134,17 +120,44 @@ export async function getSuperAdminProfile() {
   return stored;
 }
 
+function fromAccount(me, stored) {
+  const name = `${me.first_name || ''} ${me.last_name || ''}`.trim() || stored.full_name;
+  return {
+    id: me.id ?? stored.id,
+    email: me.email || '',
+    full_name: name,
+    mobile_number: me.phone_number || '',
+    last_login: me.last_login ? new Date(me.last_login).toLocaleString('en-IN') : '',
+    created_at: me.date_joined || ''
+  };
+}
+
 /**
  * Update Super Admin Profile Personal Info
  */
 export async function updateSuperAdminProfile(data) {
-  await new Promise(resolve => setTimeout(resolve, 250));
-  const current = loadStoredProfile();
+  const account = {};
+  if (data.full_name !== undefined) {
+    const [first, ...rest] = data.full_name.trim().split(/\s+/);
+    account.first_name = first || '';
+    account.last_name = rest.join(' ');
+  }
+  if (data.mobile_number !== undefined) account.phone_number = data.mobile_number.trim();
 
+  let saved = {};
+  if (Object.keys(account).length) {
+    const response = await fetchWithAuth(`${API_BASE_URL}/accounts/me/`, {
+      method: 'PATCH',
+      body: JSON.stringify(account)
+    });
+    if (!response.ok) throw new Error('Could not save your profile.');
+    saved = fromAccount(await response.json(), loadStoredProfile());
+  }
+
+  const current = loadStoredProfile();
   const updated = {
     ...current,
-    full_name: data.full_name !== undefined ? data.full_name.trim() : current.full_name,
-    mobile_number: data.mobile_number !== undefined ? data.mobile_number.trim() : current.mobile_number,
+    ...saved,
     display_name: data.display_name !== undefined ? data.display_name.trim() : current.display_name,
     location: data.location !== undefined ? data.location.trim() : (current.location || 'All India'),
     state: data.state !== undefined ? data.state.trim() : current.state,

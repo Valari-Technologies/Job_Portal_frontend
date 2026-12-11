@@ -22,6 +22,8 @@ export default function Login() {
   const [successMessage, setSuccessMessage] = useState(null);
   const [isErrorVisible, setIsErrorVisible] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [needsCode, setNeedsCode] = useState(false);
+  const [otp, setOtp] = useState('');
 
   const authErrorRef = useRef(null);
   const authErrorTimerRef = useRef(null);
@@ -62,6 +64,8 @@ export default function Login() {
     if (newRole === activeRole) return;
     setActiveRole(newRole);
     setPassword('');
+    setNeedsCode(false);
+    setOtp('');
     clearAuthError();
     setErrors({});
     setTouched({});
@@ -99,6 +103,8 @@ export default function Login() {
 
   const handleEmailChange = (val) => {
     setEmail(val);
+    setNeedsCode(false);
+    setOtp('');
     if (authError) clearAuthError();
     if (touched.email) validateField('email', val);
   };
@@ -127,6 +133,7 @@ export default function Login() {
           email: email.trim(),
           password: password,
           expectedRole: expectedRole,
+          otp: otp.trim(),
         });
 
         if (response.success) {
@@ -164,6 +171,8 @@ export default function Login() {
           } else {
             triggerAuthError('Unauthorized account role.');
           }
+        } else if (response.otpRequired && !needsCode) {
+          setNeedsCode(true);
         } else {
           triggerAuthError(response.message || 'Invalid email or password.');
         }
@@ -410,6 +419,23 @@ export default function Login() {
               {touched.password && errors.password ? errors.password : ''}
             </div>
           </div>
+
+          {needsCode && (
+            <div className="space-y-1.5">
+              <label htmlFor="otp" className="block text-xs font-extrabold text-slate-700">Authentication code</label>
+              <input
+                id="otp"
+                type="text"
+                autoComplete="one-time-code"
+                autoFocus
+                value={otp}
+                onChange={(e) => { setOtp(e.target.value); if (authError) clearAuthError(); }}
+                placeholder="6-digit code or backup code"
+                className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4318FF]"
+              />
+              <p className="text-[11px] text-slate-500 font-medium">Enter the code from your authenticator app.</p>
+            </div>
+          )}
 
           {/* Remember me & Forgot password layout */}
           <div className="flex items-center justify-between pt-0.5">

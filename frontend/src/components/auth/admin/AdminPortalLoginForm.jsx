@@ -10,6 +10,8 @@ export default function AdminPortalLoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [needsCode, setNeedsCode] = useState(false);
+  const [otp, setOtp] = useState('');
 
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
@@ -122,6 +124,7 @@ export default function AdminPortalLoginForm() {
         email: email.trim(),
         password: password,
         expectedRole: 'ADMIN_PORTAL',
+        otp: otp.trim(),
       });
 
       if (response.success) {
@@ -133,6 +136,8 @@ export default function AdminPortalLoginForm() {
         } else {
           triggerAuthError('Access denied. Candidate and HR users must log in at /login.');
         }
+      } else if (response.otpRequired && !needsCode) {
+        setNeedsCode(true);
       } else {
         triggerAuthError(response.message || 'Invalid email or password.');
       }
@@ -321,6 +326,25 @@ export default function AdminPortalLoginForm() {
             Forgot password?
           </button>
         </div>
+
+        {needsCode && (
+          <div className="space-y-1.5">
+            <label htmlFor="otp" className="block text-xs font-extrabold text-slate-700">
+              Authentication code
+            </label>
+            <input
+              id="otp"
+              type="text"
+              autoComplete="one-time-code"
+              autoFocus
+              value={otp}
+              onChange={(e) => { setOtp(e.target.value); if (authError) clearAuthError(); }}
+              placeholder="6-digit code or backup code"
+              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#4318FF]"
+            />
+            <p className="text-[11px] text-slate-500 font-medium">Open your authenticator app and enter the code for TN Jobz.</p>
+          </div>
+        )}
 
         {/* LOGIN Submit Button */}
         <div className="pt-1">

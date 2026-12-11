@@ -57,7 +57,7 @@ export default function SuperAdminCategories({ onToast }) {
 
   useEffect(() => {
     loadCategoriesData();
-  }, [searchTerm, statusFilter]);
+  }, [searchTerm]);
 
   const handleOpenAddModal = () => {
     setCategoryToEdit(null);

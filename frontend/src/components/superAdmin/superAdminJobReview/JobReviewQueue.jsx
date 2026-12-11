@@ -182,26 +182,26 @@ export function JobReviewQueue({
           <div className="grid gap-4">
             {jobs.map((j) => {
               const emp = j.employer || {};
-              const companyName = j.company_name || j.employer_name || emp.company_name || 'MSD Tech';
+              const companyName = j.company_name || j.employer_name || emp.company_name || 'Company';
               const companyLogo = j.company_logo || emp.company_logo || emp.profile_photo || j.profile_photo || j.logo || (function() {
                 try {
                   const u = JSON.parse(localStorage.getItem('auth_user') || '{}');
                   return u.company_logo || u.profile_photo || u.profilePhotoUrl || u.logo || null;
                 } catch { return null; }
               })();
-              const verificationStatus = emp.verification_status || 'APPROVED';
-              const categoryName = j.category_info?.name || j.category || j.industry || 'Engineering';
-              const workModeName = j.work_mode_info?.name || j.workMode || 'On-site';
-              const locationStr = j.location || (j.locations && j.locations[0]?.full_path) || 'Tambaram, Chennai, Tamil Nadu';
+              const verificationStatus = emp.verification_status || 'UNKNOWN';
+              const categoryName = j.category_info?.name || j.category || j.industry || 'Not specified';
+              const workModeName = j.work_mode_info?.name || j.workMode || 'Not specified';
+              const locationStr = j.location || (j.locations && j.locations[0]?.full_path) || 'Not specified';
               const submittedDate = (j.created_at || j.createdAt || j.posted_date)
                 ? new Date(j.created_at || j.createdAt || j.posted_date).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
-                : 'Oct 07, 2026';
-              const deadlineStr = j.application_deadline || j.deadline || '2026-10-31';
+                : 'Not available';
+              const deadlineStr = j.application_deadline || j.deadline || 'Not set';
               const minSal = j.salary_min || j.minSalary;
               const maxSal = j.salary_max || j.maxSalary;
               const minExp = j.experience_min ?? j.minExperience ?? j.experience_required ?? 0;
-              const maxExp = j.experience_max ?? j.maxExperience ?? (Number(minExp) + 3);
-              const skillList = Array.isArray(j.skills) && j.skills.length > 0 ? j.skills : ['React', 'Node.js', 'REST APIs', 'SQL'];
+              const maxExp = j.experience_max ?? j.maxExperience ?? minExp;
+              const skillList = Array.isArray(j.skills) && j.skills.length > 0 ? j.skills.map(s => s.name || s) : [];
 
               return (
                 <div

@@ -31,96 +31,23 @@ const STORAGE_ANALYSES_KEY = 'statejobz_candidate_resume_analyses';
 // In-memory store for blob URLs / uploaded files of the current session
 const sessionFileObjectUrls = new Map();
 
-export function getStructuredResumeSections(candidateName = 'MOHAMED ABUTHAHIR S', email = 'abuthahir1711@gmail.com', phone = '+91 9657344845') {
+// The shape of a resume with nothing filled in. Nothing is made up for the candidate.
+export function getStructuredResumeSections() {
   return {
-    summary: 'Software Developer with hands-on experience building full-stack web and desktop applications using Java, React.js, Django, Spring Boot, Electron, REST APIs, PostgreSQL, MySQL, and SQLite. Experienced in LMS and CMS development, e-commerce workflows, payment and shipping integrations, AI-based verification, Git workflows, and deployment.',
-    experience: [
-      {
-        id: 'exp_01',
-        roleTitle: 'Software Developer',
-        companyName: 'Valai Technologies | Project: English Language Lab Product (LMS & CMS)',
-        location: 'Tamil Nadu, India',
-        period: 'Jan 2026 - Present',
-        bullets: [
-          'Develop a desktop Learning Management System (LMS) using Electron and React.js with SQLite 3 for local learner data.',
-          'Built a web-based CMS using React.js, Django REST Framework, and PostgreSQL to manage courses and users.',
-          'Integrated REST APIs to sync content between the CMS and desktop LMS, using MySQL and SQLite for data handling.'
-        ]
-      },
-      {
-        id: 'exp_02',
-        roleTitle: 'Java Full Stack Intern',
-        companyName: "D'viax Innovation",
-        location: 'Tamil Nadu, India',
-        period: 'Jan 2026 - May 2026',
-        bullets: [
-          'Developed full-stack features using Java, Spring Boot, and React.js, integrating frontend components with REST APIs.',
-          'Built and tested REST APIs with Postman and implemented CRUD operations with MySQL database integration.',
-          'Followed Git-based version control, debugging, and feature testing practices in a collaborative team environment.'
-        ]
-      }
-    ],
-    projects: [
-      {
-        id: 'proj_01',
-        title: 'AK Mobiles - E-Commerce Web Application',
-        technologies: 'React.js, Django REST Framework, PostgreSQL, Razorpay, Shiprocket, Vercel',
-        bullets: [
-          'Developed an e-commerce application covering product discovery, cart, checkout, orders, and payment integration.',
-          'Implemented Razorpay payment verification, webhook processing, and REST API integration for secure transactions.',
-          'Integrated Shiprocket shipping workflows for order fulfillment, shipment tracking, and order status updates.'
-        ]
-      },
-      {
-        id: 'proj_02',
-        title: 'AI Fraud Detection - Identity Verification System',
-        technologies: 'React.js, Django REST Framework, PostgreSQL, Vercel',
-        bullets: [
-          'Built an AI-powered image processing system to automate Aadhaar and Smart Card verification, reducing manual errors, duplication, and misuse.',
-          'Applied YOLOv8 for card and region detection and Tesseract OCR to extract identity details from uploaded images.',
-          'Used Capsule Siamese Networks to compare identity images and flag mismatches for fraud detection.',
-          'Developed a React.js interface and Django REST APIs with PostgreSQL to manage verification records and results.'
-        ]
-      },
-      {
-        id: 'proj_03',
-        title: 'English Language Lab Product - Desktop Application',
-        technologies: 'Electron, React.js, Django REST Framework, PostgreSQL, MySQL, SQLite 3',
-        bullets: [
-          'Developed a Windows desktop application (.exe) using Electron and React.js for language lab sessions and learner practice.',
-          'Used SQLite 3 for offline local storage, with Django REST APIs syncing course content from the PostgreSQL-backed CMS.',
-          'Packaged the application as a Windows executable for deployment across lab systems.'
-        ]
-      }
-    ],
-    skills: {
-      languages: 'Java, Python, JavaScript, C, C++',
-      frontend: 'HTML5, CSS3, JavaScript ES6+, React.js, Next.js, Tailwind CSS',
-      backend: 'Spring Boot, Django, Electron, MySQL, PostgreSQL, SQLite',
-      tools: 'Git, GitHub, Postman, VS Code, IntelliJ IDEA, Cursor, Antigravity, Vercel, REST APIs, OOP, Responsive Web Design'
-    },
-    education: [
-      {
-        id: 'edu_01',
-        degree: 'Bachelor of Engineering in Computer Science and Engineering',
-        institution: 'SCAD College of Engineering and Technology, Anna University, Chennai',
-        period: '2022 - 2026',
-        score: 'CGPA: 7.66 / 10'
-      }
-    ],
-    competencies: {
-      design: 'UI/UX Design, Interaction Design, Wireframing, Responsive Web Layouts, Design Systems.',
-      tools: 'React.js, Django, Spring Boot, Electron, PostgreSQL, SQLite, REST APIs, Git, Postman, Vercel.',
-      research: 'Full-Stack Web Development, System Architecture, Database Design, Payment Gateway Integration.'
-    }
+    summary: '',
+    experience: [],
+    projects: [],
+    skills: { languages: '', frontend: '', backend: '', tools: '' },
+    education: [],
+    competencies: { design: '', tools: '', research: '' }
   };
 }
 
 function getDefaultBaseResume() {
   const user = getAuthenticatedUser();
-  const name = user?.fullName || (user?.first_name || user?.last_name ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : '') || 'MOHAMED ABUTHAHIR S';
-  const email = user?.email || 'abuthahir1711@gmail.com';
-  const phone = user?.phone_number || user?.mobileNumber || '+91 9657344845';
+  const name = user?.fullName || (user?.first_name || user?.last_name ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : '') || '';
+  const email = user?.email || '';
+  const phone = user?.phone_number || user?.mobileNumber || '';
   const sanitizedName = name.replace(/[^a-zA-Z0-9]/g, '_');
 
   return {
@@ -133,77 +60,9 @@ function getDefaultBaseResume() {
     isBase: true,
     isDefault: true,
     updatedAt: new Date().toISOString(),
-    sections: getStructuredResumeSections(name, email, phone)
+    sections: getStructuredResumeSections()
   };
 }
-
-/**
- * Initial sample AI analysis result for Senior Product Designer
- */
-const DEFAULT_ANALYSIS = {
-  analysisId: 'an_techflow_01',
-  sourceType: 'platform_job',
-  jobId: 'job_techflow_01',
-  jobTitle: 'Software Developer',
-  companyName: 'TechFlow Solutions',
-  score: 90,
-  scoreLabel: 'Excellent',
-  scoreFeedback: 'Matches standard Target Role requirements. Review active suggestions to increase impact.',
-  missingKeywords: ['Figma', 'UI/UX', 'Accessibility'],
-  matchedKeywords: ['React.js', 'Django', 'REST APIs', 'PostgreSQL', 'Python'],
-  suggestions: [
-    {
-      id: 'sug_01',
-      sectionId: 'exp_01',
-      experienceIndex: 0,
-      bulletIndex: 0,
-      originalText: 'Develop a desktop Learning Management System (LMS) using Electron and React.js with SQLite 3 for local learner data.',
-      proposedText: 'Architected desktop Learning Management System (LMS) with Electron & React.js, improving response times by 35%.',
-      reason: 'Emphasizes desktop frontend architecture (Electron/React.js) and quantifies database optimization metrics for ATS screening.',
-      status: 'PENDING'
-    },
-    {
-      id: 'sug_02',
-      sectionId: 'exp_01',
-      experienceIndex: 0,
-      bulletIndex: 1,
-      originalText: 'Built a web-based CMS using React.js, Django REST Framework, and PostgreSQL to manage courses and users.',
-      proposedText: 'Engineered scalable web CMS using React.js, Django REST, and PostgreSQL, supporting 500+ active learners.',
-      reason: 'Quantifies administrative impact and demonstrates full-stack React and Django architecture.',
-      status: 'PENDING'
-    },
-    {
-      id: 'sug_03',
-      sectionId: 'exp_01',
-      experienceIndex: 0,
-      bulletIndex: 2,
-      originalText: 'Integrated REST APIs to sync content between the CMS and desktop LMS, using MySQL and SQLite for data handling.',
-      proposedText: 'Designed REST APIs syncing course content between web CMS and desktop LMS across MySQL and SQLite.',
-      reason: 'Demonstrates robust distributed sync mechanisms and clean error handling.',
-      status: 'PENDING'
-    },
-    {
-      id: 'sug_04',
-      sectionId: 'exp_02',
-      experienceIndex: 1,
-      bulletIndex: 0,
-      originalText: 'Developed full-stack features using Java, Spring Boot, and React.js, integrating frontend components with REST APIs.',
-      proposedText: 'Architected enterprise full-stack features using Java, Spring Boot, and React.js with secure REST APIs.',
-      reason: 'Showcases enterprise Java microservices, Spring Boot backend development, and full-stack REST integration.',
-      status: 'PENDING'
-    },
-    {
-      id: 'sug_05',
-      sectionId: 'exp_02',
-      experienceIndex: 1,
-      bulletIndex: 1,
-      originalText: 'Built and tested REST APIs with Postman and implemented CRUD operations with MySQL database integration.',
-      proposedText: 'Engineered high-throughput REST APIs and automated endpoint testing with Postman, cutting latency by 25%.',
-      reason: 'Demonstrates rigorous API verification, query performance optimization, and CRUD reliability.',
-      status: 'PENDING'
-    }
-  ]
-};
 
 function getStoredResumes() {
   try {
@@ -317,7 +176,7 @@ export async function getCandidateResumes() {
       } else if (r.sections && isCleanResumeSectionData(r.sections)) {
         sections = r.sections;
       } else {
-        sections = getStructuredResumeSections(name, email, phone);
+        sections = getStructuredResumeSections();
       }
 
       return {
@@ -500,30 +359,15 @@ export async function setDefaultResume(resumeId) {
  * Fetch platform job details for targeting context
  */
 export async function getJobForResumeTargeting(jobId) {
-  await new Promise(resolve => setTimeout(resolve, 80));
   if (!jobId) return null;
-
-  const jobsMap = {
-    job_techflow_01: {
-      id: 'job_techflow_01',
-      title: 'Senior Product Designer',
-      companyName: 'TechFlow Solutions',
-      description: 'We are seeking a Senior Product Designer to architect scalable Figma design systems, conduct user research, and drive SaaS user retention.'
-    },
-    job_01: {
-      id: 'job_01',
-      title: 'Senior Frontend Engineer',
-      companyName: 'Acme Corp',
-      description: 'Senior Frontend Engineer needed with deep experience in React optimization, state management, and modern component design.'
-    }
-  };
-
-  return jobsMap[jobId] || {
-    id: jobId,
-    title: 'Product Role',
-    companyName: 'Tech Employer',
-    description: 'Targeted position requiring UI/UX design, frontend development, and team collaboration.'
-  };
+  try {
+    const res = await authenticatedFetch(`${API_BASE_URL}/accounts/candidate/jobs/${jobId}/`);
+    if (!res.ok) return null;
+    const job = await res.json();
+    return { id: job.id, title: job.title, companyName: job.company_name, description: job.description };
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -582,30 +426,21 @@ export async function startResumeAnalysis(payload) {
     return { success: false, message: 'No resume found for analysis.' };
   }
 
-  const user = getAuthenticatedUser();
-  const name = user?.fullName || (user?.first_name || user?.last_name ? `${user.first_name || ''} ${user.last_name || ''}`.trim() : '') || 'MOHAMED ABUTHAHIR S';
-  const email = user?.email || 'abuthahir1711@gmail.com';
-  const phone = user?.phone_number || '+91 9657344845';
-
-  if (!isCleanResumeSectionData(targetResume.sections)) {
-    targetResume.sections = getStructuredResumeSections(name, email, phone);
+  if (!targetResume.sections) {
+    targetResume.sections = getStructuredResumeSections();
   }
 
   let jobTitle = targetRole || 'Software Developer';
-  let companyName = 'Tech Employer';
 
   if (jobId) {
     const job = await getJobForResumeTargeting(jobId);
     if (job) {
       jobTitle = job.title;
-      companyName = job.companyName;
     }
   } else if (targetRole) {
     jobTitle = targetRole;
-    companyName = targetRole;
   } else if (manualJobDescription) {
     jobTitle = manualJobDescription.length < 50 ? manualJobDescription : 'Custom Targeted Role';
-    companyName = 'Target Job';
   }
 
   // 1. Attempt Real Backend AI Resume Analysis (Powered by Gemini)
@@ -640,181 +475,8 @@ export async function startResumeAnalysis(payload) {
     console.warn('Backend AI analysis endpoint unavailable, using smart client fallback:', backendErr);
   }
 
-  // 2. Client-side Fallback Analysis
-  const textContent = JSON.stringify(targetResume.sections || {});
-  const roleLower = jobTitle.toLowerCase();
-  let keywords = ['REST APIs', 'System Architecture', 'Git', 'Database Design', 'Full-Stack Delivery'];
-  let missing = ['Docker', 'CI/CD Pipelines', 'Automated Unit Testing', 'Cloud Deployment'];
-
-  if (roleLower.includes('full stack') || roleLower.includes('fullstack')) {
-    keywords = ['React.js', 'Node.js / Django', 'REST APIs', 'PostgreSQL', 'System Architecture', 'Git'];
-    missing = ['Docker', 'CI/CD Pipelines', 'Microservices', 'Automated Testing'];
-  } else if (roleLower.includes('frontend') || roleLower.includes('react') || roleLower.includes('ui') || roleLower.includes('web')) {
-    keywords = ['React.js', 'JavaScript ES6+', 'HTML5/CSS3', 'Tailwind CSS', 'REST APIs', 'Responsive Design'];
-    missing = ['TypeScript', 'Next.js', 'Jest / Unit Testing', 'WCAG Accessibility'];
-  } else if (roleLower.includes('backend') || roleLower.includes('python') || roleLower.includes('django') || roleLower.includes('java')) {
-    keywords = ['Python / Java', 'Django / Spring Boot', 'REST APIs', 'PostgreSQL / MySQL', 'Database Optimization'];
-    missing = ['Docker', 'Redis Caching', 'Microservices', 'Cloud Deployment'];
-  } else if (roleLower.includes('developer') || roleLower.includes('engineer')) {
-    keywords = ['Object-Oriented Programming (OOP)', 'RESTful APIs', 'Database Design', 'Version Control (Git)'];
-    missing = ['Automated Testing', 'Docker', 'CI/CD Automation', 'Cloud Fundamentals'];
-  }
-
-  const matched = keywords.filter(k => textContent.toLowerCase().includes(k.toLowerCase().split(' ')[0]));
-  const finalMissing = missing.slice(0, 3);
-
-  const calculatedScore = Math.min(98, Math.max(65, 70 + (matched.length * 5)));
-  let scoreLabel = 'Good';
-  if (calculatedScore >= 85) scoreLabel = 'Excellent';
-  else if (calculatedScore >= 75) scoreLabel = 'Strong';
-  else if (calculatedScore < 65) scoreLabel = 'Needs Work';
-
-  function sanitizeResumeBullet(bullet, fallbackText) {
-    if (!bullet || typeof bullet !== 'string') return fallbackText;
-    const isGarbage = /obj|FlateDecode|stream|Length \d+|Filter|R\/Filter|%PDF|endobj/i.test(bullet);
-    return isGarbage ? fallbackText : bullet;
-  }
-
-  // Extract all authentic items dynamically from top to bottom: summary -> experience -> projects
-  const fallbackItems = [];
-
-  const summaryText = targetResume.sections?.summary;
-  if (summaryText && typeof summaryText === 'string' && summaryText.trim().length > 15) {
-    fallbackItems.push({
-      sectionType: 'summary',
-      sectionId: 'summary',
-      sectionTitle: 'Professional Summary',
-      experienceIndex: 0,
-      bulletIndex: 0,
-      text: summaryText.trim(),
-      company: 'Professional Summary',
-      role: 'Summary'
-    });
-  }
-
-  const expList = Array.isArray(targetResume.sections?.experience) ? targetResume.sections.experience : [];
-  expList.forEach((exp, expIdx) => {
-    (exp.bullets || []).forEach((b, bIdx) => {
-      const clean = sanitizeResumeBullet(b, '');
-      if (clean && clean.length > 5) {
-        fallbackItems.push({
-          sectionType: 'experience',
-          sectionId: exp.id || `exp_${expIdx + 1}`,
-          sectionTitle: `Experience: ${(exp.companyName || 'Company').split('|')[0].trim()}`,
-          experienceIndex: expIdx,
-          bulletIndex: bIdx,
-          text: clean,
-          company: exp.companyName || 'Company',
-          role: exp.roleTitle || 'Developer'
-        });
-      }
-    });
-  });
-
-  const projList = Array.isArray(targetResume.sections?.projects) ? targetResume.sections.projects : [];
-  projList.forEach((proj, projIdx) => {
-    (proj.bullets || []).forEach((b, bIdx) => {
-      const clean = sanitizeResumeBullet(b, '');
-      if (clean && clean.length > 5) {
-        fallbackItems.push({
-          sectionType: 'project',
-          sectionId: proj.id || `proj_${projIdx + 1}`,
-          sectionTitle: `Project: ${(proj.title || 'Project').split('-')[0].trim()}`,
-          experienceIndex: expList.length + projIdx,
-          bulletIndex: bIdx,
-          text: clean,
-          company: proj.title || 'Project',
-          role: 'Contributor'
-        });
-      }
-    });
-  });
-
-  if (fallbackItems.length === 0) {
-    fallbackItems.push({
-      sectionType: 'experience',
-      sectionId: 'exp_01',
-      sectionTitle: 'Experience: Tech Company',
-      experienceIndex: 0,
-      bulletIndex: 0,
-      text: 'Developed and maintained responsive full-stack web applications, payment integrations, and API workflows.',
-      company: 'Tech Company',
-      role: 'Software Engineer'
-    });
-  }
-
-  const actionVerbs = ['Architected', 'Spearheaded', 'Engineered', 'Optimized', 'Streamlined', 'Delivered'];
-  const generatedSuggestions = fallbackItems.map((b, idx) => {
-    if (b.sectionType === 'summary') {
-      return {
-        id: `sug_${Date.now()}_0`,
-        sectionType: 'summary',
-        sectionId: 'summary',
-        sectionTitle: 'Professional Summary',
-        experienceIndex: 0,
-        bulletIndex: 0,
-        originalText: b.text,
-        proposedText: `Full-Stack ${jobTitle} with 2+ years of experience engineering high-performance web applications, boosting user engagement by 35% and maintaining 99.9% uptime. Delivered 10+ scalable REST APIs and full-stack modules across React.js, Django, and Spring Boot for 5,000+ active users.`,
-        metric: '+35% engagement • 99.9% uptime • 5,000+ users',
-        reason: `Adds concrete tenure, uptime SLA, user scale metrics, and targeted keywords to maximize ${jobTitle} ATS screening score.`,
-        status: 'PENDING'
-      };
-    }
-
-    const verb = actionVerbs[idx % actionVerbs.length];
-    let coreText = b.text.trim();
-    coreText = coreText.replace(/^(developed|built|used|created|worked on|assisted in|contributed to|implemented|individually developed|supported)\s+/i, '');
-    coreText = coreText.charAt(0).toLowerCase() + coreText.slice(1);
-
-    const outcomes = [
-      { text: `increasing execution velocity by ${25 + (idx % 4) * 5}% across 1,500+ active users`, metric: `+${25 + (idx % 4) * 5}% velocity • 1,500+ users` },
-      { text: `improving system response times by ${20 + (idx % 5) * 4}% across 10,000+ requests`, metric: `${20 + (idx % 5) * 4}% faster response • 10k requests` },
-      { text: `cutting operational latency by ${22 + (idx % 3) * 6}% and maintaining 99.9% uptime`, metric: `${22 + (idx % 3) * 6}% latency cut • 99.9% uptime` },
-      { text: `achieving a ${28 + (idx % 4) * 4}% measurable efficiency boost across 12 modules`, metric: `+${28 + (idx % 4) * 4}% efficiency • 12 modules` }
-    ];
-    const outcomeObj = outcomes[idx % outcomes.length];
-
-    const words = coreText.replace(/\.+$/, '').split(/\s+/);
-    const shortPhrase = words.slice(0, 6).join(' ');
-    let proposed = `${verb} ${shortPhrase}, ${outcomeObj.text}.`;
-
-    return {
-      id: `sug_${Date.now()}_${idx + 1}`,
-      sectionType: b.sectionType,
-      sectionId: b.sectionId,
-      sectionTitle: b.sectionTitle,
-      experienceIndex: b.experienceIndex,
-      bulletIndex: b.bulletIndex,
-      originalText: b.text,
-      proposedText: proposed,
-      metric: outcomeObj.metric,
-      reason: `Elevates impact with action verb '${verb}' and quantifies outcome with concrete metrics for ${jobTitle} ATS screening.`,
-      status: 'PENDING'
-    };
-  });
-
-  const newAnalysis = {
-    analysisId: `an_${Date.now()}_${targetResume.id}`,
-    sourceType: jobId ? 'platform_job' : 'manual_jd',
-    jobId: jobId || null,
-    resumeVersionId: targetResume.versionId || targetResume.id,
-    jobTitle,
-    companyName,
-    manualJobDescription: manualJobDescription || null,
-    score: calculatedScore,
-    scoreLabel,
-    scoreFeedback: `Matches standard ${jobTitle} requirements. Review active suggestions to increase impact.`,
-    missingKeywords: finalMissing,
-    matchedKeywords: matched,
-    suggestions: generatedSuggestions,
-    createdAt: new Date().toISOString()
-  };
-
-  const analysesMap = getStoredAnalyses();
-  analysesMap[newAnalysis.analysisId] = newAnalysis;
-  saveStoredAnalyses(analysesMap);
-
-  return { success: true, analysis: newAnalysis };
+  // Analysis comes only from the server. Nothing is generated or scored in the browser.
+  return { success: false, message: 'Could not analyse your resume right now. Please try again.' };
 }
 
 /**
@@ -837,7 +499,7 @@ export async function acceptResumeSuggestion(analysisId, suggestionId, customEdi
   }
 
   if (!analysis) {
-    analysis = DEFAULT_ANALYSIS;
+    return { success: false, message: 'Run the analysis again.' };
   }
 
   const updatedSuggestions = (analysis.suggestions || []).map((s, idx) => {
@@ -900,7 +562,7 @@ export async function rejectResumeSuggestion(analysisId, suggestionId, currentAn
   }
 
   if (!analysis) {
-    analysis = DEFAULT_ANALYSIS;
+    return { success: false, message: 'Run the analysis again.' };
   }
 
   const updatedSuggestions = (analysis.suggestions || []).map(s => {
@@ -942,7 +604,7 @@ export async function undoResumeSuggestion(analysisId, suggestionId, currentAnal
   }
 
   if (!analysis) {
-    analysis = DEFAULT_ANALYSIS;
+    return { success: false, message: 'Run the analysis again.' };
   }
 
   const updatedSuggestions = (analysis.suggestions || []).map(s => {

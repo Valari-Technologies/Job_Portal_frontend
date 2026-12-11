@@ -12,10 +12,12 @@ export default function RecruiterJobs() {
   const [selectedStatus, setSelectedStatus] = useState('All Statuses');
   const [currentPage, setCurrentPage] = useState(1);
 
+  const reloadJobs = () => fetchRecruiterJobsFromApi().then(freshData => {
+    if (freshData) setData(freshData);
+  });
+
   useEffect(() => {
-    fetchRecruiterJobsFromApi().then(freshData => {
-      if (freshData) setData(freshData);
-    });
+    reloadJobs();
   }, []);
 
   useEffect(() => {
@@ -91,6 +93,7 @@ export default function RecruiterJobs() {
           jobs={paginatedJobs} 
           pagination={pagination} 
           onPageChange={handlePageChange} 
+          onJobChanged={reloadJobs}
         />
       </main>
     </RecruiterLayout>

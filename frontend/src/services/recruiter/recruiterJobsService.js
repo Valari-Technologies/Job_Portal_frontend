@@ -11,10 +11,10 @@ export function getAuthenticatedRecruiterInfo() {
     return {
       userId: user.id || user.user_id || null,
       email,
-      companyName: company || (email.includes('kannan') ? 'Kannan Tech' : email.includes('msd') ? 'MSD Tech' : 'My Company'),
+      companyName: company,
       fullName: user.full_name || user.name || 'Recruiter',
       logo: user.company_logo || user.profile_picture || null,
-      location: user.company_address || user.location || 'Chennai, Tamil Nadu'
+      location: user.company_address || user.location || ''
     };
   } catch {
     return null;
@@ -31,61 +31,6 @@ function getRecruiterCompanyLogo() {
   return auth?.logo || null;
 }
 
-function getDefaultJobsForRecruiter(auth) {
-  if (!auth) return [];
-  const email = (auth.email || '').toLowerCase().trim();
-  const company = (auth.companyName || '').toLowerCase().trim();
-
-  // ONLY seeded MSD Tech gets the historical SDE job
-  if (email === 'msd@gmail.com' || company === 'msd tech') {
-    return [
-      {
-        id: '8',
-        title: 'SDE',
-        company_name: 'MSD Tech',
-        employer_name: 'MSD Tech',
-        company_logo: auth.logo,
-        employer: {
-          company_name: 'MSD Tech',
-          contact_name: 'MSD',
-          email: 'msd@gmail.com',
-          company_logo: auth.logo,
-          profile_photo: auth.logo,
-          verification_status: 'APPROVED',
-          account_status: 'ACTIVE',
-          trust_level: 'VERIFIED'
-        },
-        category: 'Frontend Engineer',
-        workMode: 'On-site',
-        location: 'Tambaram, Chennai, Tamil Nadu',
-        minExperience: '3',
-        maxExperience: '5',
-        experience_min: '3',
-        experience_max: '5',
-        minSalary: '35000',
-        maxSalary: '50000',
-        salary_min: '35000',
-        salary_max: '50000',
-        salary_period: 'month',
-        skills: ['React.js', 'JavaScript', 'Python'],
-        description: 'Software Development Engineer at MSD Tech. Skills: React.js, JavaScript, Python.',
-        responsibilities: '• Design, develop, test, and deploy resilient web applications and software services.\n• Collaborate with cross-functional teams to translate user and product requirements into technical solutions.\n• Build responsive, accessible user interfaces and integrate secure RESTful APIs.\n• Troubleshoot, debug, and optimize application performance across production environments.',
-        deadline: '2026-10-15',
-        application_deadline: '2026-10-15',
-        status: 'PUBLISHED',
-        status_label: 'Published',
-        applicationsCount: 1,
-        posted_date: '2026-10-07',
-        createdAt: '2026-10-07',
-        created_at: new Date('2026-10-07').toISOString()
-      }
-    ];
-  }
-
-  // All other recruiters (such as Kannan from Kannan Tech) start with 0 jobs
-  return [];
-}
-
 export function getRecruiterJobsData() {
   try {
     const auth = getAuthenticatedRecruiterInfo();
@@ -97,8 +42,7 @@ export function getRecruiterJobsData() {
     if (stored !== null) {
       jobs = JSON.parse(stored);
     } else {
-      jobs = getDefaultJobsForRecruiter(auth);
-      localStorage.setItem(storageKey, JSON.stringify(jobs));
+      jobs = [];
     }
 
     // Strict multi-tenant isolation: enforce that jobs strictly match the current recruiter's company
@@ -174,15 +118,15 @@ export async function createJobDraftService(jobPayload, options = {}) {
     const auth = getAuthenticatedRecruiterInfo();
     const existingData = getRecruiterJobsData();
     const existingJobs = existingData.jobs || [];
-    const locationStr = [jobPayload?.locality, jobPayload?.city, jobPayload?.district, jobPayload?.state].filter(Boolean).join(', ') || jobPayload?.location || (auth?.location || 'Chennai, Tamil Nadu');
+    const locationStr = [jobPayload?.locality, jobPayload?.city, jobPayload?.district, jobPayload?.state].filter(Boolean).join(', ') || jobPayload?.location || auth?.location || '';
     const logoUrl = getRecruiterCompanyLogo() || jobPayload?.company_logo;
     const companyName = auth?.companyName || jobPayload?.companyName || 'My Company';
 
-    const minExp = jobPayload?.minExperience || '0';
-    const maxExp = jobPayload?.maxExperience || '3';
-    const minSal = jobPayload?.minSalary || '35000';
-    const maxSal = jobPayload?.maxSalary || '50000';
-    const deadLineStr = jobPayload?.deadline || new Date(Date.now() + 30*86400000).toISOString().split('T')[0];
+    const minExp = jobPayload?.minExperience ?? '';
+    const maxExp = jobPayload?.maxExperience ?? '';
+    const minSal = jobPayload?.minSalary ?? '';
+    const maxSal = jobPayload?.maxSalary ?? '';
+    const deadLineStr = jobPayload?.deadline || '';
     
     let responsibilitiesArr = [];
     if (Array.isArray(jobPayload?.responsibilities)) {
@@ -191,14 +135,6 @@ export async function createJobDraftService(jobPayload, options = {}) {
       responsibilitiesArr = jobPayload.responsibilities.split('\n').map(r => r.replace(/^[•\-\*\s]+/, '').trim()).filter(Boolean);
     }
 
-    if (responsibilitiesArr.length === 0) {
-      responsibilitiesArr = [
-        'Design, develop, test, and maintain high-quality software applications and web-based solutions.',
-        'Collaborate with cross-functional teams to translate business requirements into technical solutions.',
-        'Develop reliable backend services, RESTful APIs, and responsive user interfaces.',
-        'Troubleshoot, debug, and optimize application workflows and performance.'
-      ];
-    }
     const responsibilitiesText = responsibilitiesArr.map(r => `• ${r}`).join('\n');
 
     const rawAppType = String(jobPayload?.applicationType || '').toUpperCase();
@@ -206,7 +142,7 @@ export async function createJobDraftService(jobPayload, options = {}) {
 
     const newJob = {
       id: `job_${Date.now()}`,
-      title: jobPayload?.title?.trim() || 'Software Development Engineer',
+      title: jobPayload?.title?.trim() || '',
       company_name: companyName,
       employer_name: companyName,
       company_logo: logoUrl || null,
@@ -220,8 +156,8 @@ export async function createJobDraftService(jobPayload, options = {}) {
         account_status: 'ACTIVE',
         trust_level: 'VERIFIED'
       },
-      category: jobPayload?.category || jobPayload?.department || 'Engineering',
-      industry: jobPayload?.industry || 'Information Technology',
+      category: jobPayload?.category || jobPayload?.department || '',
+      industry: jobPayload?.industry || '',
       workMode: jobPayload?.workMode || 'On-site',
       location: locationStr,
       employmentType: jobPayload?.employmentType || 'Full-time',
@@ -237,10 +173,10 @@ export async function createJobDraftService(jobPayload, options = {}) {
       salary_min: minSal,
       salary_max: maxSal,
       salary_period: jobPayload?.salaryType === 'PER_YEAR' ? 'year' : 'month',
-      description: jobPayload?.description || `${jobPayload?.title || 'Software Engineer'} role at ${companyName}.`,
+      description: jobPayload?.description || '',
       responsibilities: responsibilitiesText,
       responsibilitiesList: responsibilitiesArr,
-      skills: Array.isArray(jobPayload?.skills) && jobPayload.skills.length > 0 ? jobPayload.skills : ['React', 'Node.js', 'REST APIs', 'SQL'],
+      skills: Array.isArray(jobPayload?.skills) ? jobPayload.skills : [],
       status: isDraft ? 'DRAFT' : 'PENDING_REVIEW',
       status_label: isDraft ? 'Draft' : 'Pending Review',
       applicationsCount: 0,
@@ -259,7 +195,7 @@ export async function createJobDraftService(jobPayload, options = {}) {
         body: JSON.stringify({
           title: newJob.title,
           description: newJob.description,
-          industry: jobPayload?.industry || 'Information Technology',
+          industry: jobPayload?.industry || '',
           department: jobPayload?.department || '',
           category: newJob.category,
           workMode: newJob.workMode,
@@ -320,4 +256,32 @@ export async function createJobDraftService(jobPayload, options = {}) {
   } catch (err) {
     return { success: false, message: err.message };
   }
+}
+
+async function callJobApi(path, options, fallback) {
+  try {
+    const res = await authenticatedFetch(`${API_BASE_URL}/accounts/${path}`, options);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return { success: false, message: data.detail || fallback };
+    return { success: true, data };
+  } catch (err) {
+    console.warn("Job request failed:", err);
+    return { success: false, message: 'Network error. Please try again.' };
+  }
+}
+
+export function getRecruiterJobForEdit(jobId) {
+  return callJobApi(`recruiter/jobs/${jobId}/`, {}, 'Could not load this job.');
+}
+
+export function updateRecruiterJob(jobId, form) {
+  return callJobApi(`recruiter/jobs/${jobId}/`, { method: 'PATCH', body: JSON.stringify(form) }, 'Could not save the job.');
+}
+
+export function closeRecruiterJob(jobId) {
+  return callJobApi(`recruiter/jobs/${jobId}/close/`, { method: 'POST' }, 'Could not close the job.');
+}
+
+export function submitRecruiterJob(jobId) {
+  return callJobApi(`employer/jobs/${jobId}/submit/`, { method: 'POST' }, 'Could not submit the job.');
 }

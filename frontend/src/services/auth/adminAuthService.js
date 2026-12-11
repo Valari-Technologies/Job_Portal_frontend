@@ -133,7 +133,7 @@ function validateExpectedRole(userRole, expectedRole) {
   return null;
 }
 
-export async function loginAdmin({ email, password, expectedRole }) {
+export async function loginAdmin({ email, password, expectedRole, otp }) {
   try {
     const payload = {
       email: typeof email === 'string' ? email.trim() : '',
@@ -141,6 +141,9 @@ export async function loginAdmin({ email, password, expectedRole }) {
     };
     if (expectedRole) {
       payload.expected_role = expectedRole;
+    }
+    if (otp) {
+      payload.otp = otp;
     }
 
     const response = await fetch(`${API_BASE_URL}/accounts/login/`, {
@@ -163,7 +166,8 @@ export async function loginAdmin({ email, password, expectedRole }) {
 
       return {
         success: false,
-        message: errorMessage,
+        message: Array.isArray(errorMessage) ? errorMessage[0] : errorMessage,
+        otpRequired: [].concat(data?.code || []).includes('OTP_REQUIRED'),
       };
     }
 
