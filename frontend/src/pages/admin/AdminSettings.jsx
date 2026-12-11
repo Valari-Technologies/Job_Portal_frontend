@@ -228,16 +228,16 @@ export default function AdminSettings() {
   }
 
   return (
-    <div className="space-y-6 md:space-y-8 animate-fadeIn font-sans pb-10">
+    <div className="space-y-8 animate-fadeIn font-sans pb-10 max-w-5xl mx-auto">
       {/* Header title */}
-      <div>
+      <div className="border-b border-slate-150 pb-5">
         <div className="flex items-center gap-2.5">
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Settings</h1>
+          <h1 className="text-3xl font-black text-slate-900 tracking-tight">Account Settings</h1>
           <span className="rounded-md bg-purple-50 px-2 py-0.5 text-xs font-black uppercase tracking-wider text-[#4A1DDF] border border-purple-100">
             Live
           </span>
         </div>
-        <p className="text-sm font-medium text-slate-600 mt-1">
+        <p className="text-xs font-semibold text-slate-500 mt-1">
           Manage your administrator profile, operational preferences, notification channels, and account security.
         </p>
       </div>
@@ -257,61 +257,59 @@ export default function AdminSettings() {
         </div>
       )}
 
-      {/* Main settings panel */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 max-w-5xl items-start">
-        {/* Navigation Sidebar Panel */}
-        <div className="bg-white rounded-2xl border border-slate-200 p-2.5 flex flex-col gap-1.5 lg:col-span-1 shadow-2xs">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveSection('general');
-              setErrorMsg(null);
-            }}
-            className={`w-full text-left px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center gap-2.5 ${
-              activeSection === 'general'
-                ? 'bg-purple-50 text-[#4A1DDF] shadow-2xs'
-                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-            }`}
-          >
-            <UserCheck className="h-4.5 w-4.5 shrink-0" />
-            <span>General Settings</span>
-          </button>
+      {/* Horizontal Navigation Sub-Tabs (Matching Super Admin Account Settings Design) */}
+      <div className="flex items-center gap-1.5 sm:gap-2 border-b border-slate-200 overflow-x-auto pb-0.5 no-scrollbar scroll-smooth">
+        <button
+          type="button"
+          onClick={() => {
+            setActiveSection('general');
+            setErrorMsg(null);
+          }}
+          className={`-mb-px shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-3 text-xs font-extrabold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
+            activeSection === 'general'
+              ? 'border-[#4A1DDF] text-[#4A1DDF] bg-purple-50/50 rounded-t-xl shadow-2xs'
+              : 'border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 hover:bg-slate-50/50 rounded-t-xl'
+          }`}
+        >
+          <UserCheck className="h-4 w-4 shrink-0" />
+          <span>General</span>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setActiveSection('notifications');
-              setErrorMsg(null);
-            }}
-            className={`w-full text-left px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center gap-2.5 ${
-              activeSection === 'notifications'
-                ? 'bg-purple-50 text-[#4A1DDF] shadow-2xs'
-                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-            }`}
-          >
-            <Bell className="h-4.5 w-4.5 shrink-0" />
-            <span>Notifications</span>
-          </button>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveSection('notifications');
+            setErrorMsg(null);
+          }}
+          className={`-mb-px shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-3 text-xs font-extrabold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
+            activeSection === 'notifications'
+              ? 'border-[#4A1DDF] text-[#4A1DDF] bg-purple-50/50 rounded-t-xl shadow-2xs'
+              : 'border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 hover:bg-slate-50/50 rounded-t-xl'
+          }`}
+        >
+          <Bell className="h-4 w-4 shrink-0" />
+          <span>Notifications</span>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setActiveSection('security');
-              setErrorMsg(null);
-            }}
-            className={`w-full text-left px-4 py-3 rounded-xl text-sm font-bold transition-all cursor-pointer flex items-center gap-2.5 ${
-              activeSection === 'security'
-                ? 'bg-purple-50 text-[#4A1DDF] shadow-2xs'
-                : 'text-slate-600 hover:bg-slate-50 hover:text-slate-900'
-            }`}
-          >
-            <ShieldCheck className="h-4.5 w-4.5 shrink-0" />
-            <span>Security & Password</span>
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setActiveSection('security');
+            setErrorMsg(null);
+          }}
+          className={`-mb-px shrink-0 flex items-center gap-2 px-3.5 sm:px-4 py-3 text-xs font-extrabold border-b-2 transition-all whitespace-nowrap cursor-pointer ${
+            activeSection === 'security'
+              ? 'border-[#4A1DDF] text-[#4A1DDF] bg-purple-50/50 rounded-t-xl shadow-2xs'
+              : 'border-transparent text-slate-500 hover:text-slate-900 hover:border-slate-300 hover:bg-slate-50/50 rounded-t-xl'
+          }`}
+        >
+          <ShieldCheck className="h-4 w-4 shrink-0" />
+          <span>Security & Password</span>
+        </button>
+      </div>
 
-        {/* Content Panel Box */}
-        <div className="lg:col-span-3 bg-white rounded-2xl border border-slate-200 p-6 md:p-8 space-y-6 shadow-2xs">
+      {/* Content Panel Box */}
+      <div className="bg-white rounded-3xl border border-slate-200 p-6 sm:p-8 space-y-6 shadow-2xs">
           {/* TAB 1: GENERAL SETTINGS */}
           {activeSection === 'general' && (
             <form onSubmit={handleSaveGeneral} className="space-y-6">
@@ -660,7 +658,6 @@ export default function AdminSettings() {
               </div>
             </div>
           )}
-        </div>
       </div>
     </div>
   );

@@ -101,40 +101,41 @@ export default function RecruiterSettings() {
 
   return (
     <RecruiterLayout activeTab="settings">
-      <main className="p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
-        {/* Header */}
-        <RecruiterSettingsHeader />
+      <main className="p-4 md:p-8">
+        <div className="space-y-8 font-sans animate-fadeIn max-w-5xl mx-auto">
+          {/* Header */}
+          <RecruiterSettingsHeader />
 
-        {/* Main Settings Container: Left Nav + Right Active View */}
-        <div className="flex flex-col md:flex-row gap-6 items-start">
-          {/* Left Inner Navigation */}
+          {/* Horizontal Underline Navigation Tabs (Matching Super Admin Account Settings Design) */}
           <RecruiterSettingsNav activeTab={activeTab} />
 
-          {/* Right Active Tab Content */}
-          {activeTab === 'general' && (
-            <RecruiterGeneralSettings
-              serverSnapshot={generalData}
-              onSave={handleSaveGeneral}
-            />
-          )}
+          {/* Active Tab Content */}
+          <div className="w-full">
+            {activeTab === 'general' && (
+              <RecruiterGeneralSettings
+                serverSnapshot={generalData}
+                onSave={handleSaveGeneral}
+              />
+            )}
 
-          {activeTab === 'notifications' && (
-            <RecruiterNotificationSettings
-              serverSnapshot={notificationData}
-              onSave={handleSaveNotifications}
-            />
-          )}
+            {activeTab === 'notifications' && (
+              <RecruiterNotificationSettings
+                serverSnapshot={notificationData}
+                onSave={handleSaveNotifications}
+              />
+            )}
 
-          {activeTab === 'security' && (
-            <RecruiterSecuritySettings onUpdatePassword={handleUpdatePassword} />
-          )}
+            {activeTab === 'security' && (
+              <RecruiterSecuritySettings onUpdatePassword={handleUpdatePassword} />
+            )}
 
-          {activeTab === 'team' && (
-            <RecruiterTeamSettings
-              teamData={teamData}
-              onInviteMember={handleInviteTeamMember}
-            />
-          )}
+            {activeTab === 'team' && (
+              <RecruiterTeamSettings
+                teamData={teamData}
+                onInviteMember={handleInviteTeamMember}
+              />
+            )}
+          </div>
         </div>
       </main>
     </RecruiterLayout>
