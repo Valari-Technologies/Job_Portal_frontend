@@ -3,58 +3,14 @@ import Avatar from '../../shared/Avatar';
 
 export default function CandidateSidePanel({ 
   isOpen, 
-  onClose, 
-  panelType, 
-  panelTitle, 
-  candidate, 
-  onActionSubmit, 
-  onToast 
+  onClose,
+  panelTitle,
+  candidate,
+  onActionSubmit
 }) {
   const [activeTab, setActiveTab] = useState('profile');
-  const [formName, setFormName] = useState('');
-  const [formMobile, setFormMobile] = useState('');
-  const [formEmail, setFormEmail] = useState('');
-  const [formDistrict, setFormDistrict] = useState('Chennai District');
-  const [formCity, setFormCity] = useState('');
-  const [formJobType, setFormJobType] = useState('Full-time');
-  const [formCompletion, setFormCompletion] = useState(80);
 
   if (!isOpen) return null;
-
-  const handleSaveAddCandidate = (e) => {
-    e.preventDefault();
-    if (!formName || !formMobile || !formEmail) {
-      onToast('Please fill out all required fields.');
-      return;
-    }
-    const newCand = {
-      id: `usr_${Date.now()}`,
-      full_name: formName,
-      candidate_id: `CND-${Math.floor(100000 + Math.random() * 900000)}`,
-      mobile_number: formMobile,
-      email: formEmail,
-      status: 'Active',
-      last_active: 'Today, 10:45 AM',
-      applications: 0,
-      profile_completion: Number(formCompletion),
-      location: {
-        state: 'Tamil Nadu',
-        district: formDistrict,
-        city: formCity || 'Chennai'
-      },
-      preferred_job_type: formJobType,
-      skills: [],
-      created_at: new Date().toISOString()
-    };
-    onActionSubmit('ADD_SAVE', newCand);
-    onToast('Candidate added successfully.');
-    // reset form
-    setFormName('');
-    setFormMobile('');
-    setFormEmail('');
-    setFormCity('');
-    onClose();
-  };
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end">
@@ -94,10 +50,10 @@ export default function CandidateSidePanel({
 
             <div className="space-y-1 min-w-0 flex-1">
               <span className="text-xs font-black uppercase tracking-widest text-teal-700 bg-teal-50 px-2.5 py-1 rounded-md">
-                {panelType === 'ADD_CANDIDATE' ? 'Create profile' : 'Candidate Workspace'}
+                Candidate Workspace
               </span>
               <h2 className="text-xl font-black text-slate-800 tracking-tight leading-none mt-2 truncate">
-                {panelType === 'ADD_CANDIDATE' ? 'Add new candidate' : (candidate?.full_name || panelTitle)}
+                {candidate?.full_name || panelTitle}
               </h2>
               {candidate?.headline && (
                 <p className="text-xs font-bold text-teal-700 tracking-tight truncate mt-1">
@@ -110,108 +66,6 @@ export default function CandidateSidePanel({
 
         {/* Scrollable details view content */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          {panelType === 'ADD_CANDIDATE' ? (
-            /* Creation Form */
-            <form onSubmit={handleSaveAddCandidate} className="space-y-5">
-              <div className="space-y-1.5">
-                <label className="text-xs font-black text-slate-500 uppercase tracking-wider block">Full name *</label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Arun Kumar"
-                  value={formName}
-                  onChange={(e) => setFormName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base text-slate-800 focus:border-teal-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-black text-slate-500 uppercase tracking-wider block">Mobile number *</label>
-                <input
-                  type="tel"
-                  required
-                  placeholder="+91 98765 43210"
-                  value={formMobile}
-                  onChange={(e) => setFormMobile(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base text-slate-800 focus:border-teal-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-black text-slate-500 uppercase tracking-wider block">Email address *</label>
-                <input
-                  type="email"
-                  required
-                  placeholder="arunkumar@email.com"
-                  value={formEmail}
-                  onChange={(e) => setFormEmail(e.target.value)}
-                  className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base text-slate-800 focus:border-teal-500 focus:outline-none"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-black text-slate-500 uppercase tracking-wider block">District</label>
-                  <select
-                    value={formDistrict}
-                    onChange={(e) => setFormDistrict(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base text-slate-800 focus:border-teal-500 focus:outline-none bg-white"
-                  >
-                    <option value="Chennai District">Chennai District</option>
-                    <option value="Tiruvallur">Tiruvallur</option>
-                    <option value="Chengalpattu">Chengalpattu</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-black text-slate-500 uppercase tracking-wider block">City/Town</label>
-                  <input
-                    type="text"
-                    placeholder="Chennai"
-                    value={formCity}
-                    onChange={(e) => setFormCity(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base text-slate-800 focus:border-teal-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-1.5">
-                  <label className="text-xs font-black text-slate-500 uppercase tracking-wider block">Preferred job type</label>
-                  <select
-                    value={formJobType}
-                    onChange={(e) => setFormJobType(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base text-slate-800 focus:border-teal-500 focus:outline-none bg-white"
-                  >
-                    <option value="Full-time">Full-time</option>
-                    <option value="Part-time">Part-time</option>
-                    <option value="Contract">Contract</option>
-                    <option value="Internship">Internship</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <label className="text-xs font-black text-slate-500 uppercase tracking-wider block">Profile completion (%)</label>
-                  <input
-                    type="number"
-                    min="10"
-                    max="100"
-                    value={formCompletion}
-                    onChange={(e) => setFormCompletion(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-base text-slate-800 focus:border-teal-500 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full rounded-xl bg-teal-600 py-3 text-base font-extrabold text-white hover:bg-teal-700 mt-6 shadow-md shadow-teal-600/10 transition-colors"
-              >
-                Save Candidate
-              </button>
-            </form>
-          ) : (
-            /* Details view / Context Queue lists */
             <div className="space-y-6">
               {candidate ? (
                 <>
@@ -614,7 +468,6 @@ export default function CandidateSidePanel({
                 </div>
               )}
             </div>
-          )}
         </div>
       </div>
     </div>

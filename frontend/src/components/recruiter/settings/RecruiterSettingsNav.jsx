@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom';
-import { User, Bell, Shield, Users } from 'lucide-react';
+import { User, Bell, Shield } from 'lucide-react';
 
 export default function RecruiterSettingsNav({ activeTab }) {
   const navItems = [
     { id: 'general', label: 'General', icon: User, path: '/recruiter/settings/general' },
     { id: 'notifications', label: 'Notifications', icon: Bell, path: '/recruiter/settings/notifications' },
     { id: 'security', label: 'Security & 2FA', icon: Shield, path: '/recruiter/settings/security' },
-    { id: 'team', label: 'Team', icon: Users, path: '/recruiter/settings/team' },
   ];
 
   return (

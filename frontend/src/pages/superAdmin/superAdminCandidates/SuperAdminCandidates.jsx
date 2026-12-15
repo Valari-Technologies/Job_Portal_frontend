@@ -8,7 +8,6 @@ import { useNavigate } from 'react-router-dom';
 import CandidateFilters from '../../../components/superAdmin/superAdminCandidates/CandidateFilters';
 import CandidateTable from '../../../components/superAdmin/superAdminCandidates/CandidateTable';
 import CandidateSidePanel from '../../../components/superAdmin/superAdminCandidates/CandidateSidePanel';
-import CandidateModal from '../../../components/superAdmin/superAdminCandidates/CandidateModal';
 import SuperAdminPagination from '../../../components/superAdmin/common/SuperAdminPagination';
 import { downloadCsv } from '../../../utils/exportCsv';
 
@@ -19,7 +18,6 @@ export default function SuperAdminCandidates({ onToast }) {
   const [candidates, setCandidates] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [pickedCandidate, setSelectedCandidate] = useState(null);
-  const [modalOpen, setModalOpen] = useState(false);
 
   // Search & filter state values
   const [searchQuery, setSearchQuery] = useState('');
@@ -203,14 +201,9 @@ export default function SuperAdminCandidates({ onToast }) {
     setDeleteTarget(null);
   };
 
-  // Drawer panel save / action handler
+  // Drawer panel action handler
   const handleActionSubmit = (type, data) => {
-    if (type === 'ADD_SAVE') {
-      setCandidates(prev => [data, ...prev]);
-      setSelectedCandidate(data);
-    } else {
-      handleTriggerAction(type, data);
-    }
+    handleTriggerAction(type, data);
   };
 
   return (
@@ -342,12 +335,6 @@ export default function SuperAdminCandidates({ onToast }) {
           </div>
         </div>
       )}
-      {/* Candidate Modal Form Overlay */}
-      <CandidateModal 
-        isOpen={modalOpen} 
-        onClose={() => setModalOpen(false)} 
-        onToast={onToast} 
-      />
     </div>
   );
 }

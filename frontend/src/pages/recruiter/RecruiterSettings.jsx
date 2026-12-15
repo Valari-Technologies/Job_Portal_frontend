@@ -7,16 +7,13 @@ import RecruiterSettingsNav from '../../components/recruiter/settings/RecruiterS
 import RecruiterGeneralSettings from '../../components/recruiter/settings/general/RecruiterGeneralSettings';
 import RecruiterNotificationSettings from '../../components/recruiter/settings/notifications/RecruiterNotificationSettings';
 import RecruiterSecuritySettings from '../../components/recruiter/settings/security/RecruiterSecuritySettings';
-import RecruiterTeamSettings from '../../components/recruiter/settings/team/RecruiterTeamSettings';
 
 import {
   getGeneralSettings,
   updateGeneralSettings,
   getNotificationPreferences,
   updateNotificationPreferences,
-  changePassword,
-  getTeamMembers,
-  inviteTeamMember
+  changePassword
 } from '../../services/recruiter/recruiterSettingsService';
 import { useRecruiterUser } from '../../context/RecruiterUserContext';
 
@@ -29,7 +26,6 @@ export default function RecruiterSettings() {
   const getTabFromPath = (pathname) => {
     if (pathname.includes('/settings/notifications')) return 'notifications';
     if (pathname.includes('/settings/security')) return 'security';
-    if (pathname.includes('/settings/team')) return 'team';
     return 'general';
   };
 
@@ -45,7 +41,6 @@ export default function RecruiterSettings() {
   // State management
   const [generalData, setGeneralData] = useState(null);
   const [notificationData, setNotificationData] = useState(null);
-  const [teamData, setTeamData] = useState(null);
 
   // Load initial data from service boundary
   useEffect(() => {
@@ -55,10 +50,6 @@ export default function RecruiterSettings() {
 
       const notifs = await getNotificationPreferences();
       setNotificationData(notifs);
-
-
-      const team = await getTeamMembers();
-      setTeamData(team);
     }
     loadData();
   }, []);
@@ -75,9 +66,7 @@ export default function RecruiterSettings() {
     setGeneralData((prev) => ({
       ...prev,
       full_name: res.full_name,
-      avatar_url: res.avatar_url,
-      language: changes.language,
-      timezone: changes.timezone
+      avatar_url: res.avatar_url
     }));
     // Show the new name and photo in the header.
     refreshProfile();
@@ -85,18 +74,15 @@ export default function RecruiterSettings() {
 
   const handleSaveNotifications = async (changes) => {
     const res = await updateNotificationPreferences(changes);
-    if (!res.success) alert(res.message);
+    if (!res.success) {
+      alert(res.message);
+      return;
+    }
+    setNotificationData(res.prefs);
   };
 
   const handleUpdatePassword = async (payload) => {
     return changePassword(payload);
-  };
-
-  const handleInviteTeamMember = async (payload) => {
-    const res = await inviteTeamMember(payload);
-    if (!res.success) alert(res.message);
-    const updatedTeam = await getTeamMembers();
-    setTeamData(updatedTeam);
   };
 
   return (
@@ -127,13 +113,6 @@ export default function RecruiterSettings() {
 
             {activeTab === 'security' && (
               <RecruiterSecuritySettings onUpdatePassword={handleUpdatePassword} />
-            )}
-
-            {activeTab === 'team' && (
-              <RecruiterTeamSettings
-                teamData={teamData}
-                onInviteMember={handleInviteTeamMember}
-              />
             )}
           </div>
         </div>
