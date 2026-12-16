@@ -389,7 +389,8 @@ export async function getCandidateResumes() {
         fileName: r.title || r.fileName || 'Tailored_Resume.pdf',
         fileUrl: r.fileDataUrl || r.fileUrl || null,
         isPrimary: Boolean(r.isDefault || r.isBase),
-        uploadedAt: r.updatedAt ? formatApplicationDate(r.updatedAt) : 'Recently'
+        uploadedAt: r.updatedAt ? formatApplicationDate(r.updatedAt) : 'Recently',
+        isLocal: true
       }));
     } catch { return []; }
   })();
@@ -472,9 +473,15 @@ export async function submitCandidateApplication(payload) {
   try {
     const resumes = await getCandidateResumes();
     if (resumes && resumes.length > 0) {
-      const defaultRes = (activeResumeId ? resumes.find(r => Number(r.id) === Number(activeResumeId)) : null) ||
-                         resumes.find(r => r.isPrimary || r.is_default) || 
-                         resumes[0];
+      // Only server-saved resumes can be applied with; browser-only copies may be stale or from another account.
+      const serverResumes = resumes.filter(r => !r.isLocal);
+      const pool = serverResumes.length > 0 ? serverResumes : resumes;
+      if (activeResumeId && !pool.some(r => Number(r.id) === Number(activeResumeId))) {
+        activeResumeId = null;
+      }
+      const defaultRes = (activeResumeId ? pool.find(r => Number(r.id) === Number(activeResumeId)) : null) ||
+                         pool.find(r => r.isPrimary || r.is_default) || 
+                         pool[0];
       if (defaultRes) {
         if (!activeResumeId && defaultRes.id && !isNaN(Number(defaultRes.id))) {
           activeResumeId = Number(defaultRes.id);
@@ -557,6 +564,15 @@ export async function submitCandidateApplication(payload) {
     });
     let response = await send();
     let errData = null;
+
+    // A resume id that the server does not know (old/stale) must not block applying: retry with the saved default resume.
+    if (!response.ok && bodyData.resume_id) {
+      const firstErr = await response.clone().json().catch(() => ({}));
+      if (firstErr?.resume_id && /does not exist|belong/i.test(String(firstErr.resume_id))) {
+        bodyData.resume_id = null;
+        response = await send();
+      }
+    }
 
     // A job with screening questions is refused until they are answered.
     if (!response.ok) {

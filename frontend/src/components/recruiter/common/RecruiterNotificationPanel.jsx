@@ -68,7 +68,7 @@ export default function RecruiterNotificationPanel({ onClose, isMobile = false }
         navigate('/recruiter/company-profile');
         break;
       default:
-        navigate('/recruiter/notifications');
+        navigate(`/recruiter/notifications?selected=${encodeURIComponent(item.id)}`);
         break;
     }
   };
