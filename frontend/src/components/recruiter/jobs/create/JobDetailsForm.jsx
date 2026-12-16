@@ -10,7 +10,7 @@ import ScreeningQuestionsEditor from './ScreeningQuestionsEditor';
 import { checkRecruiterPlanStatus } from '../../../../services/recruiter/recruiterCommerceService';
 import { createJobDraftService, updateRecruiterJob } from '../../../../services/recruiter/recruiterJobsService';
 
-export default function JobDetailsForm({ editJobId }) {
+export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
   const navigate = useNavigate();
   const { jobDetails, setJobDetails } = useContext(JobWizardContext);
 
@@ -288,6 +288,11 @@ export default function JobDetailsForm({ editJobId }) {
 
   const saveEdit = async () => {
     if (isSavingEdit) return;
+    if (editNeedsReview && !window.confirm(
+      'This job is live. Saving will take it off the candidate listing until an admin approves it again. Save changes?'
+    )) {
+      return;
+    }
     setIsSavingEdit(true);
     setDraftFeedback(null);
     const res = await updateRecruiterJob(editJobId, formState);
@@ -296,7 +301,11 @@ export default function JobDetailsForm({ editJobId }) {
       setDraftFeedback({ type: 'error', text: res.message });
       return;
     }
-    navigate('/recruiter/jobs');
+    navigate('/recruiter/jobs', {
+      state: res.data?.sent_for_review
+        ? { notice: 'Your changes are saved. The job is now waiting for admin approval and will go live again once approved.' }
+        : undefined,
+    });
   };
 
   const handleNext = (e) => {

@@ -16,6 +16,7 @@ export default function RecruiterCandidateDetails() {
   
   const [candidateData, setCandidateData] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [statusError, setStatusError] = useState('');
 
   useEffect(() => {
     let active = true;
@@ -31,15 +32,16 @@ export default function RecruiterCandidateDetails() {
   }, [candidateId, applicationId]);
 
   const handleUpdateStatus = async (newStatus) => {
-    try {
-      await updateApplicationStatusService(applicationId, newStatus);
-      setCandidateData(prev => ({
-        ...prev,
-        application_status: newStatus
-      }));
-    } catch (err) {
-      console.error("Failed to update status", err);
+    setStatusError('');
+    const res = await updateApplicationStatusService(applicationId, newStatus);
+    if (!res.success) {
+      setStatusError(res.message);
+      return;
     }
+    setCandidateData(prev => ({
+      ...prev,
+      application_status: newStatus
+    }));
   };
 
   if (!candidateData) {
@@ -64,6 +66,12 @@ export default function RecruiterCandidateDetails() {
           currentStage={application_status}
           onUpdateStatus={handleUpdateStatus}
         />
+
+        {statusError && (
+          <p className="p-3.5 rounded-xl border text-xs font-extrabold bg-rose-50 border-rose-200 text-rose-800">
+            {statusError}
+          </p>
+        )}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left Column: Profile Card & Top Skills */}

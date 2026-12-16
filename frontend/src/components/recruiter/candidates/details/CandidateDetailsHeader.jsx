@@ -31,7 +31,7 @@ export default function CandidateDetailsHeader({ candidateName, currentTitle, cu
 
       {/* Contextual Action Buttons (Do NOT show Shortlist if already Shortlisted!) */}
       <div className="flex flex-wrap items-center gap-2.5">
-        {!isRejected && (
+        {!isRejected && !isSelected && (
           <button
             type="button"
             onClick={() => onUpdateStatus('REJECTED')}

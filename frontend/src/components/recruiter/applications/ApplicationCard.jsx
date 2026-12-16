@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import { MoreVertical, MapPin, Phone, Mail, FileText, Briefcase } from 'lucide-react';
 import ApplicationStatusBadge from './ApplicationStatusBadge';
+import { movesFrom } from './kanbanRules';
 
 export default function ApplicationCard({ application, onViewDetails, onUpdateStatus, isSelected = false, onToggleSelect }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const candidate = application?.candidate || {};
   const job = application?.job || {};
+
+  // Only the moves the server accepts are offered.
+  const moves = movesFrom(String(application?.status || '').toUpperCase());
+  const canMove = (target) => moves.includes(target);
 
   const skillsList = Array.isArray(candidate.skills) ? candidate.skills.slice(0, 3) : [];
 
@@ -75,41 +80,51 @@ export default function ApplicationCard({ application, onViewDetails, onUpdateSt
               >
                 View Full Profile & Resume
               </button>
-              <button
+              {canMove('UNDER_REVIEW') && (
+<button
                 type="button"
                 onClick={() => { setMenuOpen(false); onUpdateStatus(application.id, 'UNDER_REVIEW'); }}
                 className="w-full text-left px-3.5 py-2 hover:bg-amber-50 hover:text-amber-800 cursor-pointer"
               >
                 Mark as Under Review
               </button>
-              <button
+)}
+              {canMove('SHORTLISTED') && (
+<button
                 type="button"
                 onClick={() => { setMenuOpen(false); onUpdateStatus(application.id, 'SHORTLISTED'); }}
                 className="w-full text-left px-3.5 py-2 hover:bg-indigo-50 hover:text-[#3B00FF] cursor-pointer"
               >
                 Shortlist Candidate
               </button>
-              <button
+)}
+              {canMove('INTERVIEW') && (
+<button
                 type="button"
                 onClick={() => { setMenuOpen(false); onViewDetails(application); }}
                 className="w-full text-left px-3.5 py-2 hover:bg-purple-50 hover:text-[#3B00FF] cursor-pointer"
               >
                 Schedule Interview
               </button>
-              <button
+)}
+              {canMove('SELECTED') && (
+<button
                 type="button"
                 onClick={() => { setMenuOpen(false); onUpdateStatus(application.id, 'SELECTED'); }}
                 className="w-full text-left px-3.5 py-2 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer"
               >
                 Mark as Selected
               </button>
-              <button
+)}
+              {canMove('REJECTED') && (
+<button
                 type="button"
                 onClick={() => { setMenuOpen(false); onUpdateStatus(application.id, 'REJECTED'); }}
                 className="w-full text-left px-3.5 py-2 hover:bg-red-50 hover:text-red-600 text-red-600 cursor-pointer border-t border-slate-100"
               >
                 Reject Application
               </button>
+)}
             </div>
           )}
         </div>

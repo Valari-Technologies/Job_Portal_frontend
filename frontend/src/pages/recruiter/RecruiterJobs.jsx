@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { useLocation } from 'react-router-dom';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import RecruiterJobsHeader from '../../components/recruiter/jobs/RecruiterJobsHeader';
 import RecruiterJobsFilters from '../../components/recruiter/jobs/RecruiterJobsFilters';
@@ -7,6 +8,9 @@ import RecruiterJobsList from '../../components/recruiter/jobs/RecruiterJobsList
 import { getRecruiterJobsData, fetchRecruiterJobsFromApi } from '../../services/recruiter/recruiterJobsService';
 
 export default function RecruiterJobs() {
+  const location = useLocation();
+  // A message handed over by the page that sent us here (for example after saving an edit).
+  const notice = location.state?.notice || '';
   const [data, setData] = useState(() => getRecruiterJobsData());
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('All Statuses');
@@ -76,6 +80,12 @@ export default function RecruiterJobs() {
       <main className="p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
         {/* 1. Header (Title, Subtitle & Post New Job button) */}
         <RecruiterJobsHeader />
+
+        {notice && (
+          <p className="p-3.5 rounded-xl border text-xs font-extrabold bg-amber-50 border-amber-200 text-amber-900">
+            {notice}
+          </p>
+        )}
 
         {/* 2. Search & Filters Bar */}
         <RecruiterJobsFilters 

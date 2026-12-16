@@ -5,6 +5,7 @@ import {
   UserCheck, XCircle, Send, ExternalLink, Sparkles 
 } from 'lucide-react';
 import ApplicationStatusBadge from './ApplicationStatusBadge';
+import { movesFrom } from './kanbanRules';
 import { 
   scheduleRecruiterInterviewService, 
   sendRecruiterApplicationMessageService,
@@ -148,6 +149,10 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
   };
 
   const normalizedStatus = (currentStatus === 'VIEWED' || currentStatus === 'Under Review') ? 'UNDER_REVIEW' : currentStatus;
+  // Moves the server accepts from this stage; the other decision buttons stay off.
+  const allowedMoves = movesFrom(String(normalizedStatus || '').toUpperCase());
+  const moveProps = (target) => (allowedMoves.includes(target) || target === normalizedStatus ? {} : { disabled: true, title: 'Not available at this stage' });
+  const OFF = 'disabled:opacity-40 disabled:cursor-not-allowed';
 
   // Evaluation tracking steps
   const steps = [
@@ -451,7 +456,8 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
               <button
                 type="button"
                 onClick={() => onUpdateStatus(application.id, 'UNDER_REVIEW')}
-                className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center sm:flex-col sm:items-start justify-between sm:justify-start gap-2 ${
+                {...moveProps('UNDER_REVIEW')}
+                className={`${OFF} p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center sm:flex-col sm:items-start justify-between sm:justify-start gap-2 ${
                   (normalizedStatus === 'UNDER_REVIEW') 
                     ? 'bg-amber-100 border-amber-300 text-amber-950 font-black shadow-xs' 
                     : 'bg-white border-slate-200 text-slate-800 hover:border-amber-300 hover:bg-amber-50/50'
@@ -468,7 +474,8 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
               <button
                 type="button"
                 onClick={() => onUpdateStatus(application.id, 'SHORTLISTED')}
-                className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center sm:flex-col sm:items-start justify-between sm:justify-start gap-2 ${
+                {...moveProps('SHORTLISTED')}
+                className={`${OFF} p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center sm:flex-col sm:items-start justify-between sm:justify-start gap-2 ${
                   (normalizedStatus === 'SHORTLISTED') 
                     ? 'bg-indigo-100 border-indigo-300 text-[#3B00FF] font-black shadow-xs' 
                     : 'bg-white border-slate-200 text-slate-800 hover:border-indigo-300 hover:bg-indigo-50/50'
@@ -485,7 +492,8 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
               <button
                 type="button"
                 onClick={() => setIsScheduleModalOpen(true)}
-                className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center sm:flex-col sm:items-start justify-between sm:justify-start gap-2 ${
+                {...moveProps('INTERVIEW')}
+                className={`${OFF} p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center sm:flex-col sm:items-start justify-between sm:justify-start gap-2 ${
                   (normalizedStatus === 'INTERVIEW') 
                     ? 'bg-purple-100 border-purple-300 text-[#3B00FF] font-black shadow-xs' 
                     : 'bg-white border-slate-200 text-slate-800 hover:border-purple-300 hover:bg-purple-50/50'
@@ -502,7 +510,8 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
               <button
                 type="button"
                 onClick={() => setIsSelectConfirmOpen(true)}
-                className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center sm:flex-col sm:items-start justify-between sm:justify-start gap-2 ${
+                {...moveProps('SELECTED')}
+                className={`${OFF} p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center sm:flex-col sm:items-start justify-between sm:justify-start gap-2 ${
                   (normalizedStatus === 'SELECTED') 
                     ? 'bg-emerald-100 border-emerald-300 text-emerald-950 font-black shadow-xs' 
                     : 'bg-white border-slate-200 text-slate-800 hover:border-emerald-300 hover:bg-emerald-50/50'
@@ -519,7 +528,8 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
               <button
                 type="button"
                 onClick={() => onUpdateStatus(application.id, 'REJECTED')}
-                className={`p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center sm:flex-col sm:items-start justify-between sm:justify-start gap-2 ${
+                {...moveProps('REJECTED')}
+                className={`${OFF} p-3 rounded-2xl border text-left transition-all cursor-pointer flex items-center sm:flex-col sm:items-start justify-between sm:justify-start gap-2 ${
                   (normalizedStatus === 'REJECTED') 
                     ? 'bg-red-100 border-red-300 text-red-950 font-black shadow-xs' 
                     : 'bg-white border-slate-200 text-slate-800 hover:border-red-300 hover:bg-red-50/50'

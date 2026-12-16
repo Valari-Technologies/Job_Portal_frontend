@@ -25,8 +25,8 @@ export default function RecruiterEditJob() {
         <div className="border-b border-slate-150 pb-4">
           <h1 className="text-2xl md:text-3xl font-black text-indigo-950 tracking-tight">Edit Job</h1>
           <p className="text-sm font-medium text-slate-450 mt-1">
-            {current?.data?.status === 'PUBLISHED'
-              ? 'This job is live. Saving changes may send it for admin approval again.'
+            {current?.data?.edit_needs_review
+              ? 'This job is live. Saving changes will send it for admin approval again.'
               : 'Update the details of this vacancy.'}
           </p>
         </div>
@@ -37,9 +37,18 @@ export default function RecruiterEditJob() {
             {current.message}
           </p>
         )}
+        {current?.success && current.data.edit_needs_review && (
+          <div className="p-4 rounded-xl border bg-amber-50 border-amber-200 text-amber-900 text-xs font-bold space-y-1">
+            <p className="font-black">Heads up: this job will go back to review</p>
+            <p className="font-semibold">
+              When you save, the job is taken off the candidate listing until an admin approves it again.
+              Applications you already received stay safe.
+            </p>
+          </div>
+        )}
         {current?.success && (
           <JobWizardProvider key={jobId} initialDetails={current.data.form}>
-            <JobDetailsForm editJobId={jobId} />
+            <JobDetailsForm editJobId={jobId} editNeedsReview={Boolean(current.data.edit_needs_review)} />
           </JobWizardProvider>
         )}
       </main>

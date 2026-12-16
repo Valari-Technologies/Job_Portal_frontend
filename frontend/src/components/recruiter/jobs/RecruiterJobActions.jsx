@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, Send, XCircle, RotateCcw } from 'lucide-react';
+import { Pencil, Send, XCircle, RotateCcw, Copy } from 'lucide-react';
 import RecruiterJobShare from './RecruiterJobShare';
 import { closeRecruiterJob, submitRecruiterJob, getRecruiterJobForEdit } from '../../../services/recruiter/recruiterJobsService';
 
@@ -39,7 +39,7 @@ export default function RecruiterJobActions({ job, isExpired, onJobChanged }) {
     }
   };
 
-  // A repost is a new posting that starts from this job, with a new deadline.
+  // A repost or duplicate is a new posting that starts from this job, with a new deadline.
   const handleRepost = async () => {
     setIsBusy(true);
     const res = await getRecruiterJobForEdit(job.id);
@@ -74,6 +74,10 @@ export default function RecruiterJobActions({ job, isExpired, onJobChanged }) {
           <span>{status === 'REJECTED' ? 'Resubmit' : 'Submit'}</span>
         </button>
       )}
+      <button type="button" onClick={handleRepost} disabled={isBusy} className={PRIMARY} title="Start a new job from this one">
+        <Copy className="h-3.5 w-3.5" />
+        <span>Duplicate</span>
+      </button>
       {canClose && (
         <button type="button" onClick={handleClose} disabled={isBusy} className={DANGER}>
           <XCircle className="h-3.5 w-3.5" />
