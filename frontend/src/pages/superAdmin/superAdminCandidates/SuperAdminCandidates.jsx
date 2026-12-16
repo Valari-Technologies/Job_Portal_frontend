@@ -4,7 +4,7 @@ import {
   deleteCandidateService,
   updateUserStatusService
 } from '../../../services/superAdmin/superAdminService';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import CandidateFilters from '../../../components/superAdmin/superAdminCandidates/CandidateFilters';
 import CandidateTable from '../../../components/superAdmin/superAdminCandidates/CandidateTable';
 import CandidateSidePanel from '../../../components/superAdmin/superAdminCandidates/CandidateSidePanel';
@@ -13,6 +13,7 @@ import { downloadCsv } from '../../../utils/exportCsv';
 
 export default function SuperAdminCandidates({ onToast }) {
   const navigate = useNavigate();
+  const location = useLocation();
   // Empty State Rule: No candidate has registered yet. Connects later.
   // We initialize candidates as an empty list to represent no data connected.
   const [candidates, setCandidates] = useState([]);
@@ -52,6 +53,14 @@ export default function SuperAdminCandidates({ onToast }) {
       }
     }
   }, [searchQuery, selectedState, selectedDistrict, accountStatus]);
+
+  // Message left by the Add candidate page (for example a failed setup email).
+  const arrivalNotice = location.state?.notice;
+  useEffect(() => {
+    if (!arrivalNotice) return;
+    if (onToast) onToast(arrivalNotice);
+    navigate(location.pathname, { replace: true, state: null });
+  }, [arrivalNotice, onToast, navigate, location.pathname]);
 
   // Profile status filter: derived from each candidate's real (calculated) profile completion
   const visibleCandidates = useMemo(() => {

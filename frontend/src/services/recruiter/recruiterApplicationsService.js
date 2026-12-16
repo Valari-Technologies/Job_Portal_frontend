@@ -46,6 +46,9 @@ function getRecruiterAppsStorageKey() {
   return `tnjobz_recruiter_applications_${auth.email}`;
 }
 
+// The server calls it UNDER_REVIEW; older screens said VIEWED.
+const normalizeStatus = (status) => (status === 'VIEWED' ? 'UNDER_REVIEW' : status);
+
 export function formatApplicationsResponse(rawApps = [], backendMetrics = null) {
   const auth = getCurrentRecruiterAuth();
 
@@ -102,7 +105,7 @@ export function formatApplicationsResponse(rawApps = [], backendMetrics = null) 
     return {
       id: String(app.id),
       job_id: String(app.job_id || app.job?.id || ''),
-      status: app.status || 'APPLIED',
+      status: normalizeStatus(app.status) || 'APPLIED',
       match_score: app.match_score ?? null,
       match_details: app.match_details || null,
       current_ctc: app.current_ctc || '',
@@ -178,11 +181,13 @@ export function formatApplicationsResponse(rawApps = [], backendMetrics = null) 
       statuses: [
         { id: 'ALL', value: 'ALL', title: 'All Statuses', label: 'All Statuses' },
         { id: 'APPLIED', value: 'APPLIED', title: 'Applied', label: 'Applied' },
-        { id: 'VIEWED', value: 'VIEWED', title: 'Under Review', label: 'Under Review' },
+        { id: 'UNDER_REVIEW', value: 'UNDER_REVIEW', title: 'Under Review', label: 'Under Review' },
         { id: 'SHORTLISTED', value: 'SHORTLISTED', title: 'Shortlisted', label: 'Shortlisted' },
         { id: 'INTERVIEW', value: 'INTERVIEW', title: 'Interview', label: 'Interview' },
         { id: 'SELECTED', value: 'SELECTED', title: 'Selected', label: 'Selected' },
-        { id: 'REJECTED', value: 'REJECTED', title: 'Rejected', label: 'Rejected' }
+        { id: 'ACCEPTED', value: 'ACCEPTED', title: 'Offer Accepted', label: 'Offer Accepted' },
+        { id: 'REJECTED', value: 'REJECTED', title: 'Rejected', label: 'Rejected' },
+        { id: 'WITHDRAWN', value: 'WITHDRAWN', title: 'Withdrawn', label: 'Withdrawn' }
       ]
     },
     pagination: {
@@ -261,7 +266,7 @@ const APPLICATIONS_URL = `${API_BASE_URL}/accounts/recruiter/applications`;
  * Update application status (Under Review, Shortlisted, Selected, Rejected)
  */
 export async function updateApplicationStatusService(applicationId, newStatus) {
-  const normStatus = (newStatus === 'VIEWED') ? 'UNDER_REVIEW' : newStatus;
+  const normStatus = normalizeStatus(newStatus);
   try {
     const response = await authenticatedFetch(`${APPLICATIONS_URL}/${applicationId}/status/`, {
       method: 'PATCH',

@@ -42,7 +42,7 @@ export default function CandidateJobDetailsPage() {
       setIsLoading(true);
       setError(null);
       try {
-        const data = await getCandidateJobDetails(jobId);
+        const data = await getCandidateJobDetails(jobId, { countView: true });
         if (isMounted) {
           if (!data) {
             setError('This job posting is no longer available or was removed.');

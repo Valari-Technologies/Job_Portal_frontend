@@ -57,6 +57,7 @@ import RecruiterEditJob from './pages/recruiter/RecruiterEditJob';
 import RecruiterSelectPostingPlan from './pages/recruiter/RecruiterSelectPostingPlan';
 import RecruiterJobCheckout from './pages/recruiter/RecruiterJobCheckout';
 import RecruiterApplications from './pages/recruiter/RecruiterApplications';
+import RecruiterAnalytics from './pages/recruiter/RecruiterAnalytics';
 import RecruiterApplicationDetails from './pages/recruiter/RecruiterApplicationDetails';
 import RecruiterCandidates from './pages/recruiter/RecruiterCandidates';
 import RecruiterCandidateDetails from './pages/recruiter/RecruiterCandidateDetails';
@@ -306,6 +307,7 @@ export default function App() {
         <Route path="/recruiter/jobs/create/payment" element={<RecruiterJobCheckout />} />
         <Route path="/recruiter/applications" element={<RecruiterApplications />} />
         <Route path="/recruiter/applications/:applicationId" element={<RecruiterApplicationDetails />} />
+        <Route path="/recruiter/analytics" element={<RecruiterAnalytics />} />
         <Route path="/recruiter/candidates" element={<RecruiterCandidates />} />
         <Route path="/recruiter/candidates/:candidateId/application/:applicationId" element={<RecruiterCandidateDetails />} />
         <Route path="/recruiter/interviews" element={<RecruiterInterviews />} />

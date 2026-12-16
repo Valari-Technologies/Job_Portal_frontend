@@ -5,6 +5,7 @@ export default function ApplicationStatusBadge({ status }) {
       case 'Applied':
         return { label: 'Applied', style: 'bg-blue-50 text-blue-800 border-blue-200' };
       case 'VIEWED':
+      case 'UNDER_REVIEW':
       case 'Under Review':
         return { label: 'Under Review', style: 'bg-amber-50 text-amber-800 border-amber-200' };
       case 'SHORTLISTED':
@@ -16,6 +17,9 @@ export default function ApplicationStatusBadge({ status }) {
       case 'INTERVIEW':
       case 'Interview':
         return { label: 'Interview', style: 'bg-emerald-50 text-emerald-800 border-emerald-200' };
+      case 'ACCEPTED':
+      case 'Accepted':
+        return { label: 'Offer Accepted', style: 'bg-emerald-100 text-emerald-900 border-emerald-300' };
       case 'SELECTED':
       case 'Selected':
         return { label: 'Selected', style: 'bg-emerald-100 text-emerald-900 border-emerald-300' };

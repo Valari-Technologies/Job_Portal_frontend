@@ -4,6 +4,8 @@ import RecruiterApplicationsHeader from '../../components/recruiter/applications
 import ApplicationMetrics from '../../components/recruiter/applications/ApplicationMetrics';
 import ApplicationFilters from '../../components/recruiter/applications/ApplicationFilters';
 import ApplicationGrid from '../../components/recruiter/applications/ApplicationGrid';
+import ApplicationKanbanBoard from '../../components/recruiter/applications/ApplicationKanbanBoard';
+import { columnLabel } from '../../components/recruiter/applications/kanbanRules';
 import ApplicationDetailsDrawer from '../../components/recruiter/applications/ApplicationDetailsDrawer';
 import ApplicationBulkBar from '../../components/recruiter/applications/ApplicationBulkBar';
 import { 
@@ -14,6 +16,16 @@ import {
   exportRecruiterApplicationsService 
 } from '../../services/recruiter/recruiterApplicationsService';
 
+const VIEW_STORAGE_KEY = 'tnjobz_recruiter_applications_view';
+
+function readSavedView() {
+  try {
+    return localStorage.getItem(VIEW_STORAGE_KEY) === 'board' ? 'board' : 'list';
+  } catch {
+    return 'list';
+  }
+}
+
 export default function RecruiterApplications() {
   const [data, setData] = useState(() => getRecruiterApplicationsData());
   const [selectedStatus, setSelectedStatus] = useState('ALL');
@@ -23,6 +35,8 @@ export default function RecruiterApplications() {
   const [notice, setNotice] = useState(null);
   const [isBusy, setIsBusy] = useState(false);
   const [isExporting, setIsExporting] = useState(false);
+  const [viewMode, setViewMode] = useState(readSavedView);
+  const [scheduleOnOpen, setScheduleOnOpen] = useState(false);
 
   useEffect(() => {
     fetchRecruiterApplicationsFromApi().then(freshData => {
@@ -43,7 +57,19 @@ export default function RecruiterApplications() {
   const applications = data?.applications || [];
   const pagination = data?.pagination || { current_page: 1, total_pages: 1, total_items: 0, page_size: 12 };
 
-  const handleUpdateStatus = async (appId, newStatus) => {
+  const handleViewModeChange = (mode) => {
+    setViewMode(mode);
+    setNotice(null);
+    try { localStorage.setItem(VIEW_STORAGE_KEY, mode); } catch { /* browser storage is optional */ }
+  };
+
+  const closeDrawer = () => {
+    setSelectedApplication(null);
+    setScheduleOnOpen(false);
+  };
+
+  const handleUpdateStatus = async (appId, rawStatus) => {
+    const newStatus = rawStatus === 'VIEWED' ? 'UNDER_REVIEW' : rawStatus;
     const previousApps = data?.applications || [];
     const previousSelected = selectedApplication;
 
@@ -64,12 +90,29 @@ export default function RecruiterApplications() {
         setNotice({ type: 'error', text: res.message });
         setData(prev => ({ ...prev, applications: previousApps }));
         setSelectedApplication(previousSelected);
+        return false;
       }
+      return true;
     } catch (err) {
       console.error("Failed to update status", err);
       setData(prev => ({ ...prev, applications: previousApps }));
       setSelectedApplication(previousSelected);
+      return false;
     }
+  };
+
+  // A card was dropped on (or moved to) another column of the board.
+  const handleBoardMove = async (app, target) => {
+    const name = app.candidate?.full_name || 'Applicant';
+    if (target === 'INTERVIEW') {
+      // An interview needs a date, so open the schedule form instead.
+      setNotice({ type: 'success', text: `Schedule the interview for ${name} to move them to Interview.` });
+      setScheduleOnOpen(true);
+      setSelectedApplication(app);
+      return;
+    }
+    const ok = await handleUpdateStatus(app.id, target);
+    if (ok) setNotice({ type: 'success', text: `${name} moved to ${columnLabel(target)}. They have been informed.` });
   };
 
   const handlePageChange = (page) => {
@@ -81,8 +124,12 @@ export default function RecruiterApplications() {
 
   const selectedJob = jobs.find(j => (j.id === selectedJobId || j.value === selectedJobId));
 
+  const isBoard = viewMode === 'board';
+  // The board shows every stage, so the status filter only applies to the list.
+  const effectiveStatus = isBoard ? 'ALL' : selectedStatus;
+
   const filteredApplications = applications.filter(app => {
-    if (selectedStatus !== 'ALL' && app.status !== selectedStatus) return false;
+    if (effectiveStatus !== 'ALL' && app.status !== effectiveStatus) return false;
     if (selectedJobId !== 'ALL') {
       const appJobId = String(app.job?.id || app.job_id || '');
       if (appJobId !== String(selectedJobId)) return false;
@@ -127,7 +174,7 @@ export default function RecruiterApplications() {
   const handleExport = async () => {
     setIsExporting(true);
     setNotice(null);
-    const res = await exportRecruiterApplicationsService({ status: selectedStatus, jobId: selectedJobId, ids: selectedIds });
+    const res = await exportRecruiterApplicationsService({ status: effectiveStatus, jobId: selectedJobId, ids: isBoard ? [] : selectedIds });
     setIsExporting(false);
     if (!res.success) setNotice({ type: 'error', text: res.message });
   };
@@ -161,11 +208,14 @@ export default function RecruiterApplications() {
           onExport={handleExport}
           isExporting={isExporting}
           exportCount={filteredApplications.length}
-          selectedCount={selectedIds.length}
+          selectedCount={isBoard ? 0 : selectedIds.length}
+          viewMode={viewMode}
+          onViewModeChange={handleViewModeChange}
         />
 
+        {/* On the board there is nothing to tick, so only the notice shows. */}
         <ApplicationBulkBar
-          total={filteredApplications.length}
+          total={isBoard ? 0 : filteredApplications.length}
           selectedCount={selectedIds.length}
           onToggleAll={toggleSelectAll}
           onClear={() => setCheckedIds([])}
@@ -175,21 +225,32 @@ export default function RecruiterApplications() {
         />
 
         {/* 4. Applications Grid / Empty State */}
-        <ApplicationGrid 
-          applications={filteredApplications}
-          pagination={pagination}
-          onPageChange={handlePageChange}
-          onViewDetails={(app) => setSelectedApplication(app)}
-          onUpdateStatus={handleUpdateStatus}
-          selectedIds={selectedIds}
-          onToggleSelect={toggleSelect}
-        />
+        {isBoard ? (
+          <ApplicationKanbanBoard
+            applications={filteredApplications}
+            onViewDetails={(app) => setSelectedApplication(app)}
+            onMove={handleBoardMove}
+            onNotice={setNotice}
+          />
+        ) : (
+          <ApplicationGrid 
+            applications={filteredApplications}
+            pagination={pagination}
+            onPageChange={handlePageChange}
+            onViewDetails={(app) => setSelectedApplication(app)}
+            onUpdateStatus={handleUpdateStatus}
+            selectedIds={selectedIds}
+            onToggleSelect={toggleSelect}
+          />
+        )}
 
         {/* 5. Details Drawer */}
         {selectedApplication && (
           <ApplicationDetailsDrawer 
+            key={selectedApplication.id}
             application={selectedApplication}
-            onClose={() => setSelectedApplication(null)}
+            startWithSchedule={scheduleOnOpen}
+            onClose={closeDrawer}
             onUpdateStatus={handleUpdateStatus}
             onNoteAdded={handleNoteAdded}
           />

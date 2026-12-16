@@ -77,7 +77,7 @@ export default function ApplicationCard({ application, onViewDetails, onUpdateSt
               </button>
               <button
                 type="button"
-                onClick={() => { setMenuOpen(false); onUpdateStatus(application.id, 'VIEWED'); }}
+                onClick={() => { setMenuOpen(false); onUpdateStatus(application.id, 'UNDER_REVIEW'); }}
                 className="w-full text-left px-3.5 py-2 hover:bg-amber-50 hover:text-amber-800 cursor-pointer"
               >
                 Mark as Under Review

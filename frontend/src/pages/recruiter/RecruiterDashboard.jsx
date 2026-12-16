@@ -13,7 +13,8 @@ import {
   UserCheck,
   CheckCircle,
   Sparkles,
-  Eye
+  Eye,
+  BarChart3
 } from 'lucide-react';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import RecruiterMetricCard from '../../components/recruiter/dashboard/RecruiterMetricCard';
@@ -91,9 +92,18 @@ export default function RecruiterDashboard() {
       <main className="p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
         
         {/* Header Block */}
-        <div>
-          <h1 className="text-3xl font-bold text-indigo-950 tracking-tight">Overview</h1>
-          <p className="text-sm font-semibold text-slate-600 mt-1">Here's what's happening with your hiring pipeline today.</p>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+          <div>
+            <h1 className="text-3xl font-bold text-indigo-950 tracking-tight">Overview</h1>
+            <p className="text-sm font-semibold text-slate-600 mt-1">Here's what's happening with your hiring pipeline today.</p>
+          </div>
+          <Link
+            to="/recruiter/analytics"
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-xs font-bold text-slate-700 hover:border-[#3B00FF]/40 hover:text-[#3B00FF] transition-colors min-h-[44px] w-fit"
+          >
+            <BarChart3 className="h-4 w-4" />
+            <span>Hiring Analytics</span>
+          </Link>
         </div>
 
         {/* Welcome, Company Badge & Wallet Balance Banner (Responsive for both Mobile & Desktop) */}

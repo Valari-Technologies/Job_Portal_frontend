@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import {
   LayoutDashboard,
+  BarChart3,
   Briefcase,
   FileText,
   Users,
@@ -31,6 +32,7 @@ export default function RecruiterSidebar({ activeTab }) {
     { id: 'applications', label: 'Applications', icon: FileText, path: '/recruiter/applications' },
     { id: 'candidates', label: 'Candidates', icon: Users, path: '/recruiter/candidates' },
     { id: 'interviews', label: 'Interviews', icon: Calendar, path: '/recruiter/interviews' },
+    { id: 'analytics', label: 'Analytics', icon: BarChart3, path: '/recruiter/analytics' },
     { id: 'payments', label: 'Payments', icon: CreditCard, path: '/recruiter/payments' },
     { id: 'company-profile', label: 'Company Profile', icon: Building2, path: '/recruiter/company-profile' },
     { id: 'profile', label: 'My Profile', icon: User, path: '/recruiter/profile' },

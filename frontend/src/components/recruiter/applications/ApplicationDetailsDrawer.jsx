@@ -12,7 +12,7 @@ import {
 } from '../../../services/recruiter/recruiterApplicationsService';
 import ClockTimePicker from '../../shared/ClockTimePicker';
 
-export default function ApplicationDetailsDrawer({ application, onClose, onUpdateStatus, onNoteAdded }) {
+export default function ApplicationDetailsDrawer({ application, onClose, onUpdateStatus, onNoteAdded, startWithSchedule = false }) {
   const [internalNote, setInternalNote] = useState('');
   const [notesList, setNotesList] = useState(application?.recruiter_notes || []);
   const [noteError, setNoteError] = useState('');
@@ -20,7 +20,7 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
   
   // Modals state
   const [isPreviewResumeOpen, setIsPreviewResumeOpen] = useState(false);
-  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(false);
+  const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(startWithSchedule);
   const [isMessageModalOpen, setIsMessageModalOpen] = useState(false);
   const [isSelectConfirmOpen, setIsSelectConfirmOpen] = useState(false);
 

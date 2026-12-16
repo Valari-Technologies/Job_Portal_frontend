@@ -166,7 +166,13 @@ export default function AddCandidateForm() {
 
       const res = await createCandidateService(payload);
       if (res.success) {
-        navigate('/super-admin/candidates');
+        // The account exists even if the setup email failed, so say so on the list.
+        const emailFailed = formState.sendSetupEmail && res.data?.setup_email_sent === false;
+        navigate('/super-admin/candidates', {
+          state: emailFailed
+            ? { notice: `Candidate created, but the setup email to ${formState.email.trim()} could not be sent. Ask them to use "Forgot password" to set a password.` }
+            : undefined
+        });
       } else {
         setApiError(res.message || 'Failed to create candidate account.');
         if (res.errors) {

@@ -676,8 +676,10 @@ export async function getJobFilterOptions() {
 /**
  * Fetch Job Details by ID
  */
-export async function getCandidateJobDetails(jobId) {
-  const url = `${API_BASE_URL}/accounts/candidate/jobs/${jobId}/`;
+// countView: true only for the job page itself, so the recruiter's view count is not
+// inflated by the apply page or other screens that load the same job.
+export async function getCandidateJobDetails(jobId, { countView = false } = {}) {
+  const url = `${API_BASE_URL}/accounts/candidate/jobs/${jobId}/${countView ? '?view=1' : ''}`;
   const [, appliedJobIds, response] = await Promise.all([
     loadCompanyLogos(),
     getCandidateAppliedJobIds(),
