@@ -3,9 +3,11 @@ import { Link } from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { getProfilePhotoFromStorage, subscribeProfilePhoto } from '../../../services/admin/profilePhotoSync';
 import { getAuthenticatedUser } from '../../../services/auth/adminAuthService';
+import { getAdminUnreadCount } from '../../../services/admin/adminNotificationsService';
 
 export default function AdminHeader({ onMobileMenuToggle, searchPlaceholder = "Search anything..." }) {
   const [photo, setPhoto] = useState(() => getProfilePhotoFromStorage('current-admin'));
+  const [unreadCount, setUnreadCount] = useState(0);
 
   const user = getAuthenticatedUser();
   const displayName = user?.full_name || user?.fullName || user?.name || (user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : null) || user?.username || 'Admin';
@@ -14,6 +16,23 @@ export default function AdminHeader({ onMobileMenuToggle, searchPlaceholder = "S
 
   useEffect(() => {
     return subscribeProfilePhoto(setPhoto);
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const refreshCount = () => {
+      getAdminUnreadCount().then((res) => {
+        if (active) setUnreadCount(res.unread_count || 0);
+      });
+    };
+    refreshCount();
+    const timer = setInterval(refreshCount, 30000);
+    window.addEventListener('admin_notifications_updated', refreshCount);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      window.removeEventListener('admin_notifications_updated', refreshCount);
+    };
   }, []);
 
   return (
@@ -42,6 +61,11 @@ export default function AdminHeader({ onMobileMenuToggle, searchPlaceholder = "S
       <div className="flex items-center gap-5">
         <Link to="/admin/notifications" className="relative p-2.5 text-slate-600 hover:bg-slate-50 rounded-full focus:outline-none flex items-center justify-center">
           <Bell className="h-5 w-5" />
+          {unreadCount > 0 && (
+            <span className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold flex items-center justify-center leading-none">
+              {unreadCount > 99 ? '99+' : unreadCount}
+            </span>
+          )}
         </Link>
         <Link to="/admin/profile" className="flex items-center gap-2.5 select-none text-left cursor-pointer hover:opacity-85 transition-opacity">
           {photo ? (

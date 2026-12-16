@@ -48,6 +48,7 @@ import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminRecruiters from './pages/admin/AdminRecruiters';
 import AdminCreateRecruiter from './pages/admin/AdminCreateRecruiter';
 import AdminActivity from './pages/admin/AdminActivity';
+import AdminNotifications from './pages/admin/AdminNotifications';
 import AdminProfile from './pages/admin/AdminProfile';
 import AdminSettings from './pages/admin/AdminSettings';
 import RecruiterDashboard from './pages/recruiter/RecruiterDashboard';
@@ -348,6 +349,7 @@ export default function App() {
         <Route path="dashboard" element={<AdminDashboard />} />
         <Route path="recruiters" element={<AdminRecruiters />} />
         <Route path="recruiters/create" element={<AdminCreateRecruiter />} />
+        <Route path="notifications" element={<AdminNotifications />} />
         <Route path="activity" element={<AdminActivity />} />
         <Route path="profile" element={<AdminProfile />} />
         <Route path="settings" element={<AdminSettings />} />
