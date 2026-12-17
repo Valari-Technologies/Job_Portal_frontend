@@ -28,7 +28,7 @@ export default function RecruiterJobShare({ job, className }) {
         <Briefcase className="h-3.5 w-3.5" />
         <span>LinkedIn</span>
       </a>
-      <button type="button" onClick={copyLink} className={className}>
+      <button type="button" onClick={copyLink} className={className} data-keep-open="true">
         <Link2 className="h-3.5 w-3.5" />
         <span>{copied ? 'Copied' : 'Copy link'}</span>
       </button>

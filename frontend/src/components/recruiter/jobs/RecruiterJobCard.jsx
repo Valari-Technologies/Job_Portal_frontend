@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import RecruiterJobActions from './RecruiterJobActions';
-import { Calendar, Eye, MapPin, Briefcase, DollarSign, Building2, X } from 'lucide-react';
+import { Calendar, MapPin, Building2, X } from 'lucide-react';
 import { formatExperience, formatSalaryRange } from '../../../utils/jobDisplay';
 
 export default function RecruiterJobCard({ job, onJobChanged }) {
@@ -47,17 +47,12 @@ export default function RecruiterJobCard({ job, onJobChanged }) {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2">
-            <RecruiterJobActions job={job} isExpired={statusInfo.label === 'Expired'} onJobChanged={onJobChanged} />
-            <button
-              type="button"
-              onClick={() => setShowModal(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-indigo-600 bg-indigo-50 hover:bg-indigo-100 transition-colors cursor-pointer"
-            >
-              <Eye className="h-3.5 w-3.5" />
-              <span>View Details</span>
-            </button>
-          </div>
+          <RecruiterJobActions
+            job={job}
+            isExpired={statusInfo.label === 'Expired'}
+            onJobChanged={onJobChanged}
+            onViewDetails={() => setShowModal(true)}
+          />
         </div>
 
         <h3 className="text-lg font-bold text-slate-900 tracking-tight">{job.title}</h3>
@@ -65,7 +60,7 @@ export default function RecruiterJobCard({ job, onJobChanged }) {
         <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600">
           <div className="flex items-center gap-1.5">
             <MapPin className="h-3.5 w-3.5 text-slate-400" />
-            <span>{job.location || 'Munnar, Kerala'}</span>
+            <span>{job.location || 'Not specified'}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <Calendar className="h-3.5 w-3.5 text-slate-400" />
@@ -109,11 +104,11 @@ export default function RecruiterJobCard({ job, onJobChanged }) {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-150">
                   <span className="text-slate-400 font-bold block">Category</span>
-                  <span className="font-bold text-slate-800">{job.category || job.category_info?.name || 'Engineering'}</span>
+                  <span className="font-bold text-slate-800">{job.category || job.category_info?.name || 'Not specified'}</span>
                 </div>
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-150">
                   <span className="text-slate-400 font-bold block">Work Mode</span>
-                  <span className="font-bold text-slate-800">{job.workMode || job.work_mode_info?.name || 'On-site'}</span>
+                  <span className="font-bold text-slate-800">{job.workMode || job.work_mode_info?.name || 'Not specified'}</span>
                 </div>
                 <div className="bg-slate-50 p-3 rounded-xl border border-slate-150">
                   <span className="text-slate-400 font-bold block">Experience</span>
@@ -142,7 +137,7 @@ export default function RecruiterJobCard({ job, onJobChanged }) {
                   <Calendar className="h-4 w-4 text-slate-400 shrink-0" />
                   <div>
                     <span className="text-slate-400 font-bold block">Application Deadline</span>
-                    <span className="font-bold text-slate-800">{job.deadline || job.application_deadline || '2026-10-31'}</span>
+                    <span className="font-bold text-slate-800">{job.deadline || job.application_deadline || '-'}</span>
                   </div>
                 </div>
               </div>
