@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, Send, XCircle, RotateCcw, Copy } from 'lucide-react';
+import { Pencil, Send, XCircle, RotateCcw, Copy, BookmarkPlus } from 'lucide-react';
+import { saveJobTemplate } from '../../../services/engagementService';
 import RecruiterJobShare from './RecruiterJobShare';
 import { closeRecruiterJob, submitRecruiterJob, getRecruiterJobForEdit } from '../../../services/recruiter/recruiterJobsService';
 
@@ -52,12 +53,32 @@ export default function RecruiterJobActions({ job, isExpired, onJobChanged }) {
     navigate('/recruiter/jobs/create');
   };
 
+  const handleSaveTemplate = async () => {
+    const name = window.prompt('Template name', job.title);
+    if (!name?.trim()) return;
+    setIsBusy(true);
+    const loaded = await getRecruiterJobForEdit(job.id);
+    const res = loaded.success ? await saveJobTemplate(name.trim(), loaded.data.form) : loaded;
+    setIsBusy(false);
+    alert(res.success ? 'Template saved. You can pick it when you post a new job.' : res.message);
+  };
+
+  const templateButton = (
+    <button type="button" onClick={handleSaveTemplate} disabled={isBusy} className={PRIMARY}>
+      <BookmarkPlus className="h-3.5 w-3.5" />
+      <span>Save Template</span>
+    </button>
+  );
+
   if (isOver) {
     return (
-      <button type="button" onClick={handleRepost} disabled={isBusy} className={PRIMARY}>
-        <RotateCcw className="h-3.5 w-3.5" />
-        <span>Repost</span>
-      </button>
+      <>
+        <button type="button" onClick={handleRepost} disabled={isBusy} className={PRIMARY}>
+          <RotateCcw className="h-3.5 w-3.5" />
+          <span>Repost</span>
+        </button>
+        {templateButton}
+      </>
     );
   }
 
@@ -78,6 +99,7 @@ export default function RecruiterJobActions({ job, isExpired, onJobChanged }) {
         <Copy className="h-3.5 w-3.5" />
         <span>Duplicate</span>
       </button>
+      {templateButton}
       {canClose && (
         <button type="button" onClick={handleClose} disabled={isBusy} className={DANGER}>
           <XCircle className="h-3.5 w-3.5" />

@@ -10,7 +10,8 @@ import {
   Building2,
   Settings,
   LogOut,
-  User
+  User,
+  UserSearch
 } from 'lucide-react';
 import { useSidebarCollapse } from '../../shared/navigation/SidebarCollapseContext';
 import SidebarCollapseToggle from '../../shared/navigation/SidebarCollapseToggle';
@@ -31,6 +32,7 @@ export default function RecruiterSidebar({ activeTab }) {
     { id: 'jobs', label: 'Jobs', icon: Briefcase, path: '/recruiter/jobs' },
     { id: 'applications', label: 'Applications', icon: FileText, path: '/recruiter/applications' },
     { id: 'candidates', label: 'Candidates', icon: Users, path: '/recruiter/candidates' },
+    { id: 'candidate-search', label: 'Find Candidates', icon: UserSearch, path: '/recruiter/candidate-search' },
     { id: 'interviews', label: 'Interviews', icon: Calendar, path: '/recruiter/interviews' },
     { id: 'analytics', label: 'Analytics', icon: BarChart3, path: '/recruiter/analytics' },
     { id: 'payments', label: 'Payments', icon: CreditCard, path: '/recruiter/payments' },
@@ -72,7 +74,7 @@ export default function RecruiterSidebar({ activeTab }) {
               </div>
               <div className="min-w-0">
                 <h2 className="text-sm font-black text-slate-900 group-hover:text-indigo-600 tracking-tight leading-snug truncate">
-                  {fullName || "Jane Doe"}
+                  {fullName || "Recruiter"}
                 </h2>
                 <span className="text-xs font-bold text-indigo-600 tracking-wide block">Recruiter</span>
               </div>

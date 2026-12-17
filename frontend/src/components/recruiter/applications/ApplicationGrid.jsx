@@ -2,7 +2,7 @@ import ApplicationCard from './ApplicationCard';
 import ApplicationsEmptyState from './ApplicationsEmptyState';
 import ApplicationsPagination from './ApplicationsPagination';
 
-export default function ApplicationGrid({ applications, pagination, onPageChange, onViewDetails, onUpdateStatus, selectedIds = [], onToggleSelect }) {
+export default function ApplicationGrid({ applications, pagination, onPageChange, onViewDetails, onUpdateStatus, selectedIds = [], onToggleSelect, unread = {} }) {
   if (!applications || applications.length === 0) {
     return <ApplicationsEmptyState />;
   }
@@ -18,6 +18,7 @@ export default function ApplicationGrid({ applications, pagination, onPageChange
             onUpdateStatus={onUpdateStatus}
             isSelected={selectedIds.includes(String(app.id))}
             onToggleSelect={onToggleSelect}
+            unreadCount={unread[app.id] || 0}
           />
         ))}
       </div>

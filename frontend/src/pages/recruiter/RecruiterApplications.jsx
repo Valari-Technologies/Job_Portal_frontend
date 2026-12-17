@@ -8,6 +8,7 @@ import ApplicationKanbanBoard from '../../components/recruiter/applications/Appl
 import { columnLabel } from '../../components/recruiter/applications/kanbanRules';
 import ApplicationDetailsDrawer from '../../components/recruiter/applications/ApplicationDetailsDrawer';
 import ApplicationBulkBar from '../../components/recruiter/applications/ApplicationBulkBar';
+import { fetchUnreadMessages, sendBulkMessage } from '../../services/engagementService';
 import { 
   getRecruiterApplicationsData, 
   updateApplicationStatusService,
@@ -37,6 +38,22 @@ export default function RecruiterApplications() {
   const [isExporting, setIsExporting] = useState(false);
   const [viewMode, setViewMode] = useState(readSavedView);
   const [scheduleOnOpen, setScheduleOnOpen] = useState(false);
+  const [unread, setUnread] = useState({});
+
+  useEffect(() => {
+    let active = true;
+    fetchUnreadMessages().then((res) => {
+      if (active && res.success) setUnread(res.data.unread);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const handleMessagesRead = (appId) => setUnread((prev) => {
+    if (!prev[appId]) return prev;
+    const next = { ...prev };
+    delete next[appId];
+    return next;
+  });
 
   useEffect(() => {
     fetchRecruiterApplicationsFromApi().then(freshData => {
@@ -171,6 +188,21 @@ export default function RecruiterApplications() {
     setNotice({ type: 'success', text: done + skipped });
   };
 
+  const handleBulkMessage = async (message) => {
+    setIsBusy(true);
+    setNotice(null);
+    const res = await sendBulkMessage(selectedIds, message);
+    setIsBusy(false);
+    if (!res.success) {
+      setNotice({ type: 'error', text: res.message });
+      return false;
+    }
+    const skipped = res.data.skipped_count ? ` ${res.data.skipped_count} withdrawn application(s) skipped.` : '';
+    setNotice({ type: 'success', text: `Message sent to ${res.data.sent_count} applicant(s).${skipped}` });
+    setCheckedIds([]);
+    return true;
+  };
+
   const handleExport = async () => {
     setIsExporting(true);
     setNotice(null);
@@ -220,6 +252,7 @@ export default function RecruiterApplications() {
           onToggleAll={toggleSelectAll}
           onClear={() => setCheckedIds([])}
           onBulkStatus={handleBulkStatus}
+          onBulkMessage={handleBulkMessage}
           isBusy={isBusy}
           notice={notice}
         />
@@ -241,6 +274,7 @@ export default function RecruiterApplications() {
             onUpdateStatus={handleUpdateStatus}
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
+            unread={unread}
           />
         )}
 
@@ -253,6 +287,8 @@ export default function RecruiterApplications() {
             onClose={closeDrawer}
             onUpdateStatus={handleUpdateStatus}
             onNoteAdded={handleNoteAdded}
+            unreadCount={unread[selectedApplication.id] || 0}
+            onMessagesRead={handleMessagesRead}
           />
         )}
       </main>

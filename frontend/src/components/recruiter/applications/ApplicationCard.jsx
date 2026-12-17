@@ -3,7 +3,7 @@ import { MoreVertical, MapPin, Phone, Mail, FileText, Briefcase } from 'lucide-r
 import ApplicationStatusBadge from './ApplicationStatusBadge';
 import { movesFrom } from './kanbanRules';
 
-export default function ApplicationCard({ application, onViewDetails, onUpdateStatus, isSelected = false, onToggleSelect }) {
+export default function ApplicationCard({ application, onViewDetails, onUpdateStatus, isSelected = false, onToggleSelect, unreadCount = 0 }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const candidate = application?.candidate || {};
@@ -130,6 +130,11 @@ export default function ApplicationCard({ application, onViewDetails, onUpdateSt
         </div>
       </div>
 
+      {unreadCount > 0 && (
+        <span className="self-start inline-flex px-2 py-0.5 rounded-full bg-rose-500 text-white text-[10px] font-black">
+          {unreadCount} new message{unreadCount === 1 ? '' : 's'}
+        </span>
+      )}
       <div className="h-px bg-slate-100 w-full" />
 
       {/* Applied Role Info */}

@@ -8,12 +8,14 @@ import ApplicationStatusBadge from './ApplicationStatusBadge';
 import { movesFrom } from './kanbanRules';
 import { 
   scheduleRecruiterInterviewService, 
-  sendRecruiterApplicationMessageService,
   addRecruiterApplicationNoteService 
 } from '../../../services/recruiter/recruiterApplicationsService';
 import ClockTimePicker from '../../shared/ClockTimePicker';
+import ChatModal from '../../shared/ChatModal';
+import InterviewSlotsModal from './InterviewSlotsModal';
 
-export default function ApplicationDetailsDrawer({ application, onClose, onUpdateStatus, onNoteAdded, startWithSchedule = false }) {
+export default function ApplicationDetailsDrawer({ application, onClose, onUpdateStatus, onNoteAdded, startWithSchedule = false, unreadCount = 0, onMessagesRead }) {
+  const [isSlotsModalOpen, setIsSlotsModalOpen] = useState(false);
   const [internalNote, setInternalNote] = useState('');
   const [notesList, setNotesList] = useState(application?.recruiter_notes || []);
   const [noteError, setNoteError] = useState('');
@@ -37,10 +39,6 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
   const [scheduleError, setScheduleError] = useState('');
   const [isScheduling, setIsScheduling] = useState(false);
 
-  // Message modal state
-  const [messageContent, setMessageContent] = useState('');
-  const [isSendingMessage, setIsSendingMessage] = useState(false);
-  const [messageSuccessAlert, setMessageSuccessAlert] = useState(null);
 
   if (!application) return null;
 
@@ -126,23 +124,6 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
     }
   };
 
-  const handleSendMessage = async (e) => {
-    e.preventDefault();
-    if (!messageContent.trim()) return;
-    setIsSendingMessage(true);
-    try {
-      await sendRecruiterApplicationMessageService(application.id, messageContent.trim());
-      setMessageSuccessAlert('Message sent to candidate successfully!');
-      setTimeout(() => setMessageSuccessAlert(null), 3000);
-      setMessageContent('');
-      setIsMessageModalOpen(false);
-    } catch (err) {
-      console.error('Failed to send message:', err);
-    } finally {
-      setIsSendingMessage(false);
-    }
-  };
-
   const handleConfirmSelect = () => {
     onUpdateStatus(application.id, 'SELECTED');
     setIsSelectConfirmOpen(false);
@@ -208,13 +189,6 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
         {/* Content Body */}
         <div className="p-3.5 sm:p-6 space-y-5 sm:space-y-6 flex-1 min-w-0 overflow-x-hidden">
 
-          {/* Success Message Alert */}
-          {messageSuccessAlert && (
-            <div className="p-3.5 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-2 text-xs font-bold text-emerald-800 animate-fadeIn">
-              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-              <span>{messageSuccessAlert}</span>
-            </div>
-          )}
 
           {/* Applied Job & Position Card */}
           <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-3.5 sm:p-5 space-y-3 shadow-2xs">
@@ -403,8 +377,18 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
                 className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#3B00FF] hover:bg-indigo-50/50 transition-colors shadow-2xs cursor-pointer"
               >
                 <Send className="h-3.5 w-3.5 text-[#3B00FF]" />
-                Send Application Message
+                Messages{unreadCount > 0 ? ` (${unreadCount} new)` : ''}
               </button>
+              {['APPLIED', 'UNDER_REVIEW', 'SHORTLISTED'].includes(normalizedStatus) && (
+                <button
+                  type="button"
+                  onClick={() => setIsSlotsModalOpen(true)}
+                  className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#3B00FF] hover:bg-indigo-50/50 transition-colors shadow-2xs cursor-pointer"
+                >
+                  <Calendar className="h-3.5 w-3.5 text-[#3B00FF]" />
+                  Offer Time Slots
+                </button>
+              )}
             </div>
           </div>
 
@@ -925,58 +909,23 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
         </div>
       )}
 
-      {/* ================= MODAL 3: APPLICATION MESSAGE MODAL (PRD Section 25) ================= */}
+      {/* ================= MODAL 3: CHAT AND INTERVIEW TIMES ================= */}
       {isMessageModalOpen && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-slate-950/70 backdrop-blur-xs animate-fadeIn">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-md p-4 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto animate-scaleUp">
-            <div className="flex items-start justify-between border-b border-slate-150 pb-3">
-              <div>
-                <span className="text-[10px] font-black uppercase text-[#3B00FF] tracking-wider">PRD Section 25</span>
-                <h3 className="text-base font-black text-slate-900">Application Message</h3>
-                <p className="text-xs font-bold text-slate-500">To: {candidate.full_name} ({candidate.email})</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsMessageModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSendMessage} className="space-y-4">
-              <div>
-                <label className="text-xs font-bold text-slate-700 block mb-1">Message Content</label>
-                <textarea
-                  rows={4}
-                  value={messageContent}
-                  onChange={(e) => setMessageContent(e.target.value)}
-                  placeholder="Type interview instructions, additional questions, or joining details..."
-                  required
-                  className="w-full rounded-xl border border-slate-200 p-3 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#3B00FF]"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => setIsMessageModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={isSendingMessage}
-                  className="px-5 py-2 rounded-xl bg-[#3B00FF] text-white text-xs font-black hover:bg-[#3000E0] shadow-md shadow-[#3B00FF]/20 flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Send className="h-3.5 w-3.5" />
-                  <span>{isSendingMessage ? 'Sending...' : 'Send Message'}</span>
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <ChatModal
+          side="recruiter"
+          applicationId={application.id}
+          title={candidate.full_name || 'Candidate'}
+          subtitle={job.title}
+          onClose={() => setIsMessageModalOpen(false)}
+          onRead={onMessagesRead ? () => onMessagesRead(application.id) : undefined}
+        />
+      )}
+      {isSlotsModalOpen && (
+        <InterviewSlotsModal
+          applicationId={application.id}
+          candidateName={candidate.full_name || 'The candidate'}
+          onClose={() => setIsSlotsModalOpen(false)}
+        />
       )}
 
       {/* ================= MODAL 4: CONFIRM SELECT / HIRE ================= */}

@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import RecruiterCandidatesHeader from '../../components/recruiter/candidates/RecruiterCandidatesHeader';
 import RecruiterCandidateFilters from '../../components/recruiter/candidates/RecruiterCandidateFilters';
@@ -95,6 +96,10 @@ export default function RecruiterCandidates() {
           onToggleFilters={() => setFiltersOpen(true)}
           activeFiltersCount={activeFiltersCount}
         />
+
+        <Link to="/recruiter/candidate-search" className="inline-flex w-fit items-center gap-1.5 px-4 py-2 rounded-xl bg-[#3B00FF] text-white text-xs font-black hover:bg-[#3000E0]">
+          Find New Candidates
+        </Link>
 
         {/* 2. Candidates Grid / Empty State */}
         <RecruiterCandidateGrid 

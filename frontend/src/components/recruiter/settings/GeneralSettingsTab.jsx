@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ChevronDown, User } from 'lucide-react';
 
 export default function GeneralSettingsTab({ initialData, onSave }) {
-  const [fullName, setFullName] = useState(initialData?.full_name || 'Jane Doe');
+  const [fullName, setFullName] = useState(initialData?.full_name || '');
   const [email, setEmail] = useState(initialData?.email || 'jane.doe@nexusrecruit.com');
   const [language, setLanguage] = useState(initialData?.language || 'English (US)');
   const [timezone, setTimezone] = useState(initialData?.timezone || 'Pacific Time (PT)');

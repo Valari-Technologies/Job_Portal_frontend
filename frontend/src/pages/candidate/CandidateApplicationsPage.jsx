@@ -8,6 +8,8 @@ import {
   getStatusConfig 
 } from '../../services/candidate/candidateApplicationsService';
 import { getCandidateOnboardingStatus } from '../../services/candidate/candidateOnboardingService';
+import { fetchCandidateEngagement } from '../../services/engagementService';
+import ApplicationEngagement from '../../components/candidate/applications/ApplicationEngagement';
 import { 
   ArrowLeft, 
   FolderKanban, 
@@ -37,6 +39,8 @@ export default function CandidateApplicationsPage() {
   const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  // Unread messages and interview times waiting, keyed by application id.
+  const [engagement, setEngagement] = useState({});
 
   // 1. Check Onboarding Guard (Allow direct access)
   useEffect(() => {
@@ -117,6 +121,20 @@ export default function CandidateApplicationsPage() {
     loadData();
     return () => { isMounted = false; };
   }, [isCheckingOnboarding, activeTab]);
+
+  useEffect(() => {
+    let active = true;
+    fetchCandidateEngagement().then((res) => {
+      if (active && res.success) setEngagement(res.data.applications);
+    });
+    return () => { active = false; };
+  }, []);
+
+  const refreshEngagement = async ({ booked } = {}) => {
+    const res = await fetchCandidateEngagement();
+    if (res.success) setEngagement(res.data.applications);
+    if (booked) await loadApplicationsData();
+  };
 
   // Render Status Badge using central normalized statusConfig
   const renderStatusBadge = (status) => {
@@ -601,6 +619,10 @@ export default function CandidateApplicationsPage() {
                       </div>
                     );
                   })()}
+
+                  {engagement[String(app.id)] && app.status !== 'WITHDRAWN' && (
+                    <ApplicationEngagement application={app} info={engagement[String(app.id)]} onChanged={refreshEngagement} />
+                  )}
 
                   {/* Applied Date & View Details Link */}
                   <div className="pt-3 border-t border-slate-150 flex items-center justify-between text-xs">

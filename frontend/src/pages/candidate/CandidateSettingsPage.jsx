@@ -35,6 +35,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import TwoFactorCard from '../../components/shared/TwoFactorCard';
+import RecruiterVisibilityCard from '../../components/candidate/settings/RecruiterVisibilityCard';
 
 export default function CandidateSettingsPage() {
   const navigate = useNavigate();
@@ -227,24 +228,6 @@ export default function CandidateSettingsPage() {
     });
   };
 
-  const handlePrivacyVisibilityChange = (val) => {
-    setIsDirty(true);
-    setSettings(prev => {
-      const updatedPrivacy = {
-        ...(prev?.privacy || {}),
-        profileVisibility: val
-      };
-      const updated = {
-        ...prev,
-        privacy: updatedPrivacy
-      };
-      saveStoredPreferences(updated);
-      updateCandidateGeneralSettings({
-        settingsPayload: { privacy: updatedPrivacy }
-      }).catch(err => console.warn('Auto-save privacy failed:', err));
-      return updated;
-    });
-  };
 
   // Action: Save General Settings & Profile Summary
   const handleSaveGeneralSettings = async () => {
@@ -852,87 +835,7 @@ export default function CandidateSettingsPage() {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 
                 {/* Profile Visibility Card */}
-                <div className="lg:col-span-6 bg-white border border-slate-200 p-6 sm:p-7 rounded-3xl space-y-4 shadow-2xs">
-                  <div className="flex items-center gap-2">
-                    <Eye className="h-5 w-5 text-[#3B00FF]" />
-                    <h3 className="text-base sm:text-lg font-black text-slate-900">
-                      Profile Visibility
-                    </h3>
-                  </div>
-
-                  <div className="space-y-3">
-                    {/* Option 1: Public */}
-                    <div 
-                      onClick={() => handlePrivacyVisibilityChange('PUBLIC')}
-                      className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 ${
-                        settings?.privacy?.profileVisibility === 'PUBLIC'
-                          ? 'border-[#3B00FF] bg-indigo-50/40 ring-1 ring-[#3B00FF]'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="visibility"
-                        checked={settings?.privacy?.profileVisibility === 'PUBLIC'}
-                        onChange={() => handlePrivacyVisibilityChange('PUBLIC')}
-                        className="mt-0.5 text-[#3B00FF] focus:ring-[#3B00FF]"
-                      />
-                      <div>
-                        <h4 className="text-xs font-black text-slate-900">Public</h4>
-                        <p className="text-[11px] font-semibold text-slate-500">Visible to anyone, including search engines.</p>
-                      </div>
-                    </div>
-
-                    {/* Option 2: Only Recruiters [Recommended] */}
-                    <div 
-                      onClick={() => handlePrivacyVisibilityChange('RECRUITERS_ONLY')}
-                      className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 relative ${
-                        settings?.privacy?.profileVisibility === 'RECRUITERS_ONLY'
-                          ? 'border-[#3B00FF] bg-indigo-50/40 ring-1 ring-[#3B00FF]'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="visibility"
-                        checked={settings?.privacy?.profileVisibility === 'RECRUITERS_ONLY'}
-                        onChange={() => handlePrivacyVisibilityChange('RECRUITERS_ONLY')}
-                        className="mt-0.5 text-[#3B00FF] focus:ring-[#3B00FF]"
-                      />
-                      <div>
-                        <div className="flex items-center gap-2">
-                          <h4 className="text-xs font-black text-slate-900">Only Recruiters</h4>
-                          <span className="px-2 py-0.5 rounded-md bg-indigo-100 text-[#3B00FF] text-[10px] font-black">
-                            Recommended
-                          </span>
-                        </div>
-                        <p className="text-[11px] font-semibold text-slate-500">Visible only to verified employers on the platform.</p>
-                      </div>
-                    </div>
-
-                    {/* Option 3: Private */}
-                    <div 
-                      onClick={() => handlePrivacyVisibilityChange('PRIVATE')}
-                      className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-start gap-3 ${
-                        settings?.privacy?.profileVisibility === 'PRIVATE'
-                          ? 'border-[#3B00FF] bg-indigo-50/40 ring-1 ring-[#3B00FF]'
-                          : 'border-slate-200 bg-white hover:border-slate-300'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="visibility"
-                        checked={settings?.privacy?.profileVisibility === 'PRIVATE'}
-                        onChange={() => handlePrivacyVisibilityChange('PRIVATE')}
-                        className="mt-0.5 text-[#3B00FF] focus:ring-[#3B00FF]"
-                      />
-                      <div>
-                        <h4 className="text-xs font-black text-slate-900">Private</h4>
-                        <p className="text-[11px] font-semibold text-slate-500">Visible only to you and applied companies.</p>
-                      </div>
-                    </div>
-                  </div>
-                </div>
+                <RecruiterVisibilityCard />
 
                 {/* Right Stack: Danger Zone Card */}
                 <div className="lg:col-span-6">
