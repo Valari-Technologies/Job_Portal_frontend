@@ -1,16 +1,22 @@
 import { useState, useEffect } from 'react';
 import { Search, Bell, Settings, User, Zap } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useRecruiterUser } from '../../../context/RecruiterUserContext';
 import RecruiterNotificationPanel from './RecruiterNotificationPanel';
 import RecruiterAccountMenu from './RecruiterAccountMenu';
 import { checkRecruiterPlanStatus } from '../../../services/recruiter/recruiterCommerceService';
 
 export default function RecruiterHeader() {
+  const navigate = useNavigate();
+  const location = useLocation();
   const { profile, unreadCount } = useRecruiterUser();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showAccountMenu, setShowAccountMenu] = useState(false);
   const [planStatus, setPlanStatus] = useState(() => checkRecruiterPlanStatus());
+  const [candidateQuery, setCandidateQuery] = useState(() => {
+    const params = new URLSearchParams(location.search);
+    return location.pathname === '/recruiter/candidate-search' ? (params.get('q') || '') : '';
+  });
 
   useEffect(() => {
     const handleCommerceUpdate = () => {
@@ -20,20 +26,29 @@ export default function RecruiterHeader() {
     return () => window.removeEventListener('recruiter_commerce_updated', handleCommerceUpdate);
   }, []);
 
+  const handleCandidateSearch = (e) => {
+    e.preventDefault();
+    const trimmed = candidateQuery.trim();
+    navigate(trimmed ? `/recruiter/candidate-search?q=${encodeURIComponent(trimmed)}` : '/recruiter/candidate-search');
+  };
+
   const { fullName } = profile.identity || {};
   const { profilePhotoUrl } = profile.recruiterProfile || {};
 
   return (
     <header className="hidden lg:flex h-16 items-center justify-between px-6 bg-white border-b border-slate-150 shrink-0 sticky top-0 z-30 font-sans">
-      {/* Search Input */}
-      <div className="relative w-80">
+      {/* Find Candidate Search Input */}
+      <form onSubmit={handleCandidateSearch} className="relative w-80">
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
-        <input 
-          type="text"
-          placeholder="Search candidates, jobs..."
+        <input
+          type="search"
+          aria-label="Find Candidate"
+          placeholder="Find Candidate"
+          value={candidateQuery}
+          onChange={(e) => setCandidateQuery(e.target.value)}
           className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-9 pr-3 py-2 text-sm font-medium text-slate-900 placeholder-slate-400 focus:outline-none focus:border-indigo-600 focus:bg-white transition-colors"
         />
-      </div>
+      </form>
 
       {/* Header Actions */}
       <div className="flex items-center gap-3.5 relative">

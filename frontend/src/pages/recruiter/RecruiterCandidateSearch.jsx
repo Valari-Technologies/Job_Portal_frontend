@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Search, MapPin, Briefcase, GraduationCap, Mail, Phone, FileText, X } from 'lucide-react';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import { searchCandidates, contactCandidate } from '../../services/engagementService';
@@ -10,8 +11,14 @@ const EMPTY = { q: '', skills: '', location: '', min_exp: '', max_exp: '', max_s
 const liveJobs = (data) => (data?.jobs || []).filter((job) => String(job.status).toUpperCase() === 'PUBLISHED');
 
 export default function RecruiterCandidateSearch() {
-  const [form, setForm] = useState(EMPTY);
-  const [query, setQuery] = useState({ filters: EMPTY, page: 1, run: 0 });
+  const [searchParams] = useSearchParams();
+  const urlQ = searchParams.get('q') || '';
+  return <RecruiterCandidateSearchInner key={urlQ} initialQ={urlQ} />;
+}
+
+function RecruiterCandidateSearchInner({ initialQ }) {
+  const [form, setForm] = useState(() => ({ ...EMPTY, q: initialQ }));
+  const [query, setQuery] = useState(() => ({ filters: { ...EMPTY, q: initialQ }, page: 1, run: 0 }));
   const [result, setResult] = useState(null);
   const [jobs, setJobs] = useState(() => liveJobs(getRecruiterJobsData()));
   const [target, setTarget] = useState(null);

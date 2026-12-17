@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Bell, CheckCheck, FileText, Calendar, CreditCard, Briefcase, Building2, ChevronRight, Sparkles, Filter, X, Clock } from 'lucide-react';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
@@ -58,6 +58,15 @@ function RecruiterNotificationsContent() {
   const [filter, setFilter] = useState('all'); // 'all' or 'unread'
   const [activeNotification, setActiveNotification] = useState(null);
 
+  const handleCloseModal = useCallback(() => {
+    setActiveNotification(null);
+    if (selectedId) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('selected');
+      setSearchParams(next, { replace: true });
+    }
+  }, [selectedId, searchParams, setSearchParams]);
+
   useEffect(() => {
     if (!selectedId || !(notifications || []).length) return;
     const match = notifications.find((n) => String(n.id) === String(selectedId));
@@ -78,7 +87,7 @@ function RecruiterNotificationsContent() {
     };
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  });
+  }, [activeNotification, handleCloseModal]);
 
   const filteredNotifications = (notifications || []).filter(item => {
     if (filter === 'unread') return !item.is_read;
@@ -101,15 +110,6 @@ function RecruiterNotificationsContent() {
       markAsRead(item.id);
     }
     setActiveNotification(item);
-  };
-
-  const handleCloseModal = () => {
-    setActiveNotification(null);
-    if (selectedId) {
-      const next = new URLSearchParams(searchParams);
-      next.delete('selected');
-      setSearchParams(next, { replace: true });
-    }
   };
 
   return (
