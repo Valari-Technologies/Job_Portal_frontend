@@ -50,7 +50,7 @@ export default function RecruiterJobActions({ job, isExpired, onJobChanged }) {
       return;
     }
     sessionStorage.setItem('tnjobz_wizard_job_details', JSON.stringify({ ...res.data.form, deadline: '' }));
-    navigate('/recruiter/jobs/create');
+    navigate('/recruiter/jobs/create', { state: { keepDraft: true } });
   };
 
   const handleSaveTemplate = async () => {

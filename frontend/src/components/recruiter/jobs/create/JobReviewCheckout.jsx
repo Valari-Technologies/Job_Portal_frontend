@@ -117,7 +117,7 @@ export default function JobReviewCheckout() {
               </div>
               <button
                 type="button"
-                onClick={() => navigate('/recruiter/jobs/create')}
+                onClick={() => navigate('/recruiter/jobs/create', { state: { keepDraft: true } })}
                 className="text-xs font-extrabold text-indigo-600 hover:underline"
               >
                 Edit
@@ -245,7 +245,7 @@ export default function JobReviewCheckout() {
       <div className="flex items-center justify-between pt-6 border-t border-slate-100">
         <button
           type="button"
-          onClick={() => navigate(isUsingActiveCredits ? '/recruiter/jobs/create' : '/recruiter/jobs/create/plan')}
+          onClick={() => navigate(isUsingActiveCredits ? '/recruiter/jobs/create' : '/recruiter/jobs/create/plan', { state: { keepDraft: true } })}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />

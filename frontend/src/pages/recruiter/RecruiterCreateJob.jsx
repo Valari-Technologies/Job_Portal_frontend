@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useLocation, useNavigationType } from 'react-router-dom';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import JobPostingStepper from '../../components/recruiter/jobs/create/JobPostingStepper';
 import JobDetailsForm from '../../components/recruiter/jobs/create/JobDetailsForm';
@@ -6,6 +7,16 @@ import JobTemplatePicker from '../../components/recruiter/jobs/create/JobTemplat
 import { JobWizardProvider } from '../../components/recruiter/jobs/create/JobWizardProvider';
 
 export default function RecruiterCreateJob() {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  // A new posting starts empty. The unfinished form is kept only when coming back
+  // to it (browser back or refresh, a Back/Edit button of a later step) or when
+  // Duplicate/Repost filled it. Runs before the form below reads it.
+  useState(() => {
+    if (navigationType !== 'POP' && !location.state?.keepDraft) {
+      sessionStorage.removeItem('tnjobz_wizard_job_details');
+    }
+  });
   // Bumped after a template is chosen so the form starts again from it.
   const [version, setVersion] = useState(0);
 

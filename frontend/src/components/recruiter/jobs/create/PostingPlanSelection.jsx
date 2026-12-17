@@ -174,7 +174,7 @@ export default function PostingPlanSelection({ source }) {
       <div className="flex items-center justify-between pt-6 border-t border-slate-100">
         <button
           type="button"
-          onClick={() => navigate(isPaymentsMode ? '/recruiter/payments' : '/recruiter/jobs/create')}
+          onClick={() => navigate(isPaymentsMode ? '/recruiter/payments' : '/recruiter/jobs/create', { state: { keepDraft: true } })}
           className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-50 transition-colors cursor-pointer"
         >
           <ArrowLeft className="h-4 w-4" />
