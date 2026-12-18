@@ -24,6 +24,8 @@ const defaultFallbackContext = {
     companySummary: null
   },
   notifications: [],
+  unreadNotifications: [],
+  totalNotificationCount: 0,
   unreadCount: 0,
   isLoadingNotifications: false,
   notificationError: null,
@@ -50,6 +52,8 @@ export function RecruiterUserProvider({ children }) {
   });
 
   const [notifications, setNotifications] = useState([]);
+  const [unreadNotifications, setUnreadNotifications] = useState([]);
+  const [totalNotificationCount, setTotalNotificationCount] = useState(0);
   const [unreadCount, setUnreadCount] = useState(0);
   const [isLoadingNotifications, setIsLoadingNotifications] = useState(false);
   const [notificationError, setNotificationError] = useState(null);
@@ -73,9 +77,11 @@ export function RecruiterUserProvider({ children }) {
     try {
       const data = await getRecruiterNotifications(params);
       const items = data?.results || [];
+      const unreadItems = data?.unread_results || items.filter(n => !n.is_read);
       setNotifications(items);
-      const unread = items.filter(n => !n.is_read).length;
-      setUnreadCount(data?.unread_count ?? unread);
+      setUnreadNotifications(unreadItems);
+      setTotalNotificationCount(data?.total_count ?? items.length);
+      setUnreadCount(data?.unread_count ?? unreadItems.length);
     } catch (err) {
       console.error("Failed to load recruiter notifications:", err);
       setNotificationError("Unable to load notifications. Please try again.");
@@ -95,9 +101,11 @@ export function RecruiterUserProvider({ children }) {
         const notifData = await getRecruiterNotifications();
         if (isMounted && notifData) {
           const items = notifData.results || [];
+          const unreadItems = notifData.unread_results || items.filter(n => !n.is_read);
           setNotifications(items);
-          const unread = items.filter(n => !n.is_read).length;
-          setUnreadCount(notifData.unread_count ?? unread);
+          setUnreadNotifications(unreadItems);
+          setTotalNotificationCount(notifData.total_count ?? items.length);
+          setUnreadCount(notifData.unread_count ?? unreadItems.length);
         }
       } catch (err) {
         console.error("Initialization error:", err);
@@ -168,6 +176,7 @@ export function RecruiterUserProvider({ children }) {
     setNotifications((prev) =>
       prev.map(n => n.id === id ? { ...n, is_read: true } : n)
     );
+    setUnreadNotifications((prev) => prev.filter(n => n.id !== id));
     setUnreadCount((prev) => Math.max(0, prev - 1));
 
     try {
@@ -181,6 +190,7 @@ export function RecruiterUserProvider({ children }) {
   // Mark all notifications read
   const handleMarkAllAsRead = async () => {
     setNotifications((prev) => prev.map(n => ({ ...n, is_read: true })));
+    setUnreadNotifications([]);
     setUnreadCount(0);
 
     try {
@@ -196,6 +206,8 @@ export function RecruiterUserProvider({ children }) {
       value={{
         profile,
         notifications,
+        unreadNotifications,
+        totalNotificationCount,
         unreadCount,
         isLoadingNotifications,
         notificationError,

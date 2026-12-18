@@ -20,16 +20,34 @@ export async function getRecruiterNotifications(params = {}) {
   if (params.search) query.append('search', params.search);
   if (params.page) query.append('page', params.page);
 
+  const unreadQuery = new URLSearchParams();
+  unreadQuery.append('unread_only', 'true');
+  if (params.category && params.category !== 'all') unreadQuery.append('category', params.category);
+  if (params.search) unreadQuery.append('search', params.search);
+
   try {
-    const [listRes, countRes] = await Promise.all([
+    const requests = [
       authenticatedFetch(`${API_BASE_URL}/accounts/notifications/?${query.toString()}`),
       authenticatedFetch(`${API_BASE_URL}/accounts/notifications/unread-count/`),
-    ]);
+    ];
+    if (!params.unread_only) {
+      requests.push(
+        authenticatedFetch(`${API_BASE_URL}/accounts/notifications/?${unreadQuery.toString()}`)
+      );
+    }
+
+    const [listRes, countRes, unreadRes] = await Promise.all(requests);
 
     if (listRes.ok) {
       const data = await listRes.json();
       const items = Array.isArray(data) ? data : (data.results || []);
-      let unreadCount = items.filter(n => !n.is_read).length;
+      let unreadItems = items.filter(n => !n.is_read);
+      if (unreadRes && unreadRes.ok) {
+        const unreadData = await unreadRes.json().catch(() => ({}));
+        unreadItems = Array.isArray(unreadData) ? unreadData : (unreadData.results || unreadItems);
+      }
+
+      let unreadCount = unreadItems.length;
       if (countRes.ok) {
         const countData = await countRes.json().catch(() => ({}));
         if (typeof countData.unread_count === 'number') {
@@ -37,14 +55,20 @@ export async function getRecruiterNotifications(params = {}) {
         }
       }
 
+      const pageSize = data.page_size || params.page_size || 10;
+      const totalItems = data.count ?? items.length;
+
       return {
         results: items,
+        unread_results: unreadItems,
         unread_count: unreadCount,
+        total_count: totalItems,
         pagination: {
           current_page: params.page || 1,
-          total_pages: data.count ? Math.ceil(data.count / (data.page_size || 10)) : 1,
-          total_items: data.count || items.length,
-          page_size: data.page_size || params.page_size || 10,
+          total_pages: totalItems ? Math.ceil(totalItems / pageSize) : 1,
+          total_items: totalItems,
+          page_size: pageSize,
+          has_next: Boolean(data.next),
         },
       };
     }
@@ -54,12 +78,15 @@ export async function getRecruiterNotifications(params = {}) {
 
   return {
     results: [],
+    unread_results: [],
     unread_count: 0,
+    total_count: 0,
     pagination: {
       current_page: params.page || 1,
       total_pages: 1,
       total_items: 0,
       page_size: params.page_size || 10,
+      has_next: false,
     },
   };
 }

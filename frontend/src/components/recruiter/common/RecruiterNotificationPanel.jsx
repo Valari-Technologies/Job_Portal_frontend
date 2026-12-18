@@ -5,7 +5,7 @@ import { useRecruiterUser } from '../../../context/RecruiterUserContext';
 
 export default function RecruiterNotificationPanel({ onClose, isMobile = false }) {
   const navigate = useNavigate();
-  const { notifications, unreadCount, markAsRead, markAllAsRead } = useRecruiterUser();
+  const { notifications, unreadNotifications, totalNotificationCount, unreadCount, markAsRead, markAllAsRead } = useRecruiterUser();
   const [filter, setFilter] = useState('all'); // 'all' or 'unread'
   const panelRef = useRef(null);
 
@@ -28,10 +28,7 @@ export default function RecruiterNotificationPanel({ onClose, isMobile = false }
     };
   }, [onClose]);
 
-  const filteredNotifications = notifications.filter(item => {
-    if (filter === 'unread') return !item.is_read;
-    return true;
-  });
+  const filteredNotifications = filter === 'unread' ? (unreadNotifications || []) : (notifications || []);
 
   const getCategoryIcon = (refType) => {
     switch (refType) {
@@ -134,7 +131,7 @@ export default function RecruiterNotificationPanel({ onClose, isMobile = false }
               : 'text-slate-600 hover:bg-slate-50'
           }`}
         >
-          All ({notifications.length})
+          All ({totalNotificationCount || notifications.length})
         </button>
         <button
           type="button"

@@ -54,7 +54,7 @@ function RecruiterNotificationsContent() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedId = searchParams.get('selected');
-  const { notifications, unreadCount, isLoadingNotifications, notificationError, markAsRead, markAllAsRead, refreshNotifications } = useRecruiterUser();
+  const { notifications, unreadNotifications, totalNotificationCount, unreadCount, isLoadingNotifications, notificationError, markAsRead, markAllAsRead, refreshNotifications } = useRecruiterUser();
   const [filter, setFilter] = useState('all'); // 'all' or 'unread'
   const [activeNotification, setActiveNotification] = useState(null);
 
@@ -68,15 +68,17 @@ function RecruiterNotificationsContent() {
   }, [selectedId, searchParams, setSearchParams]);
 
   useEffect(() => {
-    if (!selectedId || !(notifications || []).length) return;
-    const match = notifications.find((n) => String(n.id) === String(selectedId));
+    if (!selectedId) return;
+    const pool = [...(notifications || []), ...(unreadNotifications || [])];
+    if (!pool.length) return;
+    const match = pool.find((n) => String(n.id) === String(selectedId));
     if (match) {
       setActiveNotification(match);
       if (!match.is_read) {
         markAsRead(match.id);
       }
     }
-  }, [selectedId, notifications, markAsRead]);
+  }, [selectedId, notifications, unreadNotifications, markAsRead]);
 
   useEffect(() => {
     if (!activeNotification) return undefined;
@@ -89,10 +91,7 @@ function RecruiterNotificationsContent() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [activeNotification, handleCloseModal]);
 
-  const filteredNotifications = (notifications || []).filter(item => {
-    if (filter === 'unread') return !item.is_read;
-    return true;
-  });
+  const filteredNotifications = filter === 'unread' ? (unreadNotifications || []) : (notifications || []);
 
   const getCategoryIcon = (refType) => {
     switch (refType) {
@@ -155,7 +154,7 @@ function RecruiterNotificationsContent() {
                 : 'bg-slate-50 text-slate-600 hover:bg-slate-100'
             }`}
           >
-            All ({(notifications || []).length})
+            All ({totalNotificationCount || (notifications || []).length})
           </button>
           <button
             type="button"
