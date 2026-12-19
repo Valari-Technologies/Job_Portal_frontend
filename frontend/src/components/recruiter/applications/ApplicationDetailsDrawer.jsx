@@ -13,9 +13,13 @@ import {
 import ClockTimePicker from '../../shared/ClockTimePicker';
 import ChatModal from '../../shared/ChatModal';
 import InterviewSlotsModal from './InterviewSlotsModal';
+import OfferModal from './OfferModal';
 
-export default function ApplicationDetailsDrawer({ application, onClose, onUpdateStatus, onNoteAdded, startWithSchedule = false, unreadCount = 0, onMessagesRead }) {
+const OFFER_LABEL = { PENDING: 'Pending', ACCEPTED: 'Accepted', DECLINED: 'Declined', WITHDRAWN: 'Withdrawn', EXPIRED: 'Expired' };
+
+export default function ApplicationDetailsDrawer({ application, onClose, onUpdateStatus, onNoteAdded, startWithSchedule = false, unreadCount = 0, onMessagesRead, onOfferChanged }) {
   const [isSlotsModalOpen, setIsSlotsModalOpen] = useState(false);
+  const [isOfferOpen, setIsOfferOpen] = useState(false);
   const [internalNote, setInternalNote] = useState('');
   const [notesList, setNotesList] = useState(application?.recruiter_notes || []);
   const [noteError, setNoteError] = useState('');
@@ -379,6 +383,16 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
                 <Send className="h-3.5 w-3.5 text-[#3B00FF]" />
                 Messages{unreadCount > 0 ? ` (${unreadCount} new)` : ''}
               </button>
+              {(application.offer || ['SHORTLISTED', 'INTERVIEW', 'SELECTED'].includes(normalizedStatus)) && (
+                <button
+                  type="button"
+                  onClick={() => setIsOfferOpen(true)}
+                  className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#3B00FF] hover:bg-indigo-50/50 transition-colors shadow-2xs cursor-pointer"
+                >
+                  <FileText className="h-3.5 w-3.5 text-[#3B00FF]" />
+                  {application.offer ? `Offer: ${OFFER_LABEL[application.offer.status]}` : 'Send Offer'}
+                </button>
+              )}
               {['APPLIED', 'UNDER_REVIEW', 'SHORTLISTED'].includes(normalizedStatus) && (
                 <button
                   type="button"
@@ -918,6 +932,14 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
           subtitle={job.title}
           onClose={() => setIsMessageModalOpen(false)}
           onRead={onMessagesRead ? () => onMessagesRead(application.id) : undefined}
+        />
+      )}
+      {isOfferOpen && (
+        <OfferModal
+          applicationId={application.id}
+          candidateName={candidate.full_name || 'The candidate'}
+          onClose={() => setIsOfferOpen(false)}
+          onChanged={(change) => onOfferChanged?.(application.id, change)}
         />
       )}
       {isSlotsModalOpen && (

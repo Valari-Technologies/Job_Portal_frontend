@@ -170,13 +170,16 @@ export default function CandidateApplicationsPage() {
       };
     }
     if (['SELECTED', 'ACCEPTED', 'HIRED', 'OFFER_ACCEPTED'].includes(st)) {
+      const accepted = ['ACCEPTED', 'OFFER_ACCEPTED'].includes(st);
       return {
         steps,
         activeIndex: 3,
         isRejected: false,
         isSelected: true,
-        title: 'Offer / Selected',
-        subtitle: app?.remarks || 'Congratulations! You have been selected for this position.'
+        title: accepted ? 'Offer Accepted' : 'Offer / Selected',
+        subtitle: accepted
+          ? 'You accepted the offer. The recruiter will share the joining formalities.'
+          : (app?.remarks || 'Congratulations! You have been selected for this position.')
       };
     }
     if (st === 'SHORTLISTED') {

@@ -36,6 +36,16 @@ export const cancelSlots = (applicationId) =>
 export const fetchCandidateEngagement = () => call('candidate/engagement/');
 export const bookSlot = (slotId) => post(`candidate/interview-slots/${slotId}/book/`, {}, 'Could not book this time.');
 
+// Job offers
+export const fetchOffers = (applicationId) =>
+  call(`recruiter/applications/${applicationId}/offer/`, {}, 'Could not load the offers.');
+export const sendOffer = (applicationId, payload) =>
+  post(`recruiter/applications/${applicationId}/offer/`, payload, 'Could not send the offer.');
+export const withdrawOffer = (applicationId) =>
+  call(`recruiter/applications/${applicationId}/offer/`, { method: 'DELETE' }, 'Could not withdraw the offer.');
+export const respondToOffer = (offerId, action, reason = '') =>
+  post(`candidate/offers/${offerId}/respond/`, { action, reason }, 'Could not send your answer.');
+
 // Candidate search
 export const searchCandidates = (params) => {
   const query = new URLSearchParams(
@@ -48,6 +58,18 @@ export const contactCandidate = (id, payload) =>
 export const fetchVisibility = () => call('candidate/visibility/');
 export const saveVisibility = (visible) =>
   call('candidate/visibility/', { method: 'PUT', body: { visible } }, 'Could not save your choice.');
+
+// Talent pool
+export const fetchTalentPool = () => call('recruiter/talent-folders/', {}, 'Could not load your folders.');
+export const createTalentFolder = (name) => post('recruiter/talent-folders/', { name }, 'Could not create the folder.');
+export const renameTalentFolder = (id, name) =>
+  call(`recruiter/talent-folders/${id}/`, { method: 'PATCH', body: { name } }, 'Could not rename the folder.');
+export const deleteTalentFolder = (id) =>
+  call(`recruiter/talent-folders/${id}/`, { method: 'DELETE' }, 'Could not delete the folder.');
+export const saveCandidate = (id, folderId = null) =>
+  call(`recruiter/saved-candidates/${id}/`, { method: 'PUT', body: { folder_id: folderId } }, 'Could not save this candidate.');
+export const unsaveCandidate = (id) =>
+  call(`recruiter/saved-candidates/${id}/`, { method: 'DELETE' }, 'Could not remove this candidate.');
 
 // Job templates
 export const fetchJobTemplates = () => call('recruiter/job-templates/', {}, 'Could not load templates.');

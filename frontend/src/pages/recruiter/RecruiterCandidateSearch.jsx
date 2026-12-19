@@ -1,12 +1,29 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Search, MapPin, Briefcase, GraduationCap, Mail, Phone, FileText, X } from 'lucide-react';
+import { Search, MapPin, Briefcase, GraduationCap, Mail, Phone, FileText, X, Bookmark, Pencil, Trash2, FolderPlus } from 'lucide-react';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
-import { searchCandidates, contactCandidate } from '../../services/engagementService';
+import {
+  searchCandidates, contactCandidate, fetchTalentPool, createTalentFolder, renameTalentFolder,
+  deleteTalentFolder, saveCandidate, unsaveCandidate,
+} from '../../services/engagementService';
 import { getRecruiterJobsData, fetchRecruiterJobsFromApi } from '../../services/recruiter/recruiterJobsService';
 
 const FIELD = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:border-[#3B00FF] focus:bg-white focus:outline-none min-h-[38px]';
-const EMPTY = { q: '', skills: '', location: '', min_exp: '', max_exp: '', max_salary: '', contacted: false };
+const EMPTY = { q: '', skills: '', location: '', min_exp: '', max_exp: '', max_salary: '', contacted: false, pool: '' };
+
+// pool is '' (everyone), 'saved', 'unfiled' or a folder id.
+const poolParams = (pool) => {
+  if (pool === 'saved') return { saved: '1' };
+  if (pool) return { folder: pool };
+  return {};
+};
+const inPool = (candidate, pool) => {
+  if (!pool) return true;
+  if (pool === 'saved') return candidate.saved;
+  if (pool === 'unfiled') return candidate.saved && candidate.folder_id == null;
+  return candidate.folder_id === Number(pool);
+};
+const CHIP = 'px-3 py-1.5 rounded-xl border text-xs font-bold cursor-pointer transition-colors';
 
 const liveJobs = (data) => (data?.jobs || []).filter((job) => String(job.status).toUpperCase() === 'PUBLISHED');
 
@@ -27,14 +44,23 @@ function RecruiterCandidateSearchInner({ initialQ }) {
   const [contactError, setContactError] = useState('');
   const [notice, setNotice] = useState('');
   const [isSending, setIsSending] = useState(false);
+  const [pool, setPool] = useState(null);
+  const [poolError, setPoolError] = useState('');
 
   useEffect(() => {
     let active = true;
-    searchCandidates({ ...query.filters, contacted: query.filters.contacted ? '1' : '', page: query.page }).then((res) => {
+    const { pool: poolFilter, ...filters } = query.filters;
+    searchCandidates({ ...filters, ...poolParams(poolFilter), contacted: filters.contacted ? '1' : '', page: query.page }).then((res) => {
       if (active) setResult({ ...res, query });
     });
     return () => { active = false; };
   }, [query]);
+
+  useEffect(() => {
+    let active = true;
+    fetchTalentPool().then((res) => { if (active && res.success) setPool(res.data); });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -49,6 +75,67 @@ function RecruiterCandidateSearchInner({ initialQ }) {
   const pages = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
   const set = (key, value) => setForm((prev) => ({ ...prev, [key]: value }));
   const run = (filters, page = 1) => setQuery((prev) => ({ filters, page, run: prev.run + 1 }));
+
+  const pick = (value) => {
+    const next = { ...form, pool: value };
+    setForm(next);
+    run(next);
+  };
+
+  // Keeps the card in step with a save, move or removal, and drops it if it no longer fits the open folder.
+  const applyPool = (candidateId, saved, folderId, summary) => {
+    setPool((prev) => ({ ...prev, ...summary }));
+    setResult((prev) => {
+      const wanted = prev.query.filters.pool;
+      const results = prev.data.results
+        .map((c) => (c.id === candidateId ? { ...c, saved, folder_id: folderId } : c))
+        .filter((c) => c.id !== candidateId || inPool(c, wanted));
+      const removed = prev.data.results.length - results.length;
+      return { ...prev, data: { ...prev.data, results, total: prev.data.total - removed } };
+    });
+  };
+
+  const toggleSaved = async (c) => {
+    setPoolError('');
+    const res = c.saved ? await unsaveCandidate(c.id) : await saveCandidate(c.id);
+    if (!res.success) return setPoolError(res.message);
+    applyPool(c.id, res.data.saved, res.data.folder_id, res.data);
+  };
+
+  const moveTo = async (c, value) => {
+    setPoolError('');
+    const res = await saveCandidate(c.id, value === '' ? null : Number(value));
+    if (!res.success) return setPoolError(res.message);
+    applyPool(c.id, true, res.data.folder_id, res.data);
+  };
+
+  const newFolder = async () => {
+    const name = window.prompt('Folder name (for example "Python developers")');
+    if (!name?.trim()) return null;
+    setPoolError('');
+    const res = await createTalentFolder(name.trim());
+    if (!res.success) { setPoolError(res.message); return null; }
+    setPool((prev) => ({ ...prev, folders: [...prev.folders, res.data].sort((a, b) => a.name.localeCompare(b.name)) }));
+    return res.data;
+  };
+
+  const renameFolder = async (folder) => {
+    const name = window.prompt('Rename folder', folder.name);
+    if (!name?.trim() || name.trim() === folder.name) return;
+    setPoolError('');
+    const res = await renameTalentFolder(folder.id, name.trim());
+    if (!res.success) return setPoolError(res.message);
+    setPool((prev) => ({ ...prev, folders: prev.folders.map((f) => (f.id === folder.id ? { ...f, name: res.data.name } : f)) }));
+  };
+
+  const removeFolder = async (folder) => {
+    if (!window.confirm(`Delete the folder "${folder.name}"? The candidates stay in your saved list.`)) return;
+    setPoolError('');
+    const res = await deleteTalentFolder(folder.id);
+    if (!res.success) return setPoolError(res.message);
+    setPool(res.data);
+    pick('saved');
+  };
 
   const openContact = (candidate) => {
     setTarget(candidate);
@@ -116,6 +203,44 @@ function RecruiterCandidateSearchInner({ initialQ }) {
           </div>
         </form>
 
+        {pool && (
+          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 mr-1">Talent pool</span>
+              {[
+                ['', 'All candidates', null],
+                ['saved', 'Saved', pool.saved_total],
+                ['unfiled', 'No folder', pool.unfiled],
+                ...pool.folders.map((f) => [String(f.id), f.name, f.count]),
+              ].map(([value, label, count]) => (
+                <button
+                  key={value || 'all'}
+                  type="button"
+                  aria-pressed={form.pool === value}
+                  onClick={() => pick(value)}
+                  className={`${CHIP} ${form.pool === value ? 'border-[#3B00FF] bg-indigo-50 text-[#3B00FF]' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'}`}
+                >
+                  {label}{count != null ? ` (${count})` : ''}
+                </button>
+              ))}
+              <button type="button" onClick={newFolder} className={`${CHIP} border-dashed border-slate-300 text-slate-600 hover:bg-slate-50 inline-flex items-center gap-1.5`}>
+                <FolderPlus className="h-3.5 w-3.5" /> New folder
+              </button>
+            </div>
+            {pool.folders.some((f) => String(f.id) === form.pool) && (() => {
+              const open = pool.folders.find((f) => String(f.id) === form.pool);
+              return (
+                <div className="flex items-center gap-2 text-xs font-bold text-slate-600">
+                  <span>Folder: {open.name}</span>
+                  <button type="button" onClick={() => renameFolder(open)} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg hover:bg-slate-100 cursor-pointer"><Pencil className="h-3 w-3" /> Rename</button>
+                  <button type="button" onClick={() => removeFolder(open)} className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-red-600 hover:bg-red-50 cursor-pointer"><Trash2 className="h-3 w-3" /> Delete</button>
+                </div>
+              );
+            })()}
+            {poolError && <p role="alert" className="text-xs font-bold text-rose-700">{poolError}</p>}
+          </div>
+        )}
+
         {notice && <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800">{notice}</p>}
         {isLoading && <p className="text-sm font-semibold text-slate-500">Searching...</p>}
         {!isLoading && result && !result.success && (
@@ -135,9 +260,21 @@ function RecruiterCandidateSearchInner({ initialQ }) {
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
               {data.results.map((c) => (
                 <article key={c.id} className="rounded-3xl border border-slate-200 bg-white p-5 space-y-3 shadow-2xs flex flex-col">
-                  <div>
-                    <h3 className="text-base font-black text-slate-900">{c.name}</h3>
-                    {c.headline && <p className="text-xs font-bold text-[#3B00FF]">{c.headline}</p>}
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-base font-black text-slate-900">{c.name}</h3>
+                      {c.headline && <p className="text-xs font-bold text-[#3B00FF]">{c.headline}</p>}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleSaved(c)}
+                      aria-label={`${c.saved ? 'Remove' : 'Save'} ${c.name}`}
+                      aria-pressed={c.saved}
+                      title={c.saved ? 'Remove from your talent pool' : 'Save to your talent pool'}
+                      className={`p-1.5 rounded-xl cursor-pointer transition-colors ${c.saved ? 'text-[#3B00FF] bg-indigo-50' : 'text-slate-400 hover:text-[#3B00FF] hover:bg-indigo-50'}`}
+                    >
+                      <Bookmark className={`h-4 w-4 ${c.saved ? 'fill-current' : ''}`} />
+                    </button>
                   </div>
                   <div className="space-y-1 text-xs font-semibold text-slate-600">
                     {c.location && <p className="flex items-center gap-1.5"><MapPin className="h-3.5 w-3.5 text-slate-400 shrink-0" />{c.location}</p>}
@@ -153,7 +290,26 @@ function RecruiterCandidateSearchInner({ initialQ }) {
                       <span key={skill} className="px-2 py-0.5 rounded-lg bg-slate-100 text-[11px] font-bold text-slate-700">{skill}</span>
                     ))}
                   </div>
-                  <div className="mt-auto pt-2">
+                  <div className="mt-auto pt-2 space-y-2">
+                    {c.saved && (
+                      <select
+                        aria-label={`Folder for ${c.name}`}
+                        value={c.folder_id ?? ''}
+                        onChange={async (e) => {
+                          if (e.target.value === '__new') {
+                            const folder = await newFolder();
+                            if (folder) moveTo(c, String(folder.id));
+                            return;
+                          }
+                          moveTo(c, e.target.value);
+                        }}
+                        className={FIELD}
+                      >
+                        <option value="">No folder</option>
+                        {pool?.folders.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+                        <option value="__new">+ New folder...</option>
+                      </select>
+                    )}
                     {c.contact ? (
                       <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-3 space-y-1 text-xs font-bold text-slate-800">
                         <a href={`mailto:${c.contact.email}`} className="flex items-center gap-1.5 break-all hover:underline"><Mail className="h-3.5 w-3.5 shrink-0" />{c.contact.email}</a>

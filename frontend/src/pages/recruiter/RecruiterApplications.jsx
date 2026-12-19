@@ -48,6 +48,13 @@ export default function RecruiterApplications() {
     return () => { active = false; };
   }, []);
 
+  // An offer was sent or withdrawn: show it, and the Selected status a new offer sets.
+  const handleOfferChanged = (appId, change) => {
+    const apply = (app) => (String(app.id) === String(appId) ? { ...app, offer: change.offer, ...(change.status ? { status: change.status } : {}) } : app);
+    setData((prev) => ({ ...prev, applications: (prev.applications || []).map(apply) }));
+    setSelectedApplication((prev) => (prev ? apply(prev) : prev));
+  };
+
   const handleMessagesRead = (appId) => setUnread((prev) => {
     if (!prev[appId]) return prev;
     const next = { ...prev };
@@ -289,6 +296,7 @@ export default function RecruiterApplications() {
             onNoteAdded={handleNoteAdded}
             unreadCount={unread[selectedApplication.id] || 0}
             onMessagesRead={handleMessagesRead}
+            onOfferChanged={handleOfferChanged}
           />
         )}
       </main>

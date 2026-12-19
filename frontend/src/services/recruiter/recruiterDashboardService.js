@@ -73,6 +73,7 @@ export function getRecruiterDashboardData() {
         notice_period: app.notice_period || '',
         screening_answers: app.screening_answers || [],
         screening_summary: app.screening_summary || null,
+        offer: app.offer || null,
         recruiter_notes: app.recruiter_notes || [],
         raw_app: app
       };

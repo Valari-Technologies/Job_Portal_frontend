@@ -46,7 +46,7 @@ export const APPLICATION_STATUS_MAP = {
     color: '#3B00FF'
   },
   ACCEPTED: {
-    label: 'Selected',
+    label: 'Offer Accepted',
     badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
     color: '#065F46'
   },
