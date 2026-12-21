@@ -55,6 +55,12 @@ export default function RecruiterApplications() {
     setSelectedApplication((prev) => (prev ? apply(prev) : prev));
   };
 
+  const handleFeedbackChanged = (appId, summary) => {
+    const apply = (app) => (String(app.id) === String(appId) ? { ...app, feedback_summary: summary } : app);
+    setData((prev) => ({ ...prev, applications: (prev.applications || []).map(apply) }));
+    setSelectedApplication((prev) => (prev ? apply(prev) : prev));
+  };
+
   const handleMessagesRead = (appId) => setUnread((prev) => {
     if (!prev[appId]) return prev;
     const next = { ...prev };
@@ -297,6 +303,7 @@ export default function RecruiterApplications() {
             unreadCount={unread[selectedApplication.id] || 0}
             onMessagesRead={handleMessagesRead}
             onOfferChanged={handleOfferChanged}
+            onFeedbackChanged={handleFeedbackChanged}
           />
         )}
       </main>

@@ -1,12 +1,13 @@
 import { useState, useContext, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, X, ArrowRight, Zap, AlertCircle } from 'lucide-react';
+import { Plus, X, ArrowRight, Zap, AlertCircle, Sparkles } from 'lucide-react';
 import { JobWizardContext } from './JobWizardContext.js';
 import { getActiveIndustries, getSpecializationsByIndustry } from '../../../../services/candidate/candidateOnboardingService';
 import { fetchActivePublicSkills } from '../../../../services/superAdmin/categorySkillService';
 import CandidateLocationSelector from '../../../candidate/profile/CandidateLocationSelector';
 import CustomDropdown from '../../../shared/CustomDropdown';
 import ScreeningQuestionsEditor from './ScreeningQuestionsEditor';
+import { generateJobDraft } from '../../../../services/engagementService';
 import { checkRecruiterPlanStatus } from '../../../../services/recruiter/recruiterCommerceService';
 import { createJobDraftService, updateRecruiterJob } from '../../../../services/recruiter/recruiterJobsService';
 
@@ -17,6 +18,44 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
   const [formState, setFormState] = useState(jobDetails);
   const [errors, setErrors] = useState({});
   const [newSkillInput, setNewSkillInput] = useState('');
+  const [isDrafting, setIsDrafting] = useState(false);
+  const [draftMessage, setDraftMessage] = useState({ text: '', failed: false });
+
+  // Writes a first draft from what is already typed. The recruiter edits it before posting.
+  const handleGenerate = async () => {
+    if (!formState.title?.trim()) {
+      setDraftMessage({ text: 'Enter the job title first.', failed: true });
+      return;
+    }
+    const hasText = formState.description?.trim()
+      || (formState.responsibilities || []).some((line) => line.trim())
+      || (formState.screeningQuestions || []).length > 0;
+    if (hasText && !window.confirm('Replace the description, responsibilities and screening questions with an AI draft?')) return;
+    setIsDrafting(true);
+    setDraftMessage({ text: '', failed: false });
+    const res = await generateJobDraft({
+      title: formState.title,
+      skills: formState.skills,
+      minExperience: formState.minExperience,
+      maxExperience: formState.maxExperience,
+      workMode: formState.workMode,
+      employmentType: formState.employmentType,
+      city: formState.city,
+    });
+    setIsDrafting(false);
+    if (!res.success) {
+      setDraftMessage({ text: res.message, failed: true });
+      return;
+    }
+    setFormState((prev) => ({
+      ...prev,
+      description: res.data.description,
+      responsibilities: res.data.responsibilities,
+      screeningQuestions: res.data.questions,
+    }));
+    setErrors((prev) => ({ ...prev, description: null, screeningQuestions: null }));
+    setDraftMessage({ text: 'Draft added. Read it and change anything before posting.', failed: false });
+  };
   const [activeMasterSkills, setActiveMasterSkills] = useState([]);
   const [isSkillDropdownOpen, setIsSkillDropdownOpen] = useState(false);
 
@@ -649,6 +688,21 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
         <h2 className="text-xs font-black text-indigo-600 uppercase tracking-wider border-b border-slate-100 pb-2">
           JOB DESCRIPTION
         </h2>
+
+        <div className="flex flex-wrap items-center gap-3">
+          <button
+            type="button"
+            onClick={handleGenerate}
+            disabled={isDrafting}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-xs font-black text-indigo-600 hover:bg-indigo-100 cursor-pointer disabled:opacity-50"
+          >
+            <Sparkles className="h-3.5 w-3.5" />
+            {isDrafting ? 'Writing...' : 'Generate with AI'}
+          </button>
+          <span role="status" className={`text-xs font-semibold ${draftMessage.failed ? 'text-red-500' : 'text-slate-500'}`}>
+            {draftMessage.text || 'Fills the description, responsibilities and screening questions from your title and skills.'}
+          </span>
+        </div>
 
         <div className="space-y-1.5">
           <label htmlFor="description" className="text-[13px] font-bold text-slate-700">Job Description *</label>

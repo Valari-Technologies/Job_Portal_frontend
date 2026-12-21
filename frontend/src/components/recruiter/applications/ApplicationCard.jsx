@@ -206,6 +206,14 @@ export default function ApplicationCard({ application, onViewDetails, onUpdateSt
               {application.match_score}% match
             </span>
           )}
+          {application.feedback_summary && (
+            <span
+              title="Average interview rating"
+              className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-black"
+            >
+              ★ {application.feedback_summary.average}/5
+            </span>
+          )}
           {application.screening_summary && (
             <span
               title="Screening answers that match what you wanted"

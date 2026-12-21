@@ -54,7 +54,7 @@ export default function RecruiterCandidateDetails() {
     );
   }
 
-  const { candidate, application_status, resume_url, skills, experiences, educations, history, feedback } = candidateData;
+  const { candidate, application_status, resume_url, skills, experiences, educations, history } = candidateData;
 
   return (
     <RecruiterLayout activeTab="candidates">
@@ -85,7 +85,7 @@ export default function RecruiterCandidateDetails() {
             <CandidateExperienceCard experiences={experiences} />
             <CandidateEducationCard educations={educations} />
             <CandidateTimelineCard history={history} />
-            <CandidateInterviewFeedbackCard feedback={feedback} />
+            <CandidateInterviewFeedbackCard key={applicationId} applicationId={applicationId} />
           </div>
         </div>
       </main>

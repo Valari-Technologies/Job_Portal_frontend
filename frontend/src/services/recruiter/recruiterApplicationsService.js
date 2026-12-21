@@ -113,6 +113,7 @@ export function formatApplicationsResponse(rawApps = [], backendMetrics = null) 
       screening_answers: app.screening_answers || [],
       screening_summary: app.screening_summary || null,
       offer: app.offer || null,
+      feedback_summary: app.feedback_summary || null,
       applied_at: app.applied_at || new Date().toISOString(),
       applied_time: formatAppTime(app.applied_at),
       candidate_note: app.candidate_note || app.remarks || '',

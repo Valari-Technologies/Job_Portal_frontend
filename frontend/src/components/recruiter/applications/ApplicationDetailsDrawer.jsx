@@ -14,10 +14,11 @@ import ClockTimePicker from '../../shared/ClockTimePicker';
 import ChatModal from '../../shared/ChatModal';
 import InterviewSlotsModal from './InterviewSlotsModal';
 import OfferModal from './OfferModal';
+import CandidateInterviewFeedbackCard from '../candidates/details/CandidateInterviewFeedbackCard';
 
 const OFFER_LABEL = { PENDING: 'Pending', ACCEPTED: 'Accepted', DECLINED: 'Declined', WITHDRAWN: 'Withdrawn', EXPIRED: 'Expired' };
 
-export default function ApplicationDetailsDrawer({ application, onClose, onUpdateStatus, onNoteAdded, startWithSchedule = false, unreadCount = 0, onMessagesRead, onOfferChanged }) {
+export default function ApplicationDetailsDrawer({ application, onClose, onUpdateStatus, onNoteAdded, startWithSchedule = false, unreadCount = 0, onMessagesRead, onOfferChanged, onFeedbackChanged }) {
   const [isSlotsModalOpen, setIsSlotsModalOpen] = useState(false);
   const [isOfferOpen, setIsOfferOpen] = useState(false);
   const [internalNote, setInternalNote] = useState('');
@@ -541,6 +542,12 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
               </button>
             </div>
           </div>
+
+          <CandidateInterviewFeedbackCard
+            key={`${application.id}-${currentStatus}`}
+            applicationId={application.id}
+            onChanged={(summary) => onFeedbackChanged?.(application.id, summary)}
+          />
 
           {/* Resume Card with Interactive Preview (PRD Section 7.1 & 23) */}
           <div className="space-y-3">

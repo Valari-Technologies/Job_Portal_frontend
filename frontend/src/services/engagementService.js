@@ -46,6 +46,22 @@ export const withdrawOffer = (applicationId) =>
 export const respondToOffer = (offerId, action, reason = '') =>
   post(`candidate/offers/${offerId}/respond/`, { action, reason }, 'Could not send your answer.');
 
+// Interview scorecards
+export const fetchFeedback = (applicationId) =>
+  call(`recruiter/applications/${applicationId}/feedback/`, {}, 'Could not load the feedback.');
+export const addFeedback = (applicationId, payload) =>
+  post(`recruiter/applications/${applicationId}/feedback/`, payload, 'Could not save the feedback.');
+export const deleteFeedback = (id) =>
+  call(`recruiter/feedback/${id}/`, { method: 'DELETE' }, 'Could not delete the feedback.');
+
+// New job alerts
+export const fetchJobAlertPrefs = () => call('candidate/job-alerts/', {}, 'Could not load your alert settings.');
+export const saveJobAlertPrefs = (prefs) =>
+  call('candidate/job-alerts/', { method: 'PUT', body: prefs }, 'Could not save your choice.');
+
+// AI draft of a job post
+export const generateJobDraft = (details) => post('recruiter/jobs/ai-draft/', details, 'Could not generate a draft.');
+
 // Candidate search
 export const searchCandidates = (params) => {
   const query = new URLSearchParams(

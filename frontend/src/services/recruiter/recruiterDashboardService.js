@@ -74,6 +74,7 @@ export function getRecruiterDashboardData() {
         screening_answers: app.screening_answers || [],
         screening_summary: app.screening_summary || null,
         offer: app.offer || null,
+        feedback_summary: app.feedback_summary || null,
         recruiter_notes: app.recruiter_notes || [],
         raw_app: app
       };

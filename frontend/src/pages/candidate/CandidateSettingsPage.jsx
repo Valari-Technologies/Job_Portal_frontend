@@ -18,7 +18,6 @@ import {
   Lock,
   Laptop,
   Smartphone,
-  Megaphone,
   Eye,
   Share2,
   Download,
@@ -35,6 +34,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import TwoFactorCard from '../../components/shared/TwoFactorCard';
+import JobAlertsCard from '../../components/candidate/settings/JobAlertsCard';
 import RecruiterVisibilityCard from '../../components/candidate/settings/RecruiterVisibilityCard';
 
 export default function CandidateSettingsPage() {
@@ -743,77 +743,7 @@ export default function CandidateSettingsPage() {
 
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 
-                {/* New Job Alerts Card */}
-                <div className="lg:col-span-7 bg-white border border-slate-200 p-6 sm:p-7 rounded-3xl space-y-4 shadow-2xs">
-                  <div className="flex items-center gap-3">
-                    <div className="h-9 w-9 rounded-xl bg-indigo-50 text-[#3B00FF] flex items-center justify-center shrink-0">
-                      <Megaphone className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <h3 className="text-base font-black text-slate-900">New Job Alerts</h3>
-                      <p className="text-xs font-semibold text-slate-500">Get notified when matching roles are posted.</p>
-                    </div>
-                  </div>
-
-                  <div className="space-y-3 pt-1">
-                    {/* Option 1: Email Notifications */}
-                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                      <div>
-                        <h4 className="text-xs font-black text-slate-900">Email Notifications</h4>
-                        <p className="text-[11px] font-semibold text-slate-500">Sent to your primary address</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleSettingsToggle('notifications', 'emailNotifications')}
-                        className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors ${
-                          settings?.notifications?.emailNotifications ? 'bg-[#3B00FF]' : 'bg-slate-300'
-                        }`}
-                      >
-                        <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
-                          settings?.notifications?.emailNotifications ? 'translate-x-5' : 'translate-x-0'
-                        }`} />
-                      </button>
-                    </div>
-
-                    {/* Option 2: SMS Alerts */}
-                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                      <div>
-                        <h4 className="text-xs font-black text-slate-900">SMS Alerts</h4>
-                        <p className="text-[11px] font-semibold text-slate-500">Instant texts for high-match jobs</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleSettingsToggle('notifications', 'smsAlerts')}
-                        className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors ${
-                          settings?.notifications?.smsAlerts ? 'bg-[#3B00FF]' : 'bg-slate-300'
-                        }`}
-                      >
-                        <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
-                          settings?.notifications?.smsAlerts ? 'translate-x-5' : 'translate-x-0'
-                        }`} />
-                      </button>
-                    </div>
-
-                    {/* Option 3: Push Notifications */}
-                    <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                      <div>
-                        <h4 className="text-xs font-black text-slate-900">Push Notifications</h4>
-                        <p className="text-[11px] font-semibold text-slate-500">Browser or app notifications</p>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleSettingsToggle('notifications', 'pushNotifications')}
-                        className={`w-11 h-6 flex items-center rounded-full p-1 cursor-pointer transition-colors ${
-                          settings?.notifications?.pushNotifications ? 'bg-[#3B00FF]' : 'bg-slate-300'
-                        }`}
-                      >
-                        <div className={`bg-white w-4 h-4 rounded-full shadow-md transform transition-transform ${
-                          settings?.notifications?.pushNotifications ? 'translate-x-5' : 'translate-x-0'
-                        }`} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                <JobAlertsCard />
 
                 {/* Quiet Hours Card (Clock Design) */}
                 <QuietHoursClockCard
