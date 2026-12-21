@@ -1,12 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
-import QuietHoursClockCard from '../../components/candidate/settings/QuietHoursClockCard';
+import QuietHoursSettings from '../../components/candidate/settings/QuietHoursSettings';
 import { useCandidateUser } from '../../context/CandidateUserContext';
 import {
   getCandidateSettings,
   updateCandidateGeneralSettings,
-  saveStoredPreferences,
   changeCandidatePassword,
   revokeOtherSessions,
   requestCandidateDataArchive,
@@ -169,66 +168,6 @@ export default function CandidateSettingsPage() {
     });
   };
 
-  const handleSettingsToggle = (category, key) => {
-    setIsDirty(true);
-    setSettings(prev => {
-      const updatedCategory = {
-        ...(prev?.[category] || {}),
-        [key]: !prev?.[category]?.[key]
-      };
-      const updated = {
-        ...prev,
-        [category]: updatedCategory
-      };
-      saveStoredPreferences(updated);
-      updateCandidateGeneralSettings({
-        settingsPayload: { [category]: updatedCategory }
-      }).catch(err => console.warn('Auto-save toggle failed:', err));
-      return updated;
-    });
-  };
-
-  const handleQuietHoursChange = (field, val) => {
-    setIsDirty(true);
-    setSettings(prev => {
-      const updatedQuiet = {
-        ...(prev?.quietHours || {}),
-        [field]: val
-      };
-      const updated = {
-        ...prev,
-        quietHours: updatedQuiet
-      };
-      saveStoredPreferences(updated);
-      updateCandidateGeneralSettings({
-        settingsPayload: { quietHours: updatedQuiet }
-      }).catch(err => console.warn('Auto-save quiet hours failed:', err));
-      return updated;
-    });
-  };
-
-  const handleQuietHoursPreset = (fromTime, toTime) => {
-    setIsDirty(true);
-    setSettings(prev => {
-      const updatedQuiet = {
-        ...(prev?.quietHours || {}),
-        enabled: true,
-        fromTime,
-        toTime
-      };
-      const updated = {
-        ...prev,
-        quietHours: updatedQuiet
-      };
-      saveStoredPreferences(updated);
-      updateCandidateGeneralSettings({
-        settingsPayload: { quietHours: updatedQuiet }
-      }).catch(err => console.warn('Auto-save preset failed:', err));
-      return updated;
-    });
-  };
-
-
   // Action: Save General Settings & Profile Summary
   const handleSaveGeneralSettings = async () => {
     setIsSavingGeneral(true);
@@ -248,7 +187,6 @@ export default function CandidateSettingsPage() {
 
       const settingsPayload = {
         notifications: settings.notifications,
-        quietHours: settings.quietHours,
         privacy: settings.privacy
       };
 
@@ -746,12 +684,7 @@ export default function CandidateSettingsPage() {
                 <JobAlertsCard />
 
                 {/* Quiet Hours Card (Clock Design) */}
-                <QuietHoursClockCard
-                  quietHours={settings?.quietHours}
-                  onToggle={() => handleSettingsToggle('quietHours', 'enabled')}
-                  onChangeTime={handleQuietHoursChange}
-                  onSetPreset={handleQuietHoursPreset}
-                />
+                <QuietHoursSettings />
 
               </div>
             </div>
