@@ -108,3 +108,6 @@ export const saveJobTemplate = (name, form) =>
   post('recruiter/job-templates/', { name, form }, 'Could not save the template.');
 export const deleteJobTemplate = (id) =>
   call(`recruiter/job-templates/${id}/`, { method: 'DELETE' }, 'Could not delete the template.');
+
+// What to add or fix on the candidate's own profile (plain words, no score)
+export const fetchProfileTips = () => call('candidate/profile-tips/', {}, 'Could not load your profile tips.');

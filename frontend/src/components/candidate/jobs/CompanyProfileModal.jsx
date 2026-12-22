@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { X, Building2, ShieldCheck, MapPin, Briefcase, Mail, Phone, Globe, ArrowRight } from 'lucide-react';
 
 export default function CompanyProfileModal({
@@ -137,6 +138,15 @@ export default function CompanyProfileModal({
 
         {/* Footer */}
         <div className="flex items-center justify-end gap-3 px-6 py-4 bg-slate-50 border-t border-slate-100">
+          {profile.id && (
+            <Link
+              to={`/candidate/companies/${profile.id}`}
+              onClick={onClose}
+              className="mr-auto text-xs font-extrabold text-[#3B00FF] hover:underline"
+            >
+              All open jobs
+            </Link>
+          )}
           {onViewJob && (
             <button
               type="button"

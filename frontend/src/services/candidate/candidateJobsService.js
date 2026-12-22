@@ -206,6 +206,7 @@ export function normalizeJobRecord(raw, appliedJobIds = null) {
     isApplied: hasApplied,
     publishedAt: raw.published_at || raw.created_at || new Date().toISOString(),
     companyProfile: raw.company_profile ? {
+      id: raw.company_profile.id || null,
       name: raw.company_profile.company_name || companyName,
       logo: resolveCompanyLogo(raw.company_profile.company_logo, companyName, raw.employer) || companyLogo,
       initials: raw.company_profile.company_initials || companyInitials,
@@ -219,6 +220,7 @@ export function normalizeJobRecord(raw, appliedJobIds = null) {
       isVerified: Boolean(raw.company_profile.is_verified),
       trustLevel: raw.company_profile.trust_level || 'NEW'
     } : {
+      id: null,
       name: companyName,
       logo: companyLogo,
       initials: companyInitials,
@@ -764,6 +766,43 @@ export async function getSimilarJobs(jobId) {
   } catch (err) {
     console.warn('Similar jobs warning:', err);
     return { similar: [], companyJobs: [] };
+  }
+}
+
+/**
+ * A company's public page: its details and every job it is hiring for.
+ * Resolves to null when the company does not exist.
+ */
+export async function getCompanyPage(companyId) {
+  try {
+    const [, appliedJobIds, response] = await Promise.all([
+      loadCompanyLogos(),
+      getCandidateAppliedJobIds(),
+      authenticatedFetch(`${API_BASE_URL}/accounts/candidate/companies/${companyId}/`),
+    ]);
+    if (!response.ok) return null;
+    const data = await response.json();
+    const jobs = (Array.isArray(data.jobs) ? data.jobs : []).map(raw => normalizeJobRecord(raw, appliedJobIds)).filter(Boolean);
+    const raw = data.company || {};
+    const name = raw.company_name || 'Employer';
+    return {
+      id: raw.id || companyId,
+      name,
+      logo: resolveCompanyLogo(raw.company_logo, name, null),
+      initials: raw.company_initials || name.charAt(0).toUpperCase(),
+      description: raw.description || '',
+      website: raw.website || '',
+      email: raw.email || '',
+      phone: raw.phone || '',
+      location: raw.location || '',
+      industry: raw.industry || '',
+      isVerified: Boolean(raw.is_verified),
+      openJobsCount: Number(data.open_jobs_count) || jobs.length,
+      jobs,
+    };
+  } catch (err) {
+    console.warn('Company page warning:', err);
+    return null;
   }
 }
 

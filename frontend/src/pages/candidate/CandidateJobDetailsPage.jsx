@@ -9,6 +9,7 @@ import { getCandidateJobDetails, toggleSavedCandidateJob, applyCandidateJob, get
 import { getCandidateResumes } from '../../services/candidate/candidateApplicationsService';
 import { 
   ArrowLeft, 
+  ArrowRight,
   MapPin, 
   DollarSign, 
   Briefcase, 
@@ -463,6 +464,16 @@ export default function CandidateJobDetailsPage() {
               </div>
             </div>
           </div>
+
+          {job.companyProfile?.id && (
+            <Link
+              to={`/candidate/companies/${job.companyProfile.id}`}
+              className="inline-flex items-center gap-1.5 text-xs font-black text-[#3B00FF] hover:underline"
+            >
+              <span>View company page and all open jobs</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          )}
 
           {job.companyProfile?.description && (
             <div className="space-y-1.5 pt-2 border-t border-slate-100">

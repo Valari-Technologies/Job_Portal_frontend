@@ -17,6 +17,7 @@ import {
 } from '../../services/candidate/candidateProfileService';
 import { getCandidateOnboardingStatus } from '../../services/candidate/candidateOnboardingService';
 import CandidateLocationSelector from '../../components/candidate/profile/CandidateLocationSelector';
+import ProfileTips from '../../components/candidate/profile/ProfileTips';
 import { parseLocationString } from '../../data/indiaLocations';
 import {
   ArrowLeft,
@@ -190,6 +191,25 @@ export default function CandidateProfilePage() {
     if (profile) initEditForms(profile);
     setActiveEditTab(tab);
     setIsEditModalOpen(true);
+  };
+
+  // Takes the candidate to the place where a missing section or a tip is fixed.
+  const openSection = (key) => {
+    if (key === 'resume') {
+      navigate('/candidate/resume');
+    } else if (key === 'settings') {
+      navigate('/candidate/settings');
+    } else if (key === 'photo') {
+      fileInputRef.current?.click();
+    } else if (key === 'github' || key === 'expectedSalary') {
+      handleOpenEditModal('links');
+    } else if (key === 'skills' || key === 'experience' || key === 'education') {
+      handleOpenEditModal(key);
+    } else if (key === 'certifications') {
+      handleOpenEditModal('education');
+    } else {
+      handleOpenEditModal('personal');
+    }
   };
 
   // Photo Selection & Crop Modal Trigger
@@ -668,22 +688,7 @@ export default function CandidateProfilePage() {
                         <button
                           key={sec.id}
                           type="button"
-                          onClick={() => {
-                            const key = sec.sectionKey;
-                            if (key === 'resume') {
-                              navigate('/candidate/resume');
-                            } else if (key === 'photo') {
-                              fileInputRef.current?.click();
-                            } else if (key === 'github' || key === 'expectedSalary') {
-                              handleOpenEditModal('links');
-                            } else if (key === 'skills' || key === 'experience' || key === 'education') {
-                              handleOpenEditModal(key);
-                            } else if (key === 'certifications') {
-                              handleOpenEditModal('education');
-                            } else {
-                              handleOpenEditModal('personal');
-                            }
-                          }}
+                          onClick={() => openSection(sec.sectionKey)}
                           className="w-full text-left flex items-center gap-2 text-xs font-bold text-slate-800 hover:text-[#3B00FF] transition-colors group cursor-pointer"
                         >
                           <div className="h-4 w-4 rounded-full bg-rose-500 text-white flex items-center justify-center shrink-0">
@@ -697,6 +702,9 @@ export default function CandidateProfilePage() {
                 )}
 
               </div>
+
+              {/* WHAT WOULD HELP MOST (words only, from the live profile) */}
+              <ProfileTips refreshKey={profile} onOpenSection={openSection} />
 
             </div>
 

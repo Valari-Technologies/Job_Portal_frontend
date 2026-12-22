@@ -4,6 +4,8 @@ import { fetchOfferedSlots, offerSlots, cancelSlots } from '../../../services/en
 
 const FIELD = 'w-full rounded-xl border border-slate-200 p-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#3B00FF] bg-white';
 const MAX_SLOTS = 5;
+// Slots are judged in Indian time, so today's date is read in Indian time too.
+const todayInIndia = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 
 // The recruiter offers a few times; the candidate picks one.
 export default function InterviewSlotsModal({ applicationId, candidateName, onClose }) {
@@ -114,7 +116,7 @@ export default function InterviewSlotsModal({ applicationId, candidateName, onCl
             <label className="text-xs font-bold text-slate-700 block">Time slots (up to {MAX_SLOTS})</label>
             {rows.map((row, index) => (
               <div key={index} className="flex items-center gap-2">
-                <input type="date" aria-label={`Date ${index + 1}`} value={row.date} onChange={(e) => update(index, 'date', e.target.value)} className={FIELD} />
+                <input type="date" aria-label={`Date ${index + 1}`} min={todayInIndia()} value={row.date} onChange={(e) => update(index, 'date', e.target.value)} className={FIELD} />
                 <input type="time" aria-label={`Time ${index + 1}`} value={row.time} onChange={(e) => update(index, 'time', e.target.value)} className={FIELD} />
                 <button
                   type="button"

@@ -41,6 +41,7 @@ import EmployerJobs from './pages/employer/employerJobs/EmployerJobs';
 import EmployerApplications from './pages/employer/employerApplications/EmployerApplications';
 import EmployerInterviews from './pages/employer/employerInterviews/EmployerInterviews';
 import EmployerMessages from './pages/employer/employerMessages/EmployerMessages';
+import CandidateCompanyPage from './pages/candidate/CandidateCompanyPage';
 import EmployerCompanyProfile from './pages/employer/employerCompanyProfile/EmployerCompanyProfile';
 import AdminLayout from './components/admin/common/AdminLayout';
 import AdminRouteGuard from './components/auth/admin/AdminRouteGuard';
@@ -226,6 +227,7 @@ export default function App() {
         <Route path="/candidate/jobs" element={<CandidateJobsPage />} />
         <Route path="/candidate/jobs/:jobId" element={<CandidateJobDetailsPage />} />
         <Route path="/candidate/jobs/:jobId/apply" element={<CandidateQuickApplyPage />} />
+        <Route path="/candidate/companies/:companyId" element={<CandidateCompanyPage />} />
         <Route path="/candidate/applications" element={<CandidateApplicationsPage />} />
         <Route path="/candidate/interviews" element={<CandidateInterviewsPage />} />
         <Route path="/candidate/resume" element={<CandidateResumePage />} />
