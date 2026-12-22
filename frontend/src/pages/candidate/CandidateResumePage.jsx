@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
 import useResumeScore, { describeScore } from '../../components/candidate/resume/useResumeScore';
+import ResumeAtsCard from '../../components/candidate/resume/ResumeAtsCard';
 import { useCandidateUser } from '../../context/CandidateUserContext';
 import {
   getCandidateResumes,
@@ -63,7 +64,8 @@ export default function CandidateResumePage() {
   // Resume Workspace State
   const [resumes, setResumes] = useState([]);
   const [currentResume, setCurrentResume] = useState(null);
-  const ats = describeScore(useResumeScore(currentResume?.id));
+  const scoreState = useResumeScore(currentResume?.id);
+  const ats = describeScore(scoreState);
 
   // Custom Dropdown Popover State
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -1288,7 +1290,9 @@ export default function CandidateResumePage() {
                   )}
                 </div>
 
-                {/* ATS SCORE BOX */}
+                {/* ATS SCORE: read from the file, so it shows before any AI analysis */}
+                {currentResume && <ResumeAtsCard ats={ats} report={scoreState.report} />}
+
                 {isAnalyzing ? (
                   <div className="bg-indigo-50/50 border border-indigo-100 p-6 rounded-2xl flex items-center justify-center gap-3 text-xs font-extrabold text-[#3B00FF]">
                     <div className="h-5 w-5 border-2 border-[#3B00FF] border-t-transparent rounded-full animate-spin" />
@@ -1411,49 +1415,7 @@ export default function CandidateResumePage() {
                       </button>
                     </div>
                   </div>
-                ) : (
-                  <div className="bg-indigo-50/50 border border-indigo-100 p-4 rounded-2xl flex items-center gap-4">
-                    {/* Score SVG Circle Indicator */}
-                    <div className="relative h-14 w-14 flex items-center justify-center shrink-0">
-                      <svg className="h-full w-full transform -rotate-90" viewBox="0 0 36 36">
-                        <path
-                          className="text-indigo-200"
-                          strokeWidth="3"
-                          stroke="currentColor"
-                          fill="none"
-                          d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                        />
-                        <path
-                          className="text-[#3B00FF]"
-                          strokeDasharray={`${ats.score ?? 0}, 100`}
-                          strokeWidth="3.5"
-                          strokeLinecap="round"
-                          stroke="currentColor"
-                          fill="none"
-                          d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
-                        />
-                      </svg>
-                      <span className="absolute text-base font-black text-slate-900">
-                        {ats.score ?? '--'}
-                      </span>
-                    </div>
-
-                    {/* Score Label & Text */}
-                    <div className="space-y-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                          ATS SCORE
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black">
-                          {ats.label}
-                        </span>
-                      </div>
-                      <p className="text-[11px] font-semibold text-slate-500 leading-snug">
-                        {ats.feedback}
-                      </p>
-                    </div>
-                  </div>
-                )}
+                ) : null}
 
                 {/* ACTIVE SUGGESTIONS & TARGET ROLE (Shown when analysis is active) */}
                 {analysis && (
