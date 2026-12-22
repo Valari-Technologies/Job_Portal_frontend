@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Bookmark, Zap, CheckCircle2, MapPin, Banknote, ShieldCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import CompanyProfileModal from './CompanyProfileModal';
+import MatchBadge from './MatchBadge';
 import { formatExperience } from '../../../utils/jobDisplay';
 
 export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
@@ -146,6 +147,7 @@ export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
 
         {/* Chips Row */}
         <div className="flex flex-wrap items-center gap-2">
+          <MatchBadge match={job.match} />
           {job.workMode && (
             <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-extrabold">
               {job.workMode}
@@ -265,6 +267,7 @@ export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
           <p className="font-black text-slate-900 text-sm">
             {formatSalary()}
           </p>
+          <MatchBadge match={job.match} size="sm" />
         </div>
 
         {/* Chips & Quick Apply Row */}

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
 import CandidateJobsHeader from '../../components/candidate/jobs/CandidateJobsHeader';
@@ -11,6 +11,7 @@ import CandidateQuickApplyDialog from '../../components/candidate/jobs/Candidate
 import ResumeRequiredModal from '../../components/candidate/jobs/ResumeRequiredModal';
 import ProfileCompletionRequiredModal from '../../components/candidate/jobs/ProfileCompletionRequiredModal';
 import CandidateJobsEmptyState from '../../components/candidate/jobs/CandidateJobsEmptyState';
+import CustomDropdown from '../../components/shared/CustomDropdown';
 import { getCandidateJobs, toggleSavedCandidateJob, applyCandidateJob } from '../../services/candidate/candidateJobsService';
 import { getCandidateResumes } from '../../services/candidate/candidateApplicationsService';
 import { getCandidateOnboardingStatus } from '../../services/candidate/candidateOnboardingService';
@@ -28,6 +29,8 @@ export default function CandidateJobsPage() {
   // URL state sync
   const currentTab = searchParams.get('tab') || 'for-you';
   const searchQuery = searchParams.get('search') || '';
+  const sortParam = searchParams.get('sort');
+  const sortBy = ['match', 'newest'].includes(sortParam) ? sortParam : 'recommended';
 
   const [filters, setFilters] = useState({
     industryId: searchParams.get('industry') || '',
@@ -123,6 +126,7 @@ export default function CandidateJobsPage() {
     const params = new URLSearchParams();
     if (newTab && newTab !== 'for-you') params.set('tab', newTab);
     if (newSearch) params.set('search', newSearch);
+    if (sortBy !== 'recommended') params.set('sort', sortBy);
     if (newFilters.industryId) params.set('industry', newFilters.industryId);
     if (newFilters.departmentId) params.set('department', newFilters.departmentId);
     if (newFilters.location) params.set('location', newFilters.location);
@@ -131,6 +135,24 @@ export default function CandidateJobsPage() {
     if (newFilters.workMode) params.set('workMode', newFilters.workMode);
     setSearchParams(params, { replace: true });
   };
+
+  const handleSortChange = (val) => {
+    const params = new URLSearchParams(searchParams);
+    if (val && val !== 'recommended') params.set('sort', val);
+    else params.delete('sort');
+    setSearchParams(params, { replace: true });
+  };
+
+  // "Recommended" keeps the server's order; the other two are worked out from what each job carries.
+  const sortedJobs = useMemo(() => {
+    if (sortBy === 'match') {
+      return [...jobs].sort((a, b) => (b.match?.score ?? -1) - (a.match?.score ?? -1));
+    }
+    if (sortBy === 'newest') {
+      return [...jobs].sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+    }
+    return jobs;
+  }, [jobs, sortBy]);
 
   const handleSearchChange = (val) => {
     updateUrlParams(currentTab, val, filters);
@@ -323,6 +345,30 @@ export default function CandidateJobsPage() {
           </p>
         </div>
 
+        {/* Result count and sort */}
+        {!isLoading && !error && jobs.length > 0 && (
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-xs font-extrabold text-slate-500">
+              {jobs.length} {jobs.length === 1 ? 'job' : 'jobs'}
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-extrabold text-slate-500">Sort by</span>
+              <CustomDropdown
+                value={sortBy}
+                rounded="full"
+                size="sm"
+                buttonClassName="font-bold"
+                onChange={(e) => handleSortChange(e.target.value)}
+                options={[
+                  { value: 'recommended', label: 'Recommended' },
+                  { value: 'match', label: 'Best resume match' },
+                  { value: 'newest', label: 'Newest first' }
+                ]}
+              />
+            </div>
+          </div>
+        )}
+
         {/* Loading Skeleton Grid */}
         {isLoading ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -353,7 +399,7 @@ export default function CandidateJobsPage() {
         ) : (
           /* Responsive Job Cards Grid: 1 col on mobile, 2 cols on tablet, 3 cols on large desktop */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-            {jobs.map((job) => (
+            {sortedJobs.map((job) => (
               <CandidateJobCard
                 key={job.id}
                 job={job}

@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bookmark, Zap, CheckCircle2 } from 'lucide-react';
+import { Bookmark, CheckCircle2 } from 'lucide-react';
 import { toggleSavedJob, quickApplyJob } from '../../../services/candidate/candidateDashboardService';
 import ProfileCompletionRequiredModal from '../jobs/ProfileCompletionRequiredModal';
 import CompanyProfileModal from '../jobs/CompanyProfileModal';
+import MatchBadge from '../jobs/MatchBadge';
 
 export default function CandidateJobCard({ job, onStatusChange }) {
   const navigate = useNavigate();
@@ -117,12 +118,7 @@ export default function CandidateJobCard({ job, onStatusChange }) {
             </span>
           )}
 
-          {job.isMatch && (
-            <span className="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-black flex items-center gap-1">
-              <Zap className="h-3 w-3 fill-emerald-600 text-emerald-600" />
-              <span>Match</span>
-            </span>
-          )}
+          <MatchBadge match={job.match} />
 
           {/* Bookmark Action */}
           <button

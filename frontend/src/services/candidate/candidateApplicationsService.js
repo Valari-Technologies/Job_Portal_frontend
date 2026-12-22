@@ -190,6 +190,9 @@ export function normalizeApplicationRecord(raw) {
     appliedAt: rawAppliedAt || null,
     appliedAtFormatted: appliedAtFormatted ? `Applied ${appliedAtFormatted}` : 'Applied recently',
     updatedAt: raw.updated_at || null,
+    // When the employer started reviewing, and whether the job has stopped taking people.
+    reviewedAt: raw.reviewed_at || null,
+    jobClosed: Boolean(rawJob.is_expired || ['CLOSED', 'EXPIRED'].includes(String(rawJob.status || '').toUpperCase())),
     job: {
       id: jobId,
       title: jobTitle,
@@ -231,6 +234,7 @@ export async function getCandidateApplications(params = {}) {
     if (search) query.append('search', search);
     if (status) query.append('status', status);
     if (page) query.append('page', page);
+    query.append('page_size', '100');
 
     const url = `${API_BASE_URL}/accounts/candidate/applications/?${query.toString()}`;
     const response = await authenticatedFetch(url);

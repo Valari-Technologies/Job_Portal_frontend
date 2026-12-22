@@ -3,7 +3,9 @@ import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom'
 import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
 import ResumeRequiredModal from '../../components/candidate/jobs/ResumeRequiredModal';
 import ProfileCompletionRequiredModal from '../../components/candidate/jobs/ProfileCompletionRequiredModal';
-import { getCandidateJobDetails, toggleSavedCandidateJob, applyCandidateJob } from '../../services/candidate/candidateJobsService';
+import JobResumeMatch from '../../components/candidate/jobs/JobResumeMatch';
+import SimilarJobs from '../../components/candidate/jobs/SimilarJobs';
+import { getCandidateJobDetails, toggleSavedCandidateJob, applyCandidateJob, getSimilarJobs } from '../../services/candidate/candidateJobsService';
 import { getCandidateResumes } from '../../services/candidate/candidateApplicationsService';
 import { 
   ArrowLeft, 
@@ -35,9 +37,11 @@ export default function CandidateJobDetailsPage() {
   const [showResumeRequiredModal, setShowResumeRequiredModal] = useState(false);
   const [showProfileCompletionModal, setShowProfileCompletionModal] = useState(false);
   const [currentProfileCompletion, setCurrentProfileCompletion] = useState(40);
+  const [relatedFor, setRelatedFor] = useState({ jobId: null, similar: [], companyJobs: [] });
 
   useEffect(() => {
     let isMounted = true;
+    window.scrollTo({ top: 0 });
     async function loadJob() {
       setIsLoading(true);
       setError(null);
@@ -60,6 +64,15 @@ export default function CandidateJobDetailsPage() {
     loadJob();
     return () => { isMounted = false; };
   }, [jobId]);
+
+  useEffect(() => {
+    let isMounted = true;
+    getSimilarJobs(jobId).then((data) => { if (isMounted) setRelatedFor({ jobId: String(jobId), ...data }); });
+    return () => { isMounted = false; };
+  }, [jobId]);
+
+  // Lists from an earlier job are not shown while the next job's lists load.
+  const related = relatedFor.jobId === String(jobId) ? relatedFor : { similar: [], companyJobs: [] };
 
   const handleToggleSave = async () => {
     if (!job || isSaving) return;
@@ -119,30 +132,10 @@ export default function CandidateJobDetailsPage() {
     }
   };
 
+  // Only what the employer entered; never a made-up figure.
   const formatSalary = () => {
-    if (!job) return '';
-    if (!job.salaryMin && !job.salaryMax && (!job.salary || job.salary === 'Competitive Salary')) return 'Competitive Salary';
-    if (job.salary && !job.salary.includes('$') && job.salary !== 'Salary not disclosed') {
-      return job.salary;
-    }
-    const minVal = job.salaryMin;
-    const maxVal = job.salaryMax;
-    const periodStr = job.salaryPeriod ? `/${job.salaryPeriod}` : '';
-
-    if (minVal && maxVal) {
-      if (minVal >= 100000) {
-        const minLpa = (minVal / 100000).toLocaleString('en-IN');
-        const maxLpa = (maxVal / 100000).toLocaleString('en-IN');
-        return `₹${minLpa}L - ₹${maxLpa}L${periodStr}`;
-      }
-      return `₹${Number(minVal).toLocaleString('en-IN')} - ₹${Number(maxVal).toLocaleString('en-IN')}${periodStr}`;
-    } else if (minVal) {
-      if (minVal >= 100000) {
-        return `₹${(minVal / 100000).toLocaleString('en-IN')}L${periodStr}`;
-      }
-      return `₹${Number(minVal).toLocaleString('en-IN')}${periodStr}`;
-    }
-    return job.salary || 'Salary not disclosed';
+    if (!job || (!job.salaryMin && !job.salaryMax)) return 'Not disclosed';
+    return job.salary;
   };
 
   const getResponsibilitiesList = () => {
@@ -158,13 +151,6 @@ export default function CandidateJobDetailsPage() {
       items = job.requirements;
     } else if (typeof job.requirements === 'string' && job.requirements.trim()) {
       items = job.requirements.split('\n');
-    } else {
-      items = [
-        'Design, develop, test, and deploy resilient web applications and software services.',
-        'Collaborate with cross-functional teams to translate user and product requirements into technical solutions.',
-        'Build responsive, accessible user interfaces and integrate secure RESTful APIs.',
-        'Troubleshoot, debug, and optimize application performance across production environments.'
-      ];
     }
 
     return items
@@ -373,6 +359,9 @@ export default function CandidateJobDetailsPage() {
           </div>
         </div>
 
+        {/* How the candidate's own resume fits this job */}
+        {!job.isExpired && job.status !== 'PENDING_REVIEW' && <JobResumeMatch match={job.match} />}
+
         {/* Detailed Sections */}
         <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-6">
           {/* Description */}
@@ -518,6 +507,17 @@ export default function CandidateJobDetailsPage() {
             </div>
           )}
         </div>
+
+        <SimilarJobs
+          title="Similar jobs"
+          subtitle="Open jobs with skills or a field like this one"
+          jobs={related.similar}
+        />
+        <SimilarJobs
+          title={`More jobs at ${job.companyProfile?.name || job.company}`}
+          subtitle="Other positions this employer is hiring for"
+          jobs={related.companyJobs}
+        />
 
       </div>
 

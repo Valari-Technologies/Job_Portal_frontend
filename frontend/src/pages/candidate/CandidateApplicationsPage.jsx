@@ -5,7 +5,8 @@ import { useCandidateUser } from '../../context/CandidateUserContext';
 import { 
   getCandidateApplications, 
   getCandidateApplicationSummary,
-  getStatusConfig 
+  getStatusConfig,
+  formatApplicationDate
 } from '../../services/candidate/candidateApplicationsService';
 import { getCandidateOnboardingStatus } from '../../services/candidate/candidateOnboardingService';
 import { fetchCandidateEngagement } from '../../services/engagementService';
@@ -199,7 +200,9 @@ export default function CandidateApplicationsPage() {
         isRejected: false,
         isSelected: false,
         title: 'Profile Under Review',
-        subtitle: app?.remarks || 'The hiring team is currently reviewing your profile and resume.'
+        subtitle: app?.remarks || (app?.reviewedAt
+          ? `The employer opened your application on ${formatApplicationDate(app.reviewedAt)} and is reviewing your profile and resume.`
+          : 'The hiring team is currently reviewing your profile and resume.')
       };
     }
     return {
@@ -622,6 +625,13 @@ export default function CandidateApplicationsPage() {
                       </div>
                     );
                   })()}
+
+                  {app.jobClosed && ['APPLIED', 'UNDER_REVIEW', 'VIEWED', 'SHORTLISTED', 'INTERVIEW'].includes(String(app.status).toUpperCase()) && (
+                    <div className="flex items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-[11px] font-bold text-amber-800">
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5 text-amber-600" />
+                      <span>This job is now closed to new applications. Your application stays here, and any update from the employer will show on this card.</span>
+                    </div>
+                  )}
 
                   {engagement[String(app.id)] && app.status !== 'WITHDRAWN' && (
                     <ApplicationEngagement application={app} info={engagement[String(app.id)]} onChanged={refreshEngagement} />

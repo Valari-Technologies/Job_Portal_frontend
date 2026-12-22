@@ -107,15 +107,18 @@ export function normalizeResponsibilities(rawResponsibilities, rawRequirements) 
       .filter(Boolean);
   }
 
-  if (list.length === 0) {
-    list = [
-      'Design, develop, test, and deploy resilient web applications and software services.',
-      'Collaborate with cross-functional teams to translate user and product requirements into technical solutions.',
-      'Build responsive, accessible user interfaces and integrate secure RESTful APIs.',
-      'Troubleshoot, debug, and optimize application performance across production environments.'
-    ];
-  }
   return list;
+}
+
+// The server's reading of the signed-in candidate's resume against a job. Null for visitors.
+export function normalizeMatch(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  return {
+    score: typeof raw.score === 'number' ? raw.score : null,
+    status: raw.status || 'OK',
+    matched: Array.isArray(raw.matched_skills) ? raw.matched_skills : [],
+    missing: Array.isArray(raw.missing_skills) ? raw.missing_skills : []
+  };
 }
 
 export function normalizeJobRecord(raw, appliedJobIds = null) {
@@ -192,6 +195,7 @@ export function normalizeJobRecord(raw, appliedJobIds = null) {
     isDeadlinePassed,
     isExpired,
     isFeatured: Boolean(raw.is_featured),
+    match: normalizeMatch(raw.match),
     status: isExpired ? 'EXPIRED' : (raw.status || 'PUBLISHED'),
     skills: skillsList,
     description: raw.description || '',
@@ -430,6 +434,7 @@ export async function getCandidateJobs(params = {}) {
   let backendCount = 0;
   let hasRecommendations = false;
 
+  query.append('page_size', '100');
   const url = `${API_BASE_URL}/accounts/candidate/jobs/?${query.toString()}`;
   const [, appliedJobIds, jobsResponse] = await Promise.all([
     loadCompanyLogos(),
@@ -442,11 +447,18 @@ export async function getCandidateJobs(params = {}) {
 
   try {
     if (jobsResponse && jobsResponse.ok) {
-      const data = await jobsResponse.json();
-      const rawList = Array.isArray(data) ? data : (data.results || []);
-      backendJobs = rawList.map(raw => normalizeJobRecord(raw, appliedJobIds)).filter(j => j && !j.isExpired);
-      backendCount = data.count || backendJobs.length;
+      let data = await jobsResponse.json();
+      let rawList = Array.isArray(data) ? data : (data.results || []);
       hasRecommendations = Boolean(data.has_recommendations);
+      // Keep reading while the server has more, so no job is left off the page.
+      for (let page = 2; data && data.next && page <= 6; page += 1) {
+        const next = await authenticatedFetch(`${url}&page=${page}`).catch(() => null);
+        if (!next || !next.ok) break;
+        data = await next.json();
+        rawList = rawList.concat(data.results || []);
+      }
+      backendJobs = rawList.map(raw => normalizeJobRecord(raw, appliedJobIds)).filter(j => j && !j.isExpired);
+      backendCount = backendJobs.length;
     }
   } catch (err) {
     console.warn("Backend parse candidate jobs warning:", err);
@@ -733,6 +745,26 @@ export async function getCandidateJobDetails(jobId, { countView = false } = {}) 
     }
   }
   return null;
+}
+
+/**
+ * Jobs like this one, and the employer's other open jobs.
+ */
+export async function getSimilarJobs(jobId) {
+  try {
+    const [, appliedJobIds, response] = await Promise.all([
+      loadCompanyLogos(),
+      getCandidateAppliedJobIds(),
+      authenticatedFetch(`${API_BASE_URL}/accounts/candidate/jobs/${jobId}/similar/`),
+    ]);
+    if (!response.ok) return { similar: [], companyJobs: [] };
+    const data = await response.json();
+    const read = (list) => (Array.isArray(list) ? list : []).map(raw => normalizeJobRecord(raw, appliedJobIds)).filter(Boolean);
+    return { similar: read(data.similar), companyJobs: read(data.company_jobs) };
+  } catch (err) {
+    console.warn('Similar jobs warning:', err);
+    return { similar: [], companyJobs: [] };
+  }
 }
 
 /**
