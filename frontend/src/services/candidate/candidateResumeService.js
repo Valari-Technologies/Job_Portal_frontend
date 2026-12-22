@@ -517,17 +517,9 @@ export async function acceptResumeSuggestion(analysisId, suggestionId, customEdi
   const matchedSug = updatedSuggestions.find(s => String(s.id) === String(suggestionId)) || updatedSuggestions[0];
   const appliedText = customEditedText || matchedSug?.appliedText || matchedSug?.proposedText;
 
-  const currentScore = typeof analysis.score === 'number' ? analysis.score : 85;
-  const newScore = Math.min(98, currentScore + 3);
-  let newLabel = analysis.scoreLabel || 'Strong';
-  if (newScore >= 85) newLabel = 'Excellent';
-  else if (newScore >= 75) newLabel = 'Strong';
-
   const updatedAnalysis = {
     ...analysis,
-    suggestions: updatedSuggestions,
-    score: newScore,
-    scoreLabel: newLabel
+    suggestions: updatedSuggestions
   };
 
   if (updatedAnalysis.analysisId) {

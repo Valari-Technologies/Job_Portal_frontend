@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, Link } from 'react-router-dom';
 import { Search, MapPin, Briefcase, GraduationCap, Mail, Phone, FileText, X, Bookmark, Pencil, Trash2, FolderPlus } from 'lucide-react';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import {
   searchCandidates, contactCandidate, fetchTalentPool, createTalentFolder, renameTalentFolder,
-  deleteTalentFolder, saveCandidate, unsaveCandidate,
+  deleteTalentFolder, saveCandidate, unsaveCandidate, fetchJobSuggestions,
 } from '../../services/engagementService';
+import SavedReplies from '../../components/shared/SavedReplies';
 import { getRecruiterJobsData, fetchRecruiterJobsFromApi } from '../../services/recruiter/recruiterJobsService';
 
 const FIELD = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:border-[#3B00FF] focus:bg-white focus:outline-none min-h-[38px]';
@@ -30,10 +31,12 @@ const liveJobs = (data) => (data?.jobs || []).filter((job) => String(job.status)
 export default function RecruiterCandidateSearch() {
   const [searchParams] = useSearchParams();
   const urlQ = searchParams.get('q') || '';
-  return <RecruiterCandidateSearchInner key={urlQ} initialQ={urlQ} />;
+  // With ?suggest=<job id> the page lists the best matches for that job instead of a search.
+  const suggestId = searchParams.get('suggest') || '';
+  return <RecruiterCandidateSearchInner key={`${urlQ}|${suggestId}`} initialQ={urlQ} suggestId={suggestId} />;
 }
 
-function RecruiterCandidateSearchInner({ initialQ }) {
+function RecruiterCandidateSearchInner({ initialQ, suggestId }) {
   const [form, setForm] = useState(() => ({ ...EMPTY, q: initialQ }));
   const [query, setQuery] = useState(() => ({ filters: { ...EMPTY, q: initialQ }, page: 1, run: 0 }));
   const [result, setResult] = useState(null);
@@ -50,11 +53,17 @@ function RecruiterCandidateSearchInner({ initialQ }) {
   useEffect(() => {
     let active = true;
     const { pool: poolFilter, ...filters } = query.filters;
-    searchCandidates({ ...filters, ...poolParams(poolFilter), contacted: filters.contacted ? '1' : '', page: query.page }).then((res) => {
+    const request = suggestId
+      ? fetchJobSuggestions(suggestId).then((res) => (res.success
+        // Shaped like a one-page search, so the cards below work for both.
+        ? { ...res, data: { ...res.data, total: res.data.results.length, page: 1, page_size: res.data.results.length || 1 } }
+        : res))
+      : searchCandidates({ ...filters, ...poolParams(poolFilter), contacted: filters.contacted ? '1' : '', page: query.page });
+    request.then((res) => {
       if (active) setResult({ ...res, query });
     });
     return () => { active = false; };
-  }, [query]);
+  }, [query, suggestId]);
 
   useEffect(() => {
     let active = true;
@@ -140,7 +149,7 @@ function RecruiterCandidateSearchInner({ initialQ }) {
   const openContact = (candidate) => {
     setTarget(candidate);
     setMessage('');
-    setJobId('');
+    setJobId(suggestId);
     setContactError('');
   };
 
@@ -160,7 +169,7 @@ function RecruiterCandidateSearchInner({ initialQ }) {
       data: {
         ...prev.data,
         contacts_left_today: Math.max(0, prev.data.contacts_left_today - 1),
-        results: prev.data.results.map((c) => (c.id === target.id ? res.data.candidate : c)),
+        results: prev.data.results.map((c) => (c.id === target.id ? { ...c, ...res.data.candidate } : c)),
       },
     }));
     setNotice(res.data.email_sent
@@ -173,11 +182,16 @@ function RecruiterCandidateSearchInner({ initialQ }) {
     <RecruiterLayout activeTab="candidate-search">
       <main className="p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
         <div className="border-b border-slate-150 pb-4">
-          <h1 className="text-2xl md:text-3xl font-black text-indigo-950 tracking-tight">Find Candidates</h1>
-          <p className="text-sm font-medium text-slate-450 mt-1">Search candidates who are open to hearing from recruiters.</p>
+          <h1 className="text-2xl md:text-3xl font-black text-indigo-950 tracking-tight">{suggestId ? 'Suggested Candidates' : 'Find Candidates'}</h1>
+          <p className="text-sm font-medium text-slate-450 mt-1">
+            {suggestId
+              ? `Best matches${data?.job ? ` for ${data.job.title}` : ''} among candidates open to recruiters who have not applied.`
+              : 'Search candidates who are open to hearing from recruiters.'}
+          </p>
+          {suggestId && <Link to="/recruiter/candidate-search" className="inline-block mt-2 text-xs font-bold text-[#3B00FF] hover:underline">Search all candidates</Link>}
         </div>
 
-        <form
+        {!suggestId && <form
           onSubmit={(e) => { e.preventDefault(); run(form); }}
           className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"
         >
@@ -201,9 +215,9 @@ function RecruiterCandidateSearchInner({ initialQ }) {
               </button>
             </div>
           </div>
-        </form>
+        </form>}
 
-        {pool && (
+        {pool && !suggestId && (
           <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-black uppercase tracking-wider text-slate-400 mr-1">Talent pool</span>
@@ -241,6 +255,7 @@ function RecruiterCandidateSearchInner({ initialQ }) {
           </div>
         )}
 
+        {suggestId && poolError && <p role="alert" className="text-xs font-bold text-rose-700">{poolError}</p>}
         {notice && <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800">{notice}</p>}
         {isLoading && <p className="text-sm font-semibold text-slate-500">Searching...</p>}
         {!isLoading && result && !result.success && (
@@ -250,11 +265,14 @@ function RecruiterCandidateSearchInner({ initialQ }) {
         {!isLoading && data && (
           <>
             <p className="text-xs font-bold text-slate-500">
-              {data.total} candidate{data.total === 1 ? '' : 's'} found · {data.contacts_left_today} new contacts left today
+              {data.total} {suggestId ? 'suggestion' : 'candidate'}{data.total === 1 ? '' : 's'}{suggestId ? '' : ' found'} · {data.contacts_left_today} new contacts left today
             </p>
             {data.total === 0 && (
               <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs font-semibold text-slate-500">
-                No candidates match. Candidates appear here once they make their profile visible to recruiters.
+                {!suggestId && 'No candidates match. Candidates appear here once they make their profile visible to recruiters.'}
+                {suggestId && (data.job?.has_skills
+                  ? 'No suggestions yet. Candidates appear here when their resume names one of this job\'s skills, they are visible to recruiters and have not applied.'
+                  : 'This job has no skills listed. Add skills to the job to get suggestions.')}
               </p>
             )}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -264,6 +282,12 @@ function RecruiterCandidateSearchInner({ initialQ }) {
                     <div>
                       <h3 className="text-base font-black text-slate-900">{c.name}</h3>
                       {c.headline && <p className="text-xs font-bold text-[#3B00FF]">{c.headline}</p>}
+                      {c.match_score != null && (
+                        <>
+                          <span className="inline-block mt-1 px-2 py-0.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] font-black text-emerald-700">{c.match_score}% resume match</span>
+                          <p className="mt-1 text-[11px] font-semibold text-slate-500">Skills in resume: {c.matched_skills.join(', ')}</p>
+                        </>
+                      )}
                     </div>
                     <button
                       type="button"
@@ -353,6 +377,7 @@ function RecruiterCandidateSearchInner({ initialQ }) {
                 Message
                 <textarea rows={5} required maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} className={`${FIELD} mt-1`} placeholder="Introduce your company and the opportunity..." />
               </label>
+              <SavedReplies text={message} onPick={setMessage} maxLength={1000} />
               {contactError && <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{contactError}</p>}
               <div className="flex justify-end gap-2">
                 <button type="button" onClick={() => setTarget(null)} className="px-4 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 cursor-pointer">Cancel</button>

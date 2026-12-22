@@ -378,7 +378,7 @@ export default function CandidateJobDetailsPage() {
           {/* Description */}
           <div className="space-y-2">
             <h3 className="text-base font-black text-slate-900">Job Description</h3>
-            <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-relaxed">
+            <p className="text-xs sm:text-sm font-semibold text-slate-600 leading-relaxed whitespace-pre-line">
               {job.description}
             </p>
           </div>

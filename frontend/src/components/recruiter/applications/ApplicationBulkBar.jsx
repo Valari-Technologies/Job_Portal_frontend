@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import SavedReplies from '../../shared/SavedReplies';
 
 export default function ApplicationBulkBar({ total, selectedCount, onToggleAll, onClear, onBulkStatus, onBulkMessage, isBusy, notice }) {
   const [confirmReject, setConfirmReject] = useState(false);
@@ -118,6 +119,7 @@ export default function ApplicationBulkBar({ total, selectedCount, onToggleAll, 
               placeholder="Type your message..."
             />
           </label>
+          <SavedReplies text={message} onPick={setMessage} />
           <div className="flex justify-end gap-2">
             <button type="button" onClick={() => setIsWriting(false)} className="px-3 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancel</button>
             <button type="submit" disabled={isBusy || !message.trim()} className="px-4 py-2 rounded-xl bg-[#3B00FF] text-white text-xs font-black hover:bg-[#3000E0] cursor-pointer disabled:opacity-50">

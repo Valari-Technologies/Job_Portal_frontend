@@ -304,7 +304,7 @@ export default function RecruiterDashboard() {
                               : 'bg-amber-50 text-amber-700 border-amber-200'
                         }`}>
                           <Sparkles className="h-2.5 w-2.5" />
-                          <span>{item.match_score}% Match</span>
+                          <span>{item.match_score}% Resume Match</span>
                         </span>
                       )}
 

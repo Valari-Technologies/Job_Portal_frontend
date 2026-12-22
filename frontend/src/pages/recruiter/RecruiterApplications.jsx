@@ -31,6 +31,8 @@ export default function RecruiterApplications() {
   const [data, setData] = useState(() => getRecruiterApplicationsData());
   const [selectedStatus, setSelectedStatus] = useState('ALL');
   const [selectedJobId, setSelectedJobId] = useState('ALL');
+  const [sortBy, setSortBy] = useState('newest');
+  const [minMatch, setMinMatch] = useState(0);
   const [selectedApplication, setSelectedApplication] = useState(null);
   const [checkedIds, setCheckedIds] = useState([]);
   const [notice, setNotice] = useState(null);
@@ -164,8 +166,13 @@ export default function RecruiterApplications() {
       const appJobId = String(app.job?.id || app.job_id || '');
       if (appJobId !== String(selectedJobId)) return false;
     }
+    // An applicant without a score cannot be said to reach a minimum.
+    if (minMatch && !(app.match_score >= minMatch)) return false;
     return true;
   });
+
+  // The server sends newest first. By match, those without a score go last.
+  if (sortBy === 'match') filteredApplications.sort((a, b) => (b.match_score ?? -1) - (a.match_score ?? -1));
 
   // Only ticked applicants that are still on screen count.
   const selectedIds = filteredApplications.map(app => String(app.id)).filter(id => checkedIds.includes(id));
@@ -219,7 +226,10 @@ export default function RecruiterApplications() {
   const handleExport = async () => {
     setIsExporting(true);
     setNotice(null);
-    const res = await exportRecruiterApplicationsService({ status: effectiveStatus, jobId: selectedJobId, ids: isBoard ? [] : selectedIds });
+    // With a match filter on, the file must hold only the applicants still listed.
+    const listed = minMatch ? filteredApplications.map(app => String(app.id)) : [];
+    const ids = !isBoard && selectedIds.length ? selectedIds : listed;
+    const res = await exportRecruiterApplicationsService({ status: effectiveStatus, jobId: selectedJobId, ids });
     setIsExporting(false);
     if (!res.success) setNotice({ type: 'error', text: res.message });
   };
@@ -256,6 +266,10 @@ export default function RecruiterApplications() {
           selectedCount={isBoard ? 0 : selectedIds.length}
           viewMode={viewMode}
           onViewModeChange={handleViewModeChange}
+          sortBy={sortBy}
+          setSortBy={setSortBy}
+          minMatch={minMatch}
+          setMinMatch={setMinMatch}
         />
 
         {/* On the board there is nothing to tick, so only the notice shows. */}

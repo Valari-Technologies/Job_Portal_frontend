@@ -4,6 +4,18 @@ import { Briefcase, ArrowLeft, ShieldCheck, Check, CheckCircle2, Zap, Sparkles }
 import { JobWizardContext } from './JobWizardContext.js';
 import { createJobDraftService } from '../../../../services/recruiter/recruiterJobsService';
 import { checkRecruiterPlanStatus, deductJobCreditService, fetchCommerceSummaryService, subscribePlanService } from '../../../../services/recruiter/recruiterCommerceService';
+import { fetchPostingPlans } from '../../../../services/recruiter/recruiterPricingService';
+
+const showDate = (date) => date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+
+// The job closes after the plan's listing days, or on the recruiter's deadline if that is sooner.
+function closingInfo(days, deadline) {
+  const listingEnd = new Date(`${new Date().toISOString().slice(0, 10)}T00:00:00Z`);
+  listingEnd.setUTCDate(listingEnd.getUTCDate() + days);
+  const chosen = deadline ? new Date(`${deadline}T00:00:00Z`) : null;
+  const closesOn = chosen && chosen < listingEnd ? chosen : listingEnd;
+  return { closesOn: showDate(closesOn), shortened: Boolean(chosen && chosen > listingEnd) };
+}
 
 export default function JobReviewCheckout() {
   const navigate = useNavigate();
@@ -16,6 +28,11 @@ export default function JobReviewCheckout() {
 
   useEffect(() => {
     fetchCommerceSummaryService().then(() => setPlanStatus(checkRecruiterPlanStatus()));
+  }, []);
+
+  const [plans, setPlans] = useState([]);
+  useEffect(() => {
+    fetchPostingPlans().then(setPlans).catch(() => setPlans([]));
   }, []);
 
   // Determine if this is a credit-deducting flow from active plan OR a plan purchase flow
@@ -35,6 +52,8 @@ export default function JobReviewCheckout() {
 
   const subtotal = isUsingActiveCredits ? 0 : (plan.price || 0);
   const total = subtotal;
+  const listingDays = plans.find((p) => p.id === (isUsingActiveCredits ? planStatus.planId : selectedPlan?.id))?.listing_days;
+  const closing = listingDays ? closingInfo(listingDays, jobDetails.deadline) : null;
 
   const handlePublishJob = async () => {
     setIsPublishing(true);
@@ -63,7 +82,7 @@ export default function JobReviewCheckout() {
       const creditRes = await deductJobCreditService({
         jobId: jobRes?.job?.id,
         jobTitle: jobDetails?.title || 'Job Position',
-        listingDays: plan.duration_days || 30
+        listingDays
       });
 
       if (creditRes?.success) {
@@ -147,7 +166,7 @@ export default function JobReviewCheckout() {
                 </span>
               </div>
 
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 pt-2 text-xs font-semibold text-slate-700 border-t border-emerald-100/80">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 text-xs font-semibold text-slate-700 border-t border-emerald-100/80">
                 <div>
                   <span className="text-slate-400 block text-[11px]">Cost for this job:</span>
                   <span className="font-extrabold text-slate-900">{cost} Credits</span>
@@ -157,8 +176,12 @@ export default function JobReviewCheckout() {
                   <span className="font-extrabold text-emerald-700">{Math.max(0, planStatus.availableCredits - cost)} Credits</span>
                 </div>
                 <div>
-                  <span className="text-slate-400 block text-[11px]">Plan Valid Until:</span>
+                  <span className="text-slate-400 block text-[11px]">Credits Valid Until:</span>
                   <span className="font-extrabold text-slate-900">{planStatus.validUntil}</span>
+                </div>
+                <div>
+                  <span className="text-slate-400 block text-[11px]">This Job Closes On:</span>
+                  <span className="font-extrabold text-slate-900">{closing?.closesOn || '-'}</span>
                 </div>
               </div>
             </div>
@@ -179,6 +202,13 @@ export default function JobReviewCheckout() {
                 Change Plan
               </button>
             </div>
+          )}
+
+          {closing && (
+            <p className="text-xs font-semibold text-slate-500">
+              This job stays live for up to {listingDays} days from the day it is published. If it goes live today, it closes on {closing.closesOn}.
+              {closing.shortened && ' Your chosen deadline is later than the plan allows, so it was shortened.'}
+            </p>
           )}
 
         </div>

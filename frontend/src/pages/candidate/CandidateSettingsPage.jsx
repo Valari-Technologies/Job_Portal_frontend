@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
+import useResumeScore, { describeScore } from '../../components/candidate/resume/useResumeScore';
 import QuietHoursSettings from '../../components/candidate/settings/QuietHoursSettings';
 import { useCandidateUser } from '../../context/CandidateUserContext';
 import {
@@ -46,6 +47,8 @@ export default function CandidateSettingsPage() {
 
   // Settings State
   const [settings, setSettings] = useState(null);
+  const resumeScore = useResumeScore(settings?.resume?.rawResume?.id);
+  const ats = describeScore(resumeScore);
   const [isDirty, setIsDirty] = useState(false);
   const [isSavingGeneral, setIsSavingGeneral] = useState(false);
 
@@ -762,11 +765,12 @@ export default function CandidateSettingsPage() {
                         <span>ATS Score</span>
                       </div>
                       <p className="text-2xl font-black text-[#3B00FF]">
-                        {settings?.resume?.atsScore || 85} <span className="text-xs font-bold text-slate-400">/100</span>
+                        {ats.score ?? '--'} <span className="text-xs font-bold text-slate-400">/100</span>
                       </p>
                       <div className="h-1.5 rounded-full bg-indigo-200 overflow-hidden">
-                        <div className="h-full bg-[#3B00FF] rounded-full" style={{ width: `${settings?.resume?.atsScore || 85}%` }} />
+                        <div className="h-full bg-[#3B00FF] rounded-full" style={{ width: `${ats.score ?? 0}%` }} />
                       </div>
+                      <p className="text-[11px] font-semibold text-slate-500 leading-snug">{ats.feedback}</p>
                     </div>
 
                     {/* Keyword Match Box */}
@@ -776,7 +780,7 @@ export default function CandidateSettingsPage() {
                         <span>Profile Keywords</span>
                       </div>
                       <div className="flex flex-wrap gap-1.5 pt-0.5">
-                        {(settings?.resume?.keywordMatches || []).map((kw, i) => (
+                        {(resumeScore.report?.skills || []).map((kw, i) => (
                           <span key={i} className="px-2.5 py-0.5 rounded-md bg-white border border-indigo-150 text-[10px] font-bold text-slate-700">
                             {kw}
                           </span>

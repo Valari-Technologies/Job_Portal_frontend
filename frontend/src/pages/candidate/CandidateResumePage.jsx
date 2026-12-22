@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
+import useResumeScore, { describeScore } from '../../components/candidate/resume/useResumeScore';
 import { useCandidateUser } from '../../context/CandidateUserContext';
 import {
   getCandidateResumes,
@@ -62,6 +63,7 @@ export default function CandidateResumePage() {
   // Resume Workspace State
   const [resumes, setResumes] = useState([]);
   const [currentResume, setCurrentResume] = useState(null);
+  const ats = describeScore(useResumeScore(currentResume?.id));
 
   // Custom Dropdown Popover State
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -1286,7 +1288,7 @@ export default function CandidateResumePage() {
                   )}
                 </div>
 
-                {/* MATCH SCORE BOX */}
+                {/* ATS SCORE BOX */}
                 {isAnalyzing ? (
                   <div className="bg-indigo-50/50 border border-indigo-100 p-6 rounded-2xl flex items-center justify-center gap-3 text-xs font-extrabold text-[#3B00FF]">
                     <div className="h-5 w-5 border-2 border-[#3B00FF] border-t-transparent rounded-full animate-spin" />
@@ -1321,14 +1323,14 @@ export default function CandidateResumePage() {
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                          MATCH SCORE
+                          ATS SCORE
                         </span>
                         <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-600 text-[10px] font-black">
                           No Resume
                         </span>
                       </div>
                       <p className="text-[11px] font-semibold text-slate-500 leading-snug">
-                        Upload a resume to begin AI match score analysis against target job roles.
+                        Upload a resume to see its ATS score and get suggestions.
                       </p>
                     </div>
                   </div>
@@ -1423,7 +1425,7 @@ export default function CandidateResumePage() {
                         />
                         <path
                           className="text-[#3B00FF]"
-                          strokeDasharray={`${analysis?.score || 0}, 100`}
+                          strokeDasharray={`${ats.score ?? 0}, 100`}
                           strokeWidth="3.5"
                           strokeLinecap="round"
                           stroke="currentColor"
@@ -1432,7 +1434,7 @@ export default function CandidateResumePage() {
                         />
                       </svg>
                       <span className="absolute text-base font-black text-slate-900">
-                        {analysis?.score || 0}
+                        {ats.score ?? '--'}
                       </span>
                     </div>
 
@@ -1440,14 +1442,14 @@ export default function CandidateResumePage() {
                     <div className="space-y-1 min-w-0">
                       <div className="flex items-center gap-2">
                         <span className="text-xs font-black text-slate-900 uppercase tracking-wider">
-                          MATCH SCORE
+                          ATS SCORE
                         </span>
                         <span className="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-black">
-                          {analysis?.scoreLabel || 'Strong'}
+                          {ats.label}
                         </span>
                       </div>
                       <p className="text-[11px] font-semibold text-slate-500 leading-snug">
-                        {analysis?.scoreFeedback || `Suggestions tailored to ${analysis.jobTitle || 'target role'}.`}
+                        {ats.feedback}
                       </p>
                     </div>
                   </div>

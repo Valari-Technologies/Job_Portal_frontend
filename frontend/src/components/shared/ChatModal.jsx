@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { Send, X } from 'lucide-react';
+import SavedReplies from './SavedReplies';
 import { fetchThread, sendThreadMessage } from '../../services/engagementService';
 
 const REFRESH_MS = 10000;
@@ -83,6 +84,8 @@ export default function ChatModal({ side, applicationId, title, subtitle, onClos
         </div>
 
         {error && <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">{error}</p>}
+
+        {side === 'recruiter' && <SavedReplies text={text} onPick={setText} />}
 
         <form onSubmit={send} className="flex items-end gap-2">
           <textarea

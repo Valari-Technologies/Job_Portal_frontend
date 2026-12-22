@@ -196,32 +196,19 @@ export async function getCandidateSettings() {
       ? uploadDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
       : 'Recently';
 
-    // Derive live skills/keywords from profile or default taxonomy
-    const realKeywords = Array.isArray(profile?.skills) && profile.skills.length > 0
-      ? profile.skills.map(s => typeof s === 'string' ? s : (s.name || s.skill?.name || 'Skill')).slice(0, 5)
-      : (profile?.programmingLanguages?.length > 0 ? profile.programmingLanguages.slice(0, 4) : ['Resume Active', 'Profile Verified']);
-
-    const atsScore = Math.min(100, Math.max(65, Number(profile?.completionPercentage) || 85));
-
     resumeData = {
       hasResume: true,
       activeResumeTitle: defaultResume.title || defaultResume.fileName || 'Active Resume',
       fileName: defaultResume.fileName,
       fileUrl: defaultResume.fileUrl || defaultResume.fileDataUrl,
       lastUpdated: formattedDate,
-      atsScore,
-      keywordMatches: realKeywords,
       rawResume: defaultResume
     };
   } else {
     resumeData = {
       hasResume: false,
       activeResumeTitle: null,
-      lastUpdated: null,
-      atsScore: profile?.completionPercentage ? Math.min(100, profile.completionPercentage) : 0,
-      keywordMatches: Array.isArray(profile?.skills) && profile.skills.length > 0
-        ? profile.skills.map(s => typeof s === 'string' ? s : (s.name || s.skill?.name || 'Skill')).slice(0, 4)
-        : []
+      lastUpdated: null
     };
   }
 

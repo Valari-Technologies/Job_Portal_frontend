@@ -35,6 +35,9 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
     setDraftMessage({ text: '', failed: false });
     const res = await generateJobDraft({
       title: formState.title,
+      industry: formState.industry,
+      category: formState.category,
+      education: [formState.education, formState.degree].filter(Boolean).join(', '),
       skills: formState.skills,
       minExperience: formState.minExperience,
       maxExperience: formState.maxExperience,
@@ -907,7 +910,7 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
         </h2>
 
         <div className="space-y-1.5 max-w-xs" data-error={!!errors.deadline}>
-          <label htmlFor="deadline" className="text-[13px] font-bold text-slate-700">Application Deadline *</label>
+          <label htmlFor="deadline" className="text-[13px] font-bold text-slate-700">Application Deadline (optional)</label>
           <input 
             id="deadline"
             type="date"
@@ -916,6 +919,9 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
             className="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm font-medium text-slate-800 focus:outline-none focus:border-indigo-500 min-h-[44px]"
           />
           {errors.deadline && <p className="text-xs text-red-500 font-semibold">{errors.deadline}</p>}
+          <p className="text-xs font-medium text-slate-500">
+            Leave empty to stay open for your plan's full listing period. A later date is shortened to fit the plan.
+          </p>
         </div>
       </div>
 

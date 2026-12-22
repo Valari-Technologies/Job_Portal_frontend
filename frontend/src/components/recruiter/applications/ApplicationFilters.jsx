@@ -1,6 +1,16 @@
 import { Download, LayoutGrid, Columns3 } from 'lucide-react';
 import CustomDropdown from '../../shared/CustomDropdown';
 
+const SORT_OPTIONS = [
+  { value: 'newest', label: 'Newest first' },
+  { value: 'match', label: 'Best match first' },
+];
+const MATCH_OPTIONS = [
+  { value: '0', label: 'Any resume %' },
+  { value: '50', label: '50% and above' },
+  { value: '75', label: '75% and above' },
+];
+
 export default function ApplicationFilters({ 
   selectedStatus, 
   setSelectedStatus, 
@@ -13,7 +23,11 @@ export default function ApplicationFilters({
   exportCount = 0,
   selectedCount = 0,
   viewMode = 'list',
-  onViewModeChange
+  onViewModeChange,
+  sortBy,
+  setSortBy,
+  minMatch,
+  setMinMatch
 }) {
   const statusOptions = [
     { value: 'ALL', label: 'All Statuses' },
@@ -48,6 +62,19 @@ export default function ApplicationFilters({
           onChange={(e) => setSelectedJobId(e.target.value)}
           options={jobOptions}
           className="min-w-[160px]"
+        />
+
+        <CustomDropdown
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+          options={SORT_OPTIONS}
+          className="min-w-[160px]"
+        />
+        <CustomDropdown
+          value={String(minMatch)}
+          onChange={(e) => setMinMatch(Number(e.target.value))}
+          options={MATCH_OPTIONS}
+          className="min-w-[150px]"
         />
       </div>
 

@@ -283,6 +283,11 @@ export function closeRecruiterJob(jobId) {
   return callJobApi(`recruiter/jobs/${jobId}/close/`, { method: 'POST' }, 'Could not close the job.');
 }
 
+// How many waiting applicants closing this job would inform.
+export function getRecruiterJobCloseImpact(jobId) {
+  return callJobApi(`recruiter/jobs/${jobId}/close/`, {}, 'Could not check this job.');
+}
+
 export function submitRecruiterJob(jobId) {
   return callJobApi(`employer/jobs/${jobId}/submit/`, { method: 'POST' }, 'Could not submit the job.');
 }

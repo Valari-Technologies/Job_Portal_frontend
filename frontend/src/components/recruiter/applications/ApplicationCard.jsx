@@ -203,7 +203,12 @@ export default function ApplicationCard({ application, onViewDetails, onUpdateSt
           <ApplicationStatusBadge status={application.status} />
           {application.match_score !== null && application.match_score !== undefined && (
             <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-[#3B00FF] border border-indigo-100 text-[10px] font-black">
-              {application.match_score}% match
+              {application.match_score}% resume match
+            </span>
+          )}
+          {['UNREADABLE', 'NO_RESUME'].includes(application.match_details?.status) && (
+            <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-[10px] font-black">
+              {application.match_details.status === 'NO_RESUME' ? 'No resume' : 'Resume not readable'}
             </span>
           )}
           {application.feedback_summary && (

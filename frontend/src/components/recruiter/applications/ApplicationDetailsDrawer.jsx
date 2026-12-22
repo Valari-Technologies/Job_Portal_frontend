@@ -236,18 +236,28 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
             </div>
           </div>
           
-          {/* Why this match score */}
+          {/* Why this resume score */}
           {match && (
             <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-3.5 sm:p-5 space-y-3 shadow-2xs">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[10px] font-black uppercase text-slate-400 tracking-wider flex items-center gap-1.5">
                   <Sparkles className="h-3.5 w-3.5 text-[#3B00FF]" />
-                  Why this match
+                  Resume match
                 </span>
                 <span className="px-2 py-0.5 rounded-full bg-indigo-50 text-[#3B00FF] border border-indigo-100 text-[10px] font-black">
-                  {application.match_score}% match
+                  {match.score != null ? `${match.score}% resume match` : 'No score'}
                 </span>
               </div>
+              {match.status !== 'OK' && (
+                <p className="text-xs font-semibold text-slate-500">
+                  {{
+                    NO_RESUME: 'This applicant has no resume, so there is nothing to score.',
+                    UNREADABLE: 'No text could be read from this resume (it may be a scanned picture). Open it to judge it yourself.',
+                    NO_JOB_SKILLS: 'Add skills to this job to score resumes against it.',
+                  }[match.status]}
+                </p>
+              )}
+              {match.status === 'OK' && (<>
               <div className="flex flex-wrap gap-1.5">
                 {match.matched_skills.map(skill => (
                   <span key={skill} className="px-2 py-0.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">
@@ -266,6 +276,10 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
                   : 'Experience: no minimum for this job'}
                 {match.location_fit && ` • Location: ${{ MATCH: 'matches', SAME_STATE: 'same state only', DIFFERENT: 'different' }[match.location_fit]}`}
               </p>
+              <p className="text-xs font-semibold text-slate-500">
+                Score: skills named in the resume {match.points.skills}/70 • experience {match.points.experience}/20 • job title {match.points.title}/10
+              </p>
+              </>)}
             </div>
           )}
 

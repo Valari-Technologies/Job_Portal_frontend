@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, Send, XCircle, RotateCcw, Copy, BookmarkPlus, Eye, MoreVertical } from 'lucide-react';
+import { Pencil, Send, XCircle, RotateCcw, Copy, BookmarkPlus, Eye, MoreVertical, Users } from 'lucide-react';
 import { saveJobTemplate } from '../../../services/engagementService';
 import RecruiterJobShare from './RecruiterJobShare';
-import { closeRecruiterJob, submitRecruiterJob, getRecruiterJobForEdit } from '../../../services/recruiter/recruiterJobsService';
+import { closeRecruiterJob, getRecruiterJobCloseImpact, submitRecruiterJob, getRecruiterJobForEdit } from '../../../services/recruiter/recruiterJobsService';
 
 const BASE = 'w-full flex items-center gap-2 text-left px-3.5 py-2 transition-colors cursor-pointer disabled:opacity-50';
 const ITEM = `${BASE} hover:bg-indigo-50 hover:text-indigo-600`;
@@ -60,8 +60,13 @@ export default function RecruiterJobActions({ job, isExpired, onJobChanged, onVi
     await onJobChanged?.();
   };
 
-  const handleClose = () => {
-    if (window.confirm(`Close "${job.title}"? Candidates will no longer be able to apply.`)) {
+  const handleClose = async () => {
+    setIsBusy(true);
+    const impact = await getRecruiterJobCloseImpact(job.id);
+    setIsBusy(false);
+    const waiting = impact.success ? impact.data.waiting : 0;
+    const told = waiting ? ` ${waiting} waiting applicant(s) will be informed by email and notification.` : '';
+    if (window.confirm(`Close "${job.title}"? Candidates will no longer be able to apply.${told}`)) {
       run(closeRecruiterJob);
     }
   };
@@ -156,6 +161,12 @@ export default function RecruiterJobActions({ job, isExpired, onJobChanged, onVi
                 <span>Duplicate</span>
               </button>
               {templateButton}
+              {status === 'PUBLISHED' && (
+                <button type="button" onClick={() => navigate(`/recruiter/candidate-search?suggest=${job.id}`)} className={ITEM}>
+                  <Users className="h-3.5 w-3.5" />
+                  <span>Suggested Candidates</span>
+                </button>
+              )}
               {job.can_share && <RecruiterJobShare job={job} className={ITEM} />}
               {canClose && (
                 <button type="button" onClick={handleClose} disabled={isBusy} className={DANGER}>

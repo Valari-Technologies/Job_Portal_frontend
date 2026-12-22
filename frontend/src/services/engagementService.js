@@ -69,11 +69,17 @@ export const searchCandidates = (params) => {
   );
   return call(`recruiter/candidate-search/?${query}`, {}, 'Could not search candidates.');
 };
+export const fetchJobSuggestions = (jobId) =>
+  call(`recruiter/jobs/${encodeURIComponent(jobId)}/suggestions/`, {}, 'Could not load suggestions.');
 export const contactCandidate = (id, payload) =>
   post(`recruiter/candidate-search/${id}/contact/`, payload, 'Could not contact this candidate.');
 export const fetchVisibility = () => call('candidate/visibility/');
 export const saveVisibility = (visible) =>
   call('candidate/visibility/', { method: 'PUT', body: { visible } }, 'Could not save your choice.');
+
+// ATS score of the candidate's own resume
+export const fetchResumeScore = (resumeId) =>
+  call(`candidate/resumes/score/${resumeId ? `?resume_id=${encodeURIComponent(resumeId)}` : ''}`, {}, 'Could not score your resume.');
 
 // Talent pool
 export const fetchTalentPool = () => call('recruiter/talent-folders/', {}, 'Could not load your folders.');
@@ -86,6 +92,15 @@ export const saveCandidate = (id, folderId = null) =>
   call(`recruiter/saved-candidates/${id}/`, { method: 'PUT', body: { folder_id: folderId } }, 'Could not save this candidate.');
 export const unsaveCandidate = (id) =>
   call(`recruiter/saved-candidates/${id}/`, { method: 'DELETE' }, 'Could not remove this candidate.');
+
+// Saved replies
+export const fetchSavedReplies = () => call('recruiter/saved-replies/', {}, 'Could not load your saved replies.');
+export const createSavedReply = (title, text) =>
+  post('recruiter/saved-replies/', { title, text }, 'Could not save the reply.');
+export const updateSavedReply = (id, text) =>
+  call(`recruiter/saved-replies/${id}/`, { method: 'PATCH', body: { text } }, 'Could not update the reply.');
+export const deleteSavedReply = (id) =>
+  call(`recruiter/saved-replies/${id}/`, { method: 'DELETE' }, 'Could not delete the reply.');
 
 // Job templates
 export const fetchJobTemplates = () => call('recruiter/job-templates/', {}, 'Could not load templates.');
