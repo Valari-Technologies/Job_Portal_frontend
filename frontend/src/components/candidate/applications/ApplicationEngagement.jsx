@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { CalendarClock, MessageSquare, PartyPopper } from 'lucide-react';
 import ChatModal from '../../shared/ChatModal';
 import { bookSlot, respondToOffer } from '../../../services/engagementService';
+import { showConfirm } from '../../../utils/dialog';
 
 const formatDay = (value) => new Date(`${value}T00:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -17,7 +18,7 @@ export default function ApplicationEngagement({ application, info, onChanged }) 
   const unread = info?.unread || 0;
 
   const book = async (slot) => {
-    if (!window.confirm(`Book your interview on ${slot.date} at ${slot.time}?`)) return;
+    if (!await showConfirm(`Book your interview on ${slot.date} at ${slot.time}?`, { title: 'Book this slot?', confirmLabel: 'Book it' })) return;
     setIsBooking(true);
     setError('');
     const res = await bookSlot(slot.id);
@@ -27,7 +28,7 @@ export default function ApplicationEngagement({ application, info, onChanged }) 
   };
 
   const answer = async (action) => {
-    if (action === 'accept' && !window.confirm(`Accept the offer from ${application.companyName}? Your application will be marked as Offer Accepted.`)) return;
+    if (action === 'accept' && !await showConfirm(`Accept the offer from ${application.companyName}? Your application will be marked as Offer Accepted.`, { title: 'Accept offer?', confirmLabel: 'Accept' })) return;
     setIsBooking(true);
     setError('');
     const res = await respondToOffer(offer.id, action, reason);

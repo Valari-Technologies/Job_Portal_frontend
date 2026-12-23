@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { MessageCircle, Briefcase, Link2 } from 'lucide-react';
+import { showPrompt } from '../../../utils/dialog';
 
 // Social sharing of a live job, for plans that include it.
 export default function RecruiterJobShare({ job, className }) {
@@ -14,7 +15,7 @@ export default function RecruiterJobShare({ job, className }) {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.prompt('Copy this link', url);
+      await showPrompt('Copy this link and share it anywhere.', { title: 'Job link', defaultValue: url, confirmLabel: 'Done' });
     }
   };
 

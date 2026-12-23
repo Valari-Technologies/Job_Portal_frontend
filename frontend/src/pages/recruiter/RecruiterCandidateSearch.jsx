@@ -8,6 +8,7 @@ import {
 } from '../../services/engagementService';
 import SavedReplies from '../../components/shared/SavedReplies';
 import { getRecruiterJobsData, fetchRecruiterJobsFromApi } from '../../services/recruiter/recruiterJobsService';
+import { showConfirm, showPrompt } from '../../utils/dialog';
 
 const FIELD = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:border-[#3B00FF] focus:bg-white focus:outline-none min-h-[38px]';
 const EMPTY = { q: '', skills: '', location: '', min_exp: '', max_exp: '', max_salary: '', contacted: false, pool: '' };
@@ -119,7 +120,7 @@ function RecruiterCandidateSearchInner({ initialQ, suggestId }) {
   };
 
   const newFolder = async () => {
-    const name = window.prompt('Folder name (for example "Python developers")');
+    const name = await showPrompt('Folder name (for example "Python developers").', { title: 'New folder', placeholder: 'Python developers' });
     if (!name?.trim()) return null;
     setPoolError('');
     const res = await createTalentFolder(name.trim());
@@ -129,7 +130,7 @@ function RecruiterCandidateSearchInner({ initialQ, suggestId }) {
   };
 
   const renameFolder = async (folder) => {
-    const name = window.prompt('Rename folder', folder.name);
+    const name = await showPrompt('Choose a new name for this folder.', { title: 'Rename folder', defaultValue: folder.name });
     if (!name?.trim() || name.trim() === folder.name) return;
     setPoolError('');
     const res = await renameTalentFolder(folder.id, name.trim());
@@ -138,7 +139,7 @@ function RecruiterCandidateSearchInner({ initialQ, suggestId }) {
   };
 
   const removeFolder = async (folder) => {
-    if (!window.confirm(`Delete the folder "${folder.name}"? The candidates stay in your saved list.`)) return;
+    if (!await showConfirm(`Delete the folder "${folder.name}"? The candidates stay in your saved list.`, { title: 'Delete folder?', confirmLabel: 'Delete', danger: true })) return;
     setPoolError('');
     const res = await deleteTalentFolder(folder.id);
     if (!res.success) return setPoolError(res.message);

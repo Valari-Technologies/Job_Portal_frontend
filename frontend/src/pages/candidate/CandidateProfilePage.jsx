@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
 import ImageCropModal from '../../components/shared/ImageCropModal';
 import CustomDropdown from '../../components/shared/CustomDropdown';
@@ -19,6 +19,7 @@ import { getCandidateOnboardingStatus } from '../../services/candidate/candidate
 import CandidateLocationSelector from '../../components/candidate/profile/CandidateLocationSelector';
 import ProfileTips from '../../components/candidate/profile/ProfileTips';
 import { parseLocationString } from '../../data/indiaLocations';
+import { showConfirm } from '../../utils/dialog';
 import {
   ArrowLeft,
   Pencil,
@@ -38,8 +39,21 @@ import {
   AlertCircle
 } from 'lucide-react';
 
+const WELCOME_SECONDS = 10;
+
 export default function CandidateProfilePage() {
   const navigate = useNavigate();
+  // Set when the candidate has just finished choosing their field. Shown for a few seconds, then it hides itself.
+  const route = useLocation();
+  const [isWelcome, setIsWelcome] = useState(() => Boolean(route.state?.welcome));
+  useEffect(() => {
+    if (route.state?.welcome) navigate(route.pathname, { replace: true, state: null });
+  }, [route, navigate]);
+  useEffect(() => {
+    if (!isWelcome) return undefined;
+    const timer = setTimeout(() => setIsWelcome(false), WELCOME_SECONDS * 1000);
+    return () => clearTimeout(timer);
+  }, [isWelcome]);
   const { profile: contextProfile, refreshProfile, updatePhoto, removePhoto } = useCandidateUser();
   const fileInputRef = useRef(null);
 
@@ -264,7 +278,7 @@ export default function CandidateProfilePage() {
 
   // Remove Photo
   const handleRemovePhoto = async () => {
-    if (!window.confirm('Are you sure you want to remove your profile picture?')) return;
+    if (!await showConfirm('Are you sure you want to remove your profile picture?', { title: 'Remove photo?', confirmLabel: 'Remove', danger: true })) return;
     try {
       const res = await removePhoto();
       if (res && res.success) {
@@ -482,6 +496,15 @@ export default function CandidateProfilePage() {
               <CheckCircle2 className="h-4 w-4 text-emerald-400" />
               <span>{toastMessage}</span>
             </div>
+          </div>
+        )}
+
+        {isWelcome && (
+          <div className="rounded-3xl border border-indigo-100 bg-indigo-50/60 p-4 sm:p-5 space-y-1">
+            <p className="text-sm font-black text-slate-900">Welcome! Your field is saved.</p>
+            <p className="text-xs font-semibold text-slate-600">
+              Now add your resume, skills and other details below. Employers and job matches use them to find the right jobs for you.
+            </p>
           </div>
         )}
 

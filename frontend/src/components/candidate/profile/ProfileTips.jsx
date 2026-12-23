@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { ChevronRight, CheckCircle2, ListChecks } from 'lucide-react';
 import { fetchProfileTips } from '../../../services/engagementService';
 
@@ -28,7 +29,15 @@ export default function ProfileTips({ refreshKey, onOpenSection }) {
       </div>
 
       {todo.length === 0 ? (
-        <p className="text-xs font-semibold text-slate-500">Nothing to fix. Your profile has everything employers look for.</p>
+        <div className="space-y-3">
+          <p className="text-xs font-semibold text-slate-500">Nothing to fix. Your profile has everything employers look for.</p>
+          <Link
+            to="/candidate/jobs?sort=match"
+            className="w-full py-3 rounded-xl bg-[#3B00FF] hover:bg-[#3000D6] text-white text-xs font-extrabold flex items-center justify-center transition-colors min-h-[44px]"
+          >
+            See jobs that match your resume
+          </Link>
+        </div>
       ) : (
         <div className="space-y-2">
           {todo.map((tip) => (

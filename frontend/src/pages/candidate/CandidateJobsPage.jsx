@@ -9,6 +9,8 @@ import CandidateJobCard from '../../components/candidate/jobs/CandidateJobCard';
 import CandidateJobsMobileFilterSheet from '../../components/candidate/jobs/CandidateJobsMobileFilterSheet';
 import CandidateQuickApplyDialog from '../../components/candidate/jobs/CandidateQuickApplyDialog';
 import ResumeRequiredModal from '../../components/candidate/jobs/ResumeRequiredModal';
+import ApplyReadinessModal from '../../components/candidate/jobs/ApplyReadinessModal';
+import { getApplyConcerns, markApplyNudgeSeen } from '../../services/candidate/applyReadiness';
 import ProfileCompletionRequiredModal from '../../components/candidate/jobs/ProfileCompletionRequiredModal';
 import CandidateJobsEmptyState from '../../components/candidate/jobs/CandidateJobsEmptyState';
 import CustomDropdown from '../../components/shared/CustomDropdown';
@@ -50,6 +52,7 @@ export default function CandidateJobsPage() {
   const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
   const [selectedJobForApply, setSelectedJobForApply] = useState(null);
   const [resumeRequiredJob, setResumeRequiredJob] = useState(null);
+  const [applyNudge, setApplyNudge] = useState(null);
   const [profileCompletionRequiredData, setProfileCompletionRequiredData] = useState(null);
 
   // 1. Check Onboarding Guard (Allow direct page access)
@@ -200,7 +203,7 @@ export default function CandidateJobsPage() {
     }
   };
 
-  const handleInitiateQuickApply = async (job) => {
+  const handleInitiateQuickApply = async (job, skipNudge = false) => {
     // Per PRD Section 7, 9, 23 & 24: Profile completion is NOT required to apply for jobs.
     // Professional jobs require a resume; Simple Local jobs do not require a resume.
     const isSimpleLocal = job?.applicationType === 'SIMPLE_LOCAL';
@@ -213,6 +216,13 @@ export default function CandidateJobsPage() {
         }
       } catch (err) {
         console.warn('Error checking candidate resumes:', err);
+      }
+      if (!skipNudge) {
+        const concerns = await getApplyConcerns();
+        if (concerns.length > 0) {
+          setApplyNudge({ job, concerns });
+          return;
+        }
       }
     }
     return await handleQuickApplyConfirm(job);
@@ -433,6 +443,18 @@ export default function CandidateJobsPage() {
       />
 
       {/* Resume Required Centered Modal */}
+      <ApplyReadinessModal
+        concerns={applyNudge?.concerns}
+        job={applyNudge?.job}
+        onClose={() => setApplyNudge(null)}
+        onApplyAnyway={() => {
+          const { job } = applyNudge;
+          markApplyNudgeSeen();
+          setApplyNudge(null);
+          handleInitiateQuickApply(job, true);
+        }}
+      />
+
       <ResumeRequiredModal
         isOpen={Boolean(resumeRequiredJob)}
         onClose={() => setResumeRequiredJob(null)}

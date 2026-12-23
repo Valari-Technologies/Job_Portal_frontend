@@ -5,6 +5,8 @@ import ResumeRequiredModal from '../../components/candidate/jobs/ResumeRequiredM
 import ProfileCompletionRequiredModal from '../../components/candidate/jobs/ProfileCompletionRequiredModal';
 import JobResumeMatch from '../../components/candidate/jobs/JobResumeMatch';
 import SimilarJobs from '../../components/candidate/jobs/SimilarJobs';
+import ApplyReadinessModal from '../../components/candidate/jobs/ApplyReadinessModal';
+import { getApplyConcerns, markApplyNudgeSeen } from '../../services/candidate/applyReadiness';
 import { getCandidateJobDetails, toggleSavedCandidateJob, applyCandidateJob, getSimilarJobs } from '../../services/candidate/candidateJobsService';
 import { getCandidateResumes } from '../../services/candidate/candidateApplicationsService';
 import { 
@@ -38,6 +40,7 @@ export default function CandidateJobDetailsPage() {
   const [showResumeRequiredModal, setShowResumeRequiredModal] = useState(false);
   const [showProfileCompletionModal, setShowProfileCompletionModal] = useState(false);
   const [currentProfileCompletion, setCurrentProfileCompletion] = useState(40);
+  const [applyConcerns, setApplyConcerns] = useState([]);
   const [relatedFor, setRelatedFor] = useState({ jobId: null, similar: [], companyJobs: [] });
 
   useEffect(() => {
@@ -88,7 +91,7 @@ export default function CandidateJobDetailsPage() {
     }
   };
 
-  const handleApply = async () => {
+  const handleApply = async (skipNudge = false) => {
     if (!job || job.hasApplied || job.isExpired || isApplying) return;
 
     // Per PRD Section 7, 9, 23 & 24: Profile completion is NOT required to apply for jobs.
@@ -103,6 +106,13 @@ export default function CandidateJobDetailsPage() {
         }
       } catch (err) {
         console.warn('Resume check warning:', err);
+      }
+      if (!skipNudge) {
+        const concerns = await getApplyConcerns();
+        if (concerns.length > 0) {
+          setApplyConcerns(concerns);
+          return;
+        }
       }
     }
 
@@ -314,7 +324,7 @@ export default function CandidateJobDetailsPage() {
             ) : (
               <button
                 type="button"
-                onClick={handleApply}
+                onClick={() => handleApply()}
                 disabled={isApplying}
                 className="px-6 py-3 rounded-xl text-xs font-black flex items-center justify-center gap-2 transition-all shadow-md bg-[#3B00FF] hover:bg-[#3000E0] text-white cursor-pointer active:scale-98 shadow-[#3B00FF]/25 min-h-[44px]"
               >
@@ -531,6 +541,17 @@ export default function CandidateJobDetailsPage() {
         />
 
       </div>
+
+      <ApplyReadinessModal
+        concerns={applyConcerns}
+        job={job}
+        onClose={() => setApplyConcerns([])}
+        onApplyAnyway={() => {
+          markApplyNudgeSeen();
+          setApplyConcerns([]);
+          handleApply(true);
+        }}
+      />
 
       {/* Resume Required Centered Modal */}
       <ResumeRequiredModal

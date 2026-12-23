@@ -1,4 +1,5 @@
 import { getAuthenticatedUser } from '../auth/adminAuthService';
+import { showAlert } from '../../utils/dialog';
 
 const listeners = new Set();
 
@@ -43,7 +44,7 @@ export function saveProfilePhotoToStorage(dataUrl, adminId) {
   } catch (e) {
     console.error("Failed to save profile photo to localStorage", e);
     if (e.name === 'QuotaExceededError') {
-      alert("Unable to save this photo on this device. Try a smaller image.");
+      showAlert("Unable to save this photo on this device. Try a smaller image.");
     }
     return false;
   }

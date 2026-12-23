@@ -1,12 +1,13 @@
 import { Download, CreditCard } from 'lucide-react';
 import TransactionStatusBadge from './TransactionStatusBadge';
 import { downloadInvoiceService } from '../../../services/recruiter/recruiterCommerceService';
+import { showAlert } from '../../../utils/dialog';
 
 export default function TransactionHistoryTable({ transactions = [] }) {
   const handleDownload = async (event, tx) => {
     event.preventDefault();
     const ok = await downloadInvoiceService(tx.invoice_url, tx.id);
-    if (!ok) alert('Could not download the invoice. Please try again.');
+    if (!ok) showAlert('Could not download the invoice. Please try again.');
   };
 
   return (

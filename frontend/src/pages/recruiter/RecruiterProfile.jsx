@@ -4,6 +4,7 @@ import { User, Camera, Trash2, Edit3, Check, ShieldCheck, Building2, Mail, Phone
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import { useRecruiterUser } from '../../context/RecruiterUserContext';
 import ImageCropModal from '../../components/recruiter/profile/ImageCropModal';
+import { showAlert, showConfirm } from '../../utils/dialog';
 
 export default function RecruiterProfile() {
   return (
@@ -65,12 +66,12 @@ function RecruiterProfileContent() {
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      alert('Please select a valid image file (PNG, JPG, WEBP).');
+      showAlert('Please select a valid image file (PNG, JPG, WEBP).');
       return;
     }
 
     if (file.size > 5 * 1024 * 1024) {
-      alert('File size exceeds 5MB limit.');
+      showAlert('File size exceeds 5MB limit.');
       return;
     }
 
@@ -98,7 +99,7 @@ function RecruiterProfileContent() {
   };
 
   const handleRemovePhoto = async () => {
-    if (window.confirm("Are you sure you want to remove your profile photo?")) {
+    if (await showConfirm("Are you sure you want to remove your profile photo?", { title: 'Remove photo?', confirmLabel: 'Remove', danger: true })) {
       try {
         const res = await removePhoto();
         setSaveMessage(res.success

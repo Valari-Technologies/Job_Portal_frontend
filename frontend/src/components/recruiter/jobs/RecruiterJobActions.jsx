@@ -4,6 +4,7 @@ import { Pencil, Send, XCircle, RotateCcw, Copy, BookmarkPlus, Eye, MoreVertical
 import { saveJobTemplate } from '../../../services/engagementService';
 import RecruiterJobShare from './RecruiterJobShare';
 import { closeRecruiterJob, getRecruiterJobCloseImpact, submitRecruiterJob, getRecruiterJobForEdit } from '../../../services/recruiter/recruiterJobsService';
+import { showAlert, showConfirm, showPrompt } from '../../../utils/dialog';
 
 const BASE = 'w-full flex items-center gap-2 text-left px-3.5 py-2 transition-colors cursor-pointer disabled:opacity-50';
 const ITEM = `${BASE} hover:bg-indigo-50 hover:text-indigo-600`;
@@ -54,7 +55,7 @@ export default function RecruiterJobActions({ job, isExpired, onJobChanged, onVi
     const res = await action(job.id);
     setIsBusy(false);
     if (!res.success) {
-      alert(res.message);
+      showAlert(res.message);
       return;
     }
     await onJobChanged?.();
@@ -66,7 +67,7 @@ export default function RecruiterJobActions({ job, isExpired, onJobChanged, onVi
     setIsBusy(false);
     const waiting = impact.success ? impact.data.waiting : 0;
     const told = waiting ? ` ${waiting} waiting applicant(s) will be informed by email and notification.` : '';
-    if (window.confirm(`Close "${job.title}"? Candidates will no longer be able to apply.${told}`)) {
+    if (await showConfirm(`Close "${job.title}"? Candidates will no longer be able to apply.${told}`, { title: 'Close this job?', confirmLabel: 'Close job', danger: true })) {
       run(closeRecruiterJob);
     }
   };
@@ -77,7 +78,7 @@ export default function RecruiterJobActions({ job, isExpired, onJobChanged, onVi
     const res = await getRecruiterJobForEdit(job.id);
     setIsBusy(false);
     if (!res.success) {
-      alert(res.message);
+      showAlert(res.message);
       return;
     }
     sessionStorage.setItem('tnjobz_wizard_job_details', JSON.stringify({ ...res.data.form, deadline: '' }));
@@ -85,13 +86,13 @@ export default function RecruiterJobActions({ job, isExpired, onJobChanged, onVi
   };
 
   const handleSaveTemplate = async () => {
-    const name = window.prompt('Template name', job.title);
+    const name = await showPrompt('Give this job template a name.', { title: 'Save as template', defaultValue: job.title });
     if (!name?.trim()) return;
     setIsBusy(true);
     const loaded = await getRecruiterJobForEdit(job.id);
     const res = loaded.success ? await saveJobTemplate(name.trim(), loaded.data.form) : loaded;
     setIsBusy(false);
-    alert(res.success ? 'Template saved. You can pick it when you post a new job.' : res.message);
+    showAlert(res.success ? 'Template saved. You can pick it when you post a new job.' : res.message);
   };
 
   // Closing is deferred so a clicked share link is still on the page when the browser follows it.

@@ -92,6 +92,7 @@ import CandidateNotificationsPage from './pages/candidate/CandidateNotifications
 import CandidateAICopilot from './components/candidate/ai/CandidateAICopilot';
 import { getNotifications } from './pages/superAdmin/superAdminOverview/superAdminOverviewService';
 import { getAuthItem } from './services/auth/adminAuthService';
+import DialogHost from './components/common/DialogHost';
 
 // Canonical redirect helper for /super_admin/* -> /super-admin/*
 function SuperAdminUnderscoreRedirect() {
@@ -412,6 +413,7 @@ export default function App() {
     <GoogleOAuthProvider clientId={GOOGLE_CLIENT_ID}>
       <BrowserRouter>
         <SignOutProvider>
+          <DialogHost />
           {/* Toast Alert Banner */}
           {toastMessage && (
             <div className="fixed bottom-5 right-5 z-50 transform animate-slideUp">

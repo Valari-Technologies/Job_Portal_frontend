@@ -23,6 +23,20 @@ export async function fetchEmployerProfileService() {
   }
 }
 
+// What a candidate sees on the company page. Without these an employer looks unfinished.
+export function companyProfileMissing(data) {
+  const missing = [];
+  if (!String(data?.company_description || '').trim()) missing.push('About text');
+  if (!(data?.company_logo || data?.profile_photo)) missing.push('logo');
+  return missing;
+}
+
+// Where an HR user lands after signing in: the company profile while it is unfinished, else the dashboard.
+export async function getRecruiterLandingPath() {
+  const data = await fetchEmployerProfileService();
+  return data && companyProfileMissing(data).length ? '/recruiter/company-profile' : '/recruiter/dashboard';
+}
+
 export function getRecruiterCompanyProfileData(dataFromApi = null) {
   try {
     const user = getAuthenticatedUser();

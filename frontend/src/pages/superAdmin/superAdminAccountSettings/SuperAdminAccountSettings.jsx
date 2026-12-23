@@ -14,6 +14,7 @@ import {
   AlertTriangle 
 } from 'lucide-react';
 import TwoFactorCard from '../../../components/shared/TwoFactorCard';
+import { showConfirm } from '../../../utils/dialog';
 
 export default function SuperAdminAccountSettings() {
   const { profile, updateSettings, isLoadingProfile } = useSuperAdminUser();
@@ -167,7 +168,7 @@ export default function SuperAdminAccountSettings() {
 
   // Revoke other sessions
   const handleRevokeSessions = async () => {
-    if (window.confirm('Are you sure you want to sign out all other active sessions?')) {
+    if (await showConfirm('Are you sure you want to sign out all other active sessions?', { title: 'Sign out other sessions?', confirmLabel: 'Sign out', danger: true })) {
       setIsRevokingSessions(true);
       try {
         const updated = await revokeOtherSessions();

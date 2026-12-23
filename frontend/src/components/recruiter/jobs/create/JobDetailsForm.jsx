@@ -10,6 +10,7 @@ import ScreeningQuestionsEditor from './ScreeningQuestionsEditor';
 import { generateJobDraft } from '../../../../services/engagementService';
 import { checkRecruiterPlanStatus } from '../../../../services/recruiter/recruiterCommerceService';
 import { createJobDraftService, updateRecruiterJob } from '../../../../services/recruiter/recruiterJobsService';
+import { showConfirm } from '../../../../utils/dialog';
 
 export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
   const navigate = useNavigate();
@@ -30,7 +31,7 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
     const hasText = formState.description?.trim()
       || (formState.responsibilities || []).some((line) => line.trim())
       || (formState.screeningQuestions || []).length > 0;
-    if (hasText && !window.confirm('Replace the description, responsibilities and screening questions with an AI draft?')) return;
+    if (hasText && !await showConfirm('Replace the description, responsibilities and screening questions with an AI draft?', { title: 'Replace your text?', confirmLabel: 'Replace' })) return;
     setIsDrafting(true);
     setDraftMessage({ text: '', failed: false });
     const res = await generateJobDraft({
@@ -330,8 +331,8 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
 
   const saveEdit = async () => {
     if (isSavingEdit) return;
-    if (editNeedsReview && !window.confirm(
-      'This job is live. Saving will take it off the candidate listing until an admin approves it again. Save changes?'
+    if (editNeedsReview && !await showConfirm(
+      'This job is live. Saving will take it off the candidate listing until an admin approves it again. Save changes?', { title: 'Save changes?', confirmLabel: 'Save' }
     )) {
       return;
     }

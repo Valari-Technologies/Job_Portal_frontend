@@ -5,6 +5,7 @@ import AdminRecentActivity from '../../components/admin/adminDashboard/AdminRece
 import AdminQuickActions from '../../components/admin/adminDashboard/AdminQuickActions';
 import { getAdminDashboardData } from '../../services/admin/adminDashboardService';
 import { getAdminRecruiters } from '../../services/admin/adminRecruitersService';
+import { showAlert } from '../../utils/dialog';
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
@@ -27,7 +28,7 @@ export default function AdminDashboard() {
       const recruitersData = await getAdminRecruiters();
       const list = recruitersData?.results || [];
       if (!list.length) {
-        alert("No recruiters available to export yet.");
+        showAlert("No recruiters available to export yet.");
         return;
       }
       const headers = ["ID", "Full Name", "Company Name", "Email", "Phone", "Designation", "Industry", "Account Status"];
@@ -53,7 +54,7 @@ export default function AdminDashboard() {
       document.body.removeChild(link);
     } catch (err) {
       console.error("Export report error:", err);
-      alert("Failed to export report.");
+      showAlert("Failed to export report.");
     }
   };
 

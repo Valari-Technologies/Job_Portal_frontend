@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { fetchJobTemplates, deleteJobTemplate } from '../../../../services/engagementService';
+import { showConfirm } from '../../../../utils/dialog';
 
 // Start a new job from a saved template. Shown only when the recruiter has one.
 export default function JobTemplatePicker({ onUse }) {
@@ -20,7 +21,7 @@ export default function JobTemplatePicker({ onUse }) {
   const template = templates.find((t) => String(t.id) === selected);
 
   const remove = async () => {
-    if (!window.confirm(`Delete the template "${template.name}"?`)) return;
+    if (!await showConfirm(`Delete the template "${template.name}"?`, { title: 'Delete template?', confirmLabel: 'Delete', danger: true })) return;
     const res = await deleteJobTemplate(template.id);
     if (!res.success) {
       setError(res.message);

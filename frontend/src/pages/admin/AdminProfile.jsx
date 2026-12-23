@@ -6,6 +6,7 @@ import { requestAdminEmailChangeService } from '../../services/superAdmin/superA
 import ImageCropModal from '../../components/shared/ImageCropModal';
 
 import { getAuthenticatedUser } from '../../services/auth/adminAuthService';
+import { showConfirm } from '../../utils/dialog';
 
 export default function AdminProfile() {
   const [loading, setLoading] = useState(true);
@@ -138,9 +139,9 @@ export default function AdminProfile() {
     setIsCropOpen(false);
   };
 
-  const handleRemovePhoto = () => {
+  const handleRemovePhoto = async () => {
     setShowPhotoDropdown(false);
-    if (confirm("Remove profile photo? Your initials will be shown instead.")) {
+    if (await showConfirm("Remove profile photo? Your initials will be shown instead.", { title: 'Remove photo?', confirmLabel: 'Remove', danger: true })) {
       saveProfilePhotoToStorage(null, 'current-admin');
       setProfile(prev => ({ ...prev, profilePhoto: null }));
       if (isEditing) {

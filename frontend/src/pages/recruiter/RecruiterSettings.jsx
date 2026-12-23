@@ -16,6 +16,7 @@ import {
   changePassword
 } from '../../services/recruiter/recruiterSettingsService';
 import { useRecruiterUser } from '../../context/RecruiterUserContext';
+import { showAlert } from '../../utils/dialog';
 
 export default function RecruiterSettings() {
   const location = useLocation();
@@ -60,7 +61,7 @@ export default function RecruiterSettings() {
       avatarUrl: changes.avatarUrl !== generalData?.avatar_url ? changes.avatarUrl : undefined
     });
     if (!res.success) {
-      alert(res.message);
+      showAlert(res.message);
       return;
     }
     setGeneralData((prev) => ({
@@ -75,7 +76,7 @@ export default function RecruiterSettings() {
   const handleSaveNotifications = async (changes) => {
     const res = await updateNotificationPreferences(changes);
     if (!res.success) {
-      alert(res.message);
+      showAlert(res.message);
       return;
     }
     setNotificationData(res.prefs);

@@ -305,7 +305,8 @@ export function CandidateOnboardingProvider({ children, initialStep = 1 }) {
       await saveCandidateSpecializations(payloadToSave);
       setSelectedSpecializations(payloadToSave);
       setIsSaving(false);
-      navigate('/candidate/dashboard', { replace: true });
+      // Next the candidate fills in the rest of their profile.
+      navigate('/candidate/profile', { replace: true, state: { welcome: true } });
     } catch (err) {
       console.error('Failed to complete specialization step:', err);
       setIsSaving(false);

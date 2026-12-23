@@ -1,5 +1,6 @@
 import { useRef, useEffect } from 'react';
 import { User } from 'lucide-react';
+import { showAlert } from '../../../../utils/dialog';
 
 export default function RecruiterAvatarControl({ avatarUrl, onAvatarChange, onAvatarRemove }) {
   const fileInputRef = useRef(null);
@@ -17,7 +18,7 @@ export default function RecruiterAvatarControl({ avatarUrl, onAvatarChange, onAv
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 1024 * 1024) {
-        alert('File size exceeds 1MB max limit.');
+        showAlert('File size exceeds 1MB max limit.');
         return;
       }
       const previewUrl = URL.createObjectURL(file);

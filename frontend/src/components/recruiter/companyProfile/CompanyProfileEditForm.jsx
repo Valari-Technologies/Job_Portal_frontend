@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Upload, ArrowLeft, CheckCircle } from 'lucide-react';
-import { updateCompanyProfileService } from '../../../services/recruiter/recruiterCompanyService';
+import { updateCompanyProfileService, companyProfileMissing } from '../../../services/recruiter/recruiterCompanyService';
+import { fetchRecruiterJobsFromApi } from '../../../services/recruiter/recruiterJobsService';
 import CandidateLocationSelector from '../../candidate/profile/CandidateLocationSelector';
 
 function fileToDataUrl(file) {
@@ -76,8 +77,17 @@ export default function CompanyProfileEditForm({ initialData = {} }) {
       });
       if (res.success) {
         setSaved(true);
+        // A finished profile and no job yet: the next step is the first job.
+        let next = '/recruiter/company-profile';
+        try {
+          const finished = companyProfileMissing({ company_description: description, company_logo: logoDataUrl || logoPreview }).length === 0;
+          const jobs = (await fetchRecruiterJobsFromApi())?.jobs || [];
+          if (finished && jobs.length === 0) next = '/recruiter/jobs/create';
+        } catch {
+          // keep the default page
+        }
         setTimeout(() => {
-          navigate('/recruiter/company-profile');
+          navigate(next);
         }, 800);
       }
     } catch (err) {

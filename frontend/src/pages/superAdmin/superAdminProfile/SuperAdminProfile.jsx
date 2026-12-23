@@ -4,6 +4,7 @@ import { useSuperAdminUser } from '../../../context/SuperAdminUserContext';
 import SuperAdminCropModal from '../../../components/superAdmin/profile/SuperAdminCropModal';
 import SuperAdminLocationModal from '../../../components/superAdmin/common/SuperAdminLocationModal';
 import { normalizeLocationWithCountry } from '../../../data/indiaLocations';
+import { showAlert, showConfirm } from '../../../utils/dialog';
 import { 
   User, 
   ShieldCheck, 
@@ -141,13 +142,13 @@ export default function SuperAdminProfile() {
     // Validate type
     const validTypes = ['image/jpeg', 'image/png', 'image/webp'];
     if (!validTypes.includes(file.type)) {
-      alert('Supported formats: JPG, PNG, WEBP');
+      showAlert('Supported formats: JPG, PNG, WEBP');
       return;
     }
 
     // Validate size (max 5MB)
     if (file.size > 5 * 1024 * 1024) {
-      alert('Image size must be less than 5MB');
+      showAlert('Image size must be less than 5MB');
       return;
     }
 
@@ -178,7 +179,7 @@ export default function SuperAdminProfile() {
 
   // Remove photo
   const handleRemovePhoto = async () => {
-    if (window.confirm('Are you sure you want to remove your profile photo?')) {
+    if (await showConfirm('Are you sure you want to remove your profile photo?', { title: 'Remove photo?', confirmLabel: 'Remove', danger: true })) {
       try {
         await removePhoto();
         setSaveSuccessMsg('Profile photo removed.');

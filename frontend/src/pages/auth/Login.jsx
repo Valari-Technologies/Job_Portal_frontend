@@ -5,6 +5,7 @@ import { GoogleLogin } from '@react-oauth/google';
 import logoJobz from '../../assets/logo-jobz.png';
 import { loginAdmin, loginWithGoogle, clearAllAuthTokens } from '../../services/auth/adminAuthService';
 import { isCandidateOnboardingCompleted } from '../../services/candidate/candidateOnboardingService';
+import { getRecruiterLandingPath } from '../../services/recruiter/recruiterCompanyService';
 
 export default function Login() {
   const navigate = useNavigate();
@@ -158,7 +159,7 @@ export default function Login() {
             }
           } else if (activeRole === 'hr') {
             if (role === 'HR' || role === 'RECRUITER') {
-              window.location.href = '/recruiter/dashboard';
+              window.location.href = await getRecruiterLandingPath();
               return;
             } else {
               triggerAuthError(
@@ -222,7 +223,7 @@ export default function Login() {
           }
         } else if (activeRole === 'hr') {
           if (role === 'HR' || role === 'RECRUITER') {
-            window.location.href = '/recruiter/dashboard';
+            window.location.href = await getRecruiterLandingPath();
             return;
           } else {
             triggerAuthError(

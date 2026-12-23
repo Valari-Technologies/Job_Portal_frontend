@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { MessageSquare, ThumbsUp, ThumbsDown, Star, Trash2, Plus } from 'lucide-react';
 import { fetchFeedback, addFeedback, deleteFeedback } from '../../../../services/engagementService';
+import { showConfirm } from '../../../../utils/dialog';
 
 const FIELD = 'w-full rounded-xl border border-slate-200 p-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#3B00FF] bg-white';
 const AREAS = [['technical', 'Technical skill'], ['communication', 'Communication'], ['attitude', 'Attitude']];
@@ -56,7 +57,7 @@ export default function CandidateInterviewFeedbackCard({ applicationId, onChange
   };
 
   const remove = async (entry) => {
-    if (!window.confirm(`Delete the feedback from ${entry.interviewer_name}?`)) return;
+    if (!await showConfirm(`Delete the feedback from ${entry.interviewer_name}?`, { title: 'Delete feedback?', confirmLabel: 'Delete', danger: true })) return;
     setError('');
     const res = await deleteFeedback(entry.id);
     if (!res.success) {

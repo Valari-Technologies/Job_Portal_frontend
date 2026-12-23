@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { fetchOffers, sendOffer, withdrawOffer } from '../../../services/engagementService';
+import { showConfirm } from '../../../utils/dialog';
 
 const FIELD = 'w-full rounded-xl border border-slate-200 p-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#3B00FF] bg-white';
 const STATUS_STYLE = {
@@ -58,7 +59,7 @@ export default function OfferModal({ applicationId, candidateName, onClose, onCh
   };
 
   const withdraw = async () => {
-    if (!window.confirm('Withdraw this offer? The candidate will be told it is no longer valid.')) return;
+    if (!await showConfirm('Withdraw this offer? The candidate will be told it is no longer valid.', { title: 'Withdraw offer?', confirmLabel: 'Withdraw', danger: true })) return;
     setIsBusy(true);
     setError('');
     const res = await withdrawOffer(applicationId);

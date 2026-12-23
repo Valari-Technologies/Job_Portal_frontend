@@ -5,6 +5,7 @@ import { JobWizardContext } from './JobWizardContext.js';
 import { createJobDraftService } from '../../../../services/recruiter/recruiterJobsService';
 import { checkRecruiterPlanStatus, deductJobCreditService, fetchCommerceSummaryService, subscribePlanService } from '../../../../services/recruiter/recruiterCommerceService';
 import { fetchPostingPlans } from '../../../../services/recruiter/recruiterPricingService';
+import { showAlert } from '../../../../utils/dialog';
 
 const showDate = (date) => date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 
@@ -65,7 +66,7 @@ export default function JobReviewCheckout() {
           paymentMethod: plan.is_free ? 'FREE' : 'UPI',
         });
         if (!payment.success) {
-          alert(payment.message);
+          showAlert(payment.message);
           return;
         }
         setPlanStatus(checkRecruiterPlanStatus());
@@ -74,7 +75,7 @@ export default function JobReviewCheckout() {
       // 2. Create the job record in database/storage
       const jobRes = await createJobDraftService(jobDetails);
       if (!jobRes?.success) {
-        alert(jobRes?.message || 'Failed to publish job posting. Please try again.');
+        showAlert(jobRes?.message || 'Failed to publish job posting. Please try again.');
         return;
       }
 
@@ -93,7 +94,7 @@ export default function JobReviewCheckout() {
       setShowSuccessModal(true);
     } catch (err) {
       console.error('Failed to publish job:', err);
-      alert('Failed to publish job posting. Please try again.');
+      showAlert('Failed to publish job posting. Please try again.');
     } finally {
       setIsPublishing(false);
     }

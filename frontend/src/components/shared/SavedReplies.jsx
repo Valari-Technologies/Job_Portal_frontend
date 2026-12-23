@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { fetchSavedReplies, createSavedReply, updateSavedReply, deleteSavedReply } from '../../services/engagementService';
+import { showConfirm, showPrompt } from '../../utils/dialog';
 
 const LINK = 'text-[11px] font-black cursor-pointer disabled:opacity-50';
 const byTitle = (a, b) => a.title.localeCompare(b.title);
@@ -45,8 +46,8 @@ export default function SavedReplies({ text, onPick, maxLength = 2000 }) {
     onPick(reply.text);
   };
 
-  const save = () => {
-    const title = window.prompt('Name for this reply (for example "Interview invite")');
+  const save = async () => {
+    const title = await showPrompt('Name for this reply (for example "Interview invite").', { title: 'Save reply', placeholder: 'Interview invite' });
     if (!title?.trim()) return;
     run(createSavedReply(title.trim(), typed), (reply) => {
       setReplies((prev) => [...prev, reply].sort(byTitle));
@@ -58,8 +59,8 @@ export default function SavedReplies({ text, onPick, maxLength = 2000 }) {
     setReplies((prev) => prev.map((r) => (r.id === reply.id ? reply : r)));
   });
 
-  const remove = () => {
-    if (!window.confirm(`Delete the saved reply "${selected.title}"?`)) return;
+  const remove = async () => {
+    if (!await showConfirm(`Delete the saved reply "${selected.title}"?`, { title: 'Delete reply?', confirmLabel: 'Delete', danger: true })) return;
     const { id } = selected;
     run(deleteSavedReply(id), () => {
       setReplies((prev) => prev.filter((r) => r.id !== id));

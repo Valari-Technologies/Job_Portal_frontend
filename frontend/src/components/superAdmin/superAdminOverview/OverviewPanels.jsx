@@ -1,4 +1,5 @@
 // Status color badges mapping
+import { showAlert } from '../../../utils/dialog';
 const getBadgeStyles = (status) => {
   const mapping = {
     // Employer verification status
@@ -153,7 +154,7 @@ export function RecordDetailsDrawer({ isOpen, onClose, record }) {
           </button>
           <button 
             onClick={() => {
-              alert('Action processed successfully');
+              showAlert('Action processed successfully');
               onClose();
             }}
             className="flex-1 rounded-xl bg-teal-600 py-2.5 text-xs font-bold text-white hover:bg-teal-700 transition-colors"

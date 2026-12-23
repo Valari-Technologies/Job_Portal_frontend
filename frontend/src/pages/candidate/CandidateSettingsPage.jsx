@@ -36,6 +36,7 @@ import {
 import TwoFactorCard from '../../components/shared/TwoFactorCard';
 import JobAlertsCard from '../../components/candidate/settings/JobAlertsCard';
 import RecruiterVisibilityCard from '../../components/candidate/settings/RecruiterVisibilityCard';
+import { showConfirm } from '../../utils/dialog';
 
 export default function CandidateSettingsPage() {
   const navigate = useNavigate();
@@ -232,7 +233,7 @@ export default function CandidateSettingsPage() {
 
   // Action: Revoke Other Sessions
   const handleRevokeSessions = async () => {
-    if (!window.confirm('Log out from all other active devices?')) return;
+    if (!await showConfirm('Log out from all other active devices?', { title: 'Log out other devices?', confirmLabel: 'Log out', danger: true })) return;
     try {
       const res = await revokeOtherSessions();
       if (res.success) {

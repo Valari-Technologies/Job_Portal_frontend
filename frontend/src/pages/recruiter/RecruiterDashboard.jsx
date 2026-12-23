@@ -24,6 +24,7 @@ import { getRecruiterDashboardData, fetchRecruiterDashboardFromApi } from '../..
 import { getRecruiterCommerceSummary, fetchCommerceSummaryService } from '../../services/recruiter/recruiterCommerceService';
 import { updateApplicationStatusService, getRecruiterApplicationsData } from '../../services/recruiter/recruiterApplicationsService';
 import { useRecruiterUser } from '../../context/RecruiterUserContext';
+import RecruiterGetStarted from '../../components/recruiter/common/RecruiterGetStarted';
 
 export default function RecruiterDashboard() {
   const { profile } = useRecruiterUser();
@@ -105,6 +106,8 @@ export default function RecruiterDashboard() {
             <span>Hiring Analytics</span>
           </Link>
         </div>
+
+        <RecruiterGetStarted />
 
         {/* Welcome, Company Badge & Wallet Balance Banner (Responsive for both Mobile & Desktop) */}
         <div className="bg-white rounded-2xl border border-slate-150 p-4 sm:p-6 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-4">
