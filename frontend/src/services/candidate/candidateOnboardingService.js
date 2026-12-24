@@ -290,6 +290,40 @@ export function isCandidateOnboardingCompleted() {
 }
 
 /**
+ * Makes the server the source of truth right after a candidate signs in.
+ * The browser keeps a copy per email, which can be stale (an account that was deleted and made
+ * again, or a different device). Called before deciding where to send the candidate.
+ */
+export async function syncOnboardingFromServer() {
+  try {
+    const token = getAuthItem('candidate_access_token');
+    if (!token) return;
+    const response = await fetch(`${API_BASE_URL}/accounts/candidate/profile/`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    // If the server cannot be asked, keep what the browser has.
+    if (!response.ok) return;
+    const data = await response.json();
+    const saved = data?.onboarding || {};
+    const specializations = Array.isArray(saved.specializations) ? saved.specializations : [];
+    const key = getOnboardingStorageKey();
+    if (saved.isCompleted && saved.industry && specializations.length > 0) {
+      localStorage.setItem(key, JSON.stringify({
+        industry: saved.industry,
+        specializations,
+        specialization: specializations[0],
+        isCompleted: true,
+        updatedAt: saved.updatedAt || new Date().toISOString(),
+      }));
+    } else {
+      localStorage.removeItem(key);
+    }
+  } catch (err) {
+    console.warn('Could not check onboarding with the server:', err);
+  }
+}
+
+/**
  * Get Candidate onboarding completion status
  */
 export async function getCandidateOnboardingStatus() {

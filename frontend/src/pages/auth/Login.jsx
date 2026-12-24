@@ -4,7 +4,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import logoJobz from '../../assets/logo-jobz.png';
 import { loginAdmin, loginWithGoogle, clearAllAuthTokens, takeSessionExpiredNotice } from '../../services/auth/adminAuthService';
-import { isCandidateOnboardingCompleted } from '../../services/candidate/candidateOnboardingService';
+import { isCandidateOnboardingCompleted, syncOnboardingFromServer } from '../../services/candidate/candidateOnboardingService';
 import { getRecruiterLandingPath } from '../../services/recruiter/recruiterCompanyService';
 
 export default function Login() {
@@ -149,6 +149,7 @@ export default function Login() {
 
           if (activeRole === 'candidate') {
             if (role === 'CANDIDATE') {
+              await syncOnboardingFromServer();
               const isCompleted = isCandidateOnboardingCompleted();
               window.location.href = isCompleted ? '/candidate/dashboard' : '/candidate/onboarding/industry';
               return;
@@ -214,6 +215,7 @@ export default function Login() {
 
         if (activeRole === 'candidate') {
           if (role === 'CANDIDATE') {
+            await syncOnboardingFromServer();
             const isCompleted = isCandidateOnboardingCompleted();
             window.location.href = isCompleted ? '/candidate/dashboard' : '/candidate/onboarding/industry';
             return;
