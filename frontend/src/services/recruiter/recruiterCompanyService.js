@@ -1,4 +1,4 @@
-import { fetchWithAuth, getAuthenticatedUser, setAuthenticatedUser } from '../auth/adminAuthService';
+import { fetchWithAuth, getAuthenticatedUser, setAuthenticatedUser, hasSessionEnded } from '../auth/adminAuthService';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
@@ -18,7 +18,7 @@ export async function fetchEmployerProfileService() {
     }
     return data;
   } catch (error) {
-    console.error("fetchEmployerProfileService error:", error);
+    if (!hasSessionEnded()) console.error("fetchEmployerProfileService error:", error);
     return null;
   }
 }
@@ -29,6 +29,18 @@ export function companyProfileMissing(data) {
   if (!String(data?.company_description || '').trim()) missing.push('About text');
   if (!(data?.company_logo || data?.profile_photo)) missing.push('logo');
   return missing;
+}
+
+// Sends the company to the reviewers (also used to send it again after a rejection).
+export async function submitCompanyForVerification() {
+  try {
+    const response = await fetchWithAuth(`${API_BASE_URL}/accounts/employer/submit-verification/`, { method: 'POST' });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return { success: false, message: data.detail || 'Could not send your company for review.' };
+    return { success: true, status: data.verification_status };
+  } catch {
+    return { success: false, message: 'Could not send your company for review.' };
+  }
 }
 
 // Where an HR user lands after signing in: the company profile while it is unfinished, else the dashboard.

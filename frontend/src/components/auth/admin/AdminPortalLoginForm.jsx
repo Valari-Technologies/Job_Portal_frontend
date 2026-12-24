@@ -3,20 +3,23 @@ import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import logoJobz from '../../../assets/logo-jobz.png';
-import { loginAdmin, loginWithGoogle, clearAllAuthTokens, getAuthItem } from '../../../services/auth/adminAuthService';
+import { loginAdmin, loginWithGoogle, clearAllAuthTokens, getAuthItem, takeSessionExpiredNotice } from '../../../services/auth/adminAuthService';
 
 export default function AdminPortalLoginForm() {
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [needsCode, setNeedsCode] = useState(false);
   const [otp, setOtp] = useState('');
 
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
-  const [authError, setAuthError] = useState(null);
-  const [isErrorVisible, setIsErrorVisible] = useState(false);
+  // Sent back here because the saved login stopped working: say so once.
+  const [expiredNotice] = useState(() => takeSessionExpiredNotice());
+  const [authError, setAuthError] = useState(() => (expiredNotice ? 'Your session expired. Please sign in again.' : null));
+  const [isErrorVisible, setIsErrorVisible] = useState(() => expiredNotice);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const emailInputRef = useRef(null);
@@ -125,6 +128,7 @@ export default function AdminPortalLoginForm() {
         password: password,
         expectedRole: 'ADMIN_PORTAL',
         otp: otp.trim(),
+        rememberMe,
       });
 
       if (response.success) {
@@ -166,6 +170,7 @@ export default function AdminPortalLoginForm() {
       const response = await loginWithGoogle({
         token: credentialResponse.credential,
         expectedRole: 'ADMIN_PORTAL',
+        rememberMe,
       });
 
       if (response.success) {
@@ -316,8 +321,17 @@ export default function AdminPortalLoginForm() {
           </div>
         </div>
 
-        {/* Forgot password link */}
-        <div className="flex justify-end pt-0.5 pb-1">
+        {/* Remember me & Forgot password */}
+        <div className="flex items-center justify-between pt-0.5 pb-1">
+          <label className="flex items-center gap-2 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-300 cursor-pointer"
+            />
+            <span className="text-xs font-bold text-slate-600">Remember me</span>
+          </label>
           <button
             type="button"
             onClick={handleForgotPassword}

@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import { hasSessionEnded, getAuthItem } from '../services/auth/adminAuthService';
 import { 
   getSuperAdminProfile, 
   updateSuperAdminProfile, 
@@ -29,6 +30,13 @@ export function SuperAdminUserProvider({ children }) {
     let isMounted = true;
 
     async function loadInitialData() {
+      // Not signed in: the route guard sends the visitor to the login page, so there is nothing to load.
+      if (!getAuthItem('super_admin_access_token')) {
+        setIsLoadingProfile(false);
+        setIsLoadingNotifications(false);
+        return;
+      }
+
       setIsLoadingProfile(true);
       setIsLoadingNotifications(true);
       setError(null);
@@ -43,7 +51,7 @@ export function SuperAdminUserProvider({ children }) {
           setNotifications(notifData.results || (Array.isArray(notifData) ? notifData : []));
         }
       } catch (err) {
-        console.error('Failed to load Super Admin state:', err);
+        if (!hasSessionEnded()) console.error('Failed to load Super Admin state:', err);
         if (isMounted) {
           setError('Unable to load account data.');
         }

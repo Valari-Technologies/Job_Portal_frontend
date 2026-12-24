@@ -1,9 +1,27 @@
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
+// "Remember me" off: the login lives only in this tab's session and ends when the browser closes.
+// "Remember me" on: it is also kept on the device (until the refresh token expires, 30 days).
+const SESSION_ONLY_FLAG = 'tnjobz_session_only';
+
+export function setRememberMe(remember) {
+  try {
+    if (remember) sessionStorage.removeItem(SESSION_ONLY_FLAG);
+    else sessionStorage.setItem(SESSION_ONLY_FLAG, '1');
+  } catch { /* ignore */ }
+}
+
 export function setAuthItem(key, value) {
   try {
     sessionStorage.setItem(key, value);
   } catch {}
+
+  try {
+    if (sessionStorage.getItem(SESSION_ONLY_FLAG) === '1') {
+      localStorage.removeItem(key);
+      return;
+    }
+  } catch { /* ignore */ }
 
   try {
     localStorage.setItem(key, value);
@@ -133,7 +151,7 @@ function validateExpectedRole(userRole, expectedRole) {
   return null;
 }
 
-export async function loginAdmin({ email, password, expectedRole, otp }) {
+export async function loginAdmin({ email, password, expectedRole, otp, rememberMe = true }) {
   try {
     const payload = {
       email: typeof email === 'string' ? email.trim() : '',
@@ -189,6 +207,8 @@ export async function loginAdmin({ email, password, expectedRole, otp }) {
       };
     }
 
+    setRememberMe(rememberMe);
+
     if (user.role === 'SUPER_ADMIN') {
       setAuthItem('super_admin_access_token', access);
       setAuthItem('super_admin_refresh_token', refresh);
@@ -230,7 +250,7 @@ export async function loginAdmin({ email, password, expectedRole, otp }) {
   }
 }
 
-export async function loginWithGoogle({ token, expectedRole }) {
+export async function loginWithGoogle({ token, expectedRole, rememberMe = true }) {
   try {
     const endpoint = `${API_BASE_URL}/accounts/google/`;
 
@@ -281,6 +301,8 @@ export async function loginWithGoogle({ token, expectedRole }) {
         message: roleError,
       };
     }
+
+    setRememberMe(rememberMe);
 
     if (user.role === 'SUPER_ADMIN') {
       setAuthItem('super_admin_access_token', access);
@@ -504,24 +526,85 @@ export async function fetchWithAuth(url, options = {}) {
 
   if (response.status === 401 && refreshToken) {
     try {
-      const refreshResponse = await fetch(`${API_BASE_URL}/accounts/token/refresh/`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh: refreshToken }),
-      });
-
-      if (refreshResponse.ok) {
-        const refreshData = await refreshResponse.json();
-        setAuthItem(tokenKey, refreshData.access);
-        headers['Authorization'] = `Bearer ${refreshData.access}`;
+      const newAccess = await refreshAccessToken(refreshKey, tokenKey, refreshToken);
+      if (newAccess) {
+        headers['Authorization'] = `Bearer ${newAccess}`;
         response = await fetch(url, { ...options, headers });
+      } else {
+        // The server no longer accepts this login (expired or revoked): sign out cleanly.
+        endExpiredSession(tokenKey, pathname);
       }
     } catch {
-      // Do not clear tokens or force redirect here; return response for caller handling
+      // Network problem: keep the login and let the caller handle the failed response.
     }
   }
 
   return response;
+}
+
+// Parallel requests that all hit 401 share one refresh call instead of each making their own.
+const refreshInFlight = {};
+
+async function refreshAccessToken(refreshKey, tokenKey, refreshToken) {
+  if (!refreshInFlight[refreshKey]) {
+    refreshInFlight[refreshKey] = (async () => {
+      try {
+        const res = await fetch(`${API_BASE_URL}/accounts/token/refresh/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh: refreshToken }),
+        });
+        if (!res.ok) {
+          if (res.status >= 500) throw new Error('refresh unavailable');
+          return null;
+        }
+        const data = await res.json();
+        setAuthItem(tokenKey, data.access);
+        return data.access;
+      } finally {
+        setTimeout(() => { delete refreshInFlight[refreshKey]; }, 0);
+      }
+    })();
+  }
+  return refreshInFlight[refreshKey];
+}
+
+// True once a dead login was cleared, so callers can skip logging errors for the page that is closing.
+let sessionEnded = false;
+const SESSION_EXPIRED_FLAG = 'tnjobz_session_expired';
+
+// Login page asks this once, to say why the user was sent back.
+export function takeSessionExpiredNotice() {
+  try {
+    const was = sessionStorage.getItem(SESSION_EXPIRED_FLAG) === '1';
+    sessionStorage.removeItem(SESSION_EXPIRED_FLAG);
+    return was;
+  } catch {
+    return false;
+  }
+}
+
+export const hasSessionEnded = () => sessionEnded;
+
+const PROTECTED_PREFIXES = ['/candidate', '/recruiter', '/employer', '/admin', '/super-admin', '/super_admin'];
+
+// Clears the dead login for the area the user is in and sends them to sign in again.
+function endExpiredSession(tokenKey, pathname) {
+  const roleByKey = {
+    candidate_access_token: 'CANDIDATE',
+    public_access_token: 'HR',
+    admin_access_token: 'ADMIN',
+    super_admin_access_token: 'SUPER_ADMIN',
+  };
+  sessionEnded = true;
+  try { sessionStorage.setItem(SESSION_EXPIRED_FLAG, '1'); } catch { /* ignore */ }
+  const role = roleByKey[tokenKey];
+  if (role) clearRoleAuthTokens(role);
+  if (typeof window !== 'undefined' && PROTECTED_PREFIXES.some((p) => pathname.startsWith(p))) {
+    const isAdminArea = pathname.startsWith('/admin') || pathname.startsWith('/super-admin') || pathname.startsWith('/super_admin');
+    const target = isAdminArea ? '/admin' : '/login';
+    if (pathname !== target) window.location.replace(target);
+  }
 }
 
 export const authenticatedFetch = fetchWithAuth;

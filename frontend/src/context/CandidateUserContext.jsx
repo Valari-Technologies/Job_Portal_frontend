@@ -9,7 +9,7 @@ import {
 } from '../services/candidate/candidateDashboardService';
 import { getCandidateOnboardingStatus } from '../services/candidate/candidateOnboardingService';
 import { getInitialProfileForCurrentUser } from '../services/candidate/candidateProfileService';
-import { getAuthenticatedUser, setAuthenticatedUser } from '../services/auth/adminAuthService';
+import { getAuthenticatedUser, setAuthenticatedUser, hasSessionEnded } from '../services/auth/adminAuthService';
 
 const CandidateUserContext = createContext(null);
 
@@ -59,7 +59,7 @@ export function CandidateUserProvider({ children }) {
         setUnreadCount(notifData.unreadCount ?? 0);
       }
     } catch (err) {
-      console.error("Failed to load candidate notifications:", err);
+      if (!hasSessionEnded()) console.error("Failed to load candidate notifications:", err);
     } finally {
       setIsLoadingNotifications(false);
     }
@@ -89,7 +89,7 @@ export function CandidateUserProvider({ children }) {
           setUnreadCount(notifData.unreadCount ?? 0);
         }
       } catch (err) {
-        console.error("Failed to load candidate data:", err);
+        if (!hasSessionEnded()) console.error("Failed to load candidate data:", err);
       } finally {
         if (isMounted) {
           setIsLoadingProfile(false);

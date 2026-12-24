@@ -1,4 +1,4 @@
-import { fetchWithAuth } from '../auth/adminAuthService';
+import { fetchWithAuth, hasSessionEnded } from '../auth/adminAuthService';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
@@ -28,7 +28,7 @@ export async function getSuperAdminNotifications(params = {}) {
       totalPages: data.count ? Math.ceil(data.count / (data.page_size || 10)) : 1,
     };
   } catch (error) {
-    console.error("getSuperAdminNotifications error:", error);
+    if (!hasSessionEnded()) console.error("getSuperAdminNotifications error:", error);
     throw error;
   }
 }

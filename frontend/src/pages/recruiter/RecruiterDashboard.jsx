@@ -25,6 +25,7 @@ import { getRecruiterCommerceSummary, fetchCommerceSummaryService } from '../../
 import { updateApplicationStatusService, getRecruiterApplicationsData } from '../../services/recruiter/recruiterApplicationsService';
 import { useRecruiterUser } from '../../context/RecruiterUserContext';
 import RecruiterGetStarted from '../../components/recruiter/common/RecruiterGetStarted';
+import RecruiterVerificationBanner from '../../components/recruiter/common/RecruiterVerificationBanner';
 
 export default function RecruiterDashboard() {
   const { profile } = useRecruiterUser();
@@ -107,6 +108,7 @@ export default function RecruiterDashboard() {
           </Link>
         </div>
 
+        <RecruiterVerificationBanner />
         <RecruiterGetStarted />
 
         {/* Welcome, Company Badge & Wallet Balance Banner (Responsive for both Mobile & Desktop) */}

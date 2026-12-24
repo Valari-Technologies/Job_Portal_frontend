@@ -3,7 +3,7 @@ import { Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import logoJobz from '../../assets/logo-jobz.png';
-import { loginAdmin, loginWithGoogle, clearAllAuthTokens } from '../../services/auth/adminAuthService';
+import { loginAdmin, loginWithGoogle, clearAllAuthTokens, takeSessionExpiredNotice } from '../../services/auth/adminAuthService';
 import { isCandidateOnboardingCompleted } from '../../services/candidate/candidateOnboardingService';
 import { getRecruiterLandingPath } from '../../services/recruiter/recruiterCompanyService';
 
@@ -14,14 +14,16 @@ export default function Login() {
   const [activeRole, setActiveRole] = useState('candidate'); // 'candidate' or 'hr'
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
 
   const [errors, setErrors] = useState({});
   const [touched, setTouched] = useState({});
-  const [authError, setAuthError] = useState(null);
+  // Sent back here because the saved login stopped working: say so once.
+  const [expiredNotice] = useState(() => takeSessionExpiredNotice());
+  const [authError, setAuthError] = useState(() => (expiredNotice ? 'Your session expired. Please sign in again.' : null));
   const [successMessage, setSuccessMessage] = useState(null);
-  const [isErrorVisible, setIsErrorVisible] = useState(false);
+  const [isErrorVisible, setIsErrorVisible] = useState(() => expiredNotice);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [needsCode, setNeedsCode] = useState(false);
   const [otp, setOtp] = useState('');
@@ -135,6 +137,7 @@ export default function Login() {
           password: password,
           expectedRole: expectedRole,
           otp: otp.trim(),
+          rememberMe,
         });
 
         if (response.success) {
@@ -199,6 +202,7 @@ export default function Login() {
       const response = await loginWithGoogle({
         token: credentialResponse.credential,
         expectedRole: expectedRole,
+        rememberMe,
       });
 
       if (response.success) {
