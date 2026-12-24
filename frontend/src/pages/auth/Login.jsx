@@ -3,7 +3,7 @@ import { Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { GoogleLogin } from '@react-oauth/google';
 import logoJobz from '../../assets/logo-jobz.png';
-import { loginAdmin, loginWithGoogle, clearAllAuthTokens, takeSessionExpiredNotice } from '../../services/auth/adminAuthService';
+import { loginAdmin, loginWithGoogle, clearAllAuthTokens, takeSessionExpiredNotice, readLoginPrefill, clearLoginPrefillFromUrl } from '../../services/auth/adminAuthService';
 import { isCandidateOnboardingCompleted, syncOnboardingFromServer } from '../../services/candidate/candidateOnboardingService';
 import { getRecruiterLandingPath } from '../../services/recruiter/recruiterCompanyService';
 
@@ -11,9 +11,11 @@ export default function Login() {
   const navigate = useNavigate();
   const location = useLocation();
 
-  const [activeRole, setActiveRole] = useState('candidate'); // 'candidate' or 'hr'
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  // Opened from a welcome email: right tab, details filled in.
+  const [prefill] = useState(() => readLoginPrefill());
+  const [activeRole, setActiveRole] = useState(prefill.role || 'candidate'); // 'candidate' or 'hr'
+  const [email, setEmail] = useState(prefill.email || '');
+  const [password, setPassword] = useState(prefill.password || '');
   const [rememberMe, setRememberMe] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
 
@@ -40,6 +42,10 @@ export default function Login() {
       setSuccessMessage(location.state.message || 'Account created successfully! Please sign in to continue.');
     }
   }, [location.state]);
+
+  useEffect(() => {
+    clearLoginPrefillFromUrl();
+  }, []);
 
   const triggerAuthError = (msg) => {
     if (authErrorTimerRef.current) clearTimeout(authErrorTimerRef.current);

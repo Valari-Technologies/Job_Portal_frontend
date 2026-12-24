@@ -1,5 +1,34 @@
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
+// Links in welcome emails open the login page filled in: /login#role=hr&email=...&password=...
+// The values sit after the '#', so they are never sent to a server. Reading does not change the page.
+export function readLoginPrefill() {
+  try {
+    const raw = typeof window !== 'undefined' ? window.location.hash.replace(/^#/, '') : '';
+    if (!raw) return {};
+    const params = new URLSearchParams(raw);
+    const role = params.get('role');
+    return {
+      role: role === 'hr' || role === 'candidate' ? role : null,
+      email: params.get('email') || '',
+      password: params.get('password') || '',
+    };
+  } catch {
+    return {};
+  }
+}
+
+// Removes the filled-in details from the address bar (and the history entry) once they are used.
+export function clearLoginPrefillFromUrl() {
+  try {
+    if (window.location.hash) {
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+    }
+  } catch {
+    // ignore
+  }
+}
+
 // "Remember me" off: the login lives only in this tab's session and ends when the browser closes.
 // "Remember me" on: it is also kept on the device (until the refresh token expires, 30 days).
 const SESSION_ONLY_FLAG = 'tnjobz_session_only';

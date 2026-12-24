@@ -3,12 +3,14 @@ import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { GoogleLogin } from '@react-oauth/google';
 import logoJobz from '../../../assets/logo-jobz.png';
-import { loginAdmin, loginWithGoogle, clearAllAuthTokens, getAuthItem, takeSessionExpiredNotice } from '../../../services/auth/adminAuthService';
+import { loginAdmin, loginWithGoogle, clearAllAuthTokens, getAuthItem, takeSessionExpiredNotice, readLoginPrefill, clearLoginPrefillFromUrl } from '../../../services/auth/adminAuthService';
 
 export default function AdminPortalLoginForm() {
   const navigate = useNavigate();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  // Opened from a welcome email: details filled in.
+  const [prefill] = useState(() => readLoginPrefill());
+  const [email, setEmail] = useState(prefill.email || '');
+  const [password, setPassword] = useState(prefill.password || '');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [needsCode, setNeedsCode] = useState(false);
@@ -21,6 +23,10 @@ export default function AdminPortalLoginForm() {
   const [authError, setAuthError] = useState(() => (expiredNotice ? 'Your session expired. Please sign in again.' : null));
   const [isErrorVisible, setIsErrorVisible] = useState(() => expiredNotice);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  useEffect(() => {
+    clearLoginPrefillFromUrl();
+  }, []);
 
   const emailInputRef = useRef(null);
   const passwordInputRef = useRef(null);
