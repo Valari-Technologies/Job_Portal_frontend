@@ -13,7 +13,7 @@ export default function Login() {
 
   // Opened from a welcome email: right tab, details filled in.
   const [prefill] = useState(() => readLoginPrefill());
-  const [activeRole, setActiveRole] = useState(prefill.role || 'candidate'); // 'candidate' or 'hr'
+  const [activeRole, setActiveRole] = useState(prefill.role || location.state?.role || 'candidate'); // 'candidate' or 'hr'
   const [email, setEmail] = useState(prefill.email || '');
   const [password, setPassword] = useState(prefill.password || '');
   const [rememberMe, setRememberMe] = useState(true);
@@ -29,6 +29,17 @@ export default function Login() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [needsCode, setNeedsCode] = useState(false);
   const [otp, setOtp] = useState('');
+
+  // The route guards pass the page a signed-out visitor was trying to open.
+  const returnTo = (prefix, fallback) => {
+    const from = location.state?.from;
+    return typeof from === 'string' && from.startsWith(prefix) ? from : fallback;
+  };
+  const getRecruiterDestination = async () => {
+    const landing = await getRecruiterLandingPath();
+    // An incomplete company profile still comes first.
+    return landing === '/recruiter/dashboard' ? returnTo('/recruiter/', landing) : landing;
+  };
 
   const authErrorRef = useRef(null);
   const authErrorTimerRef = useRef(null);
@@ -157,7 +168,7 @@ export default function Login() {
             if (role === 'CANDIDATE') {
               await syncOnboardingFromServer();
               const isCompleted = isCandidateOnboardingCompleted();
-              window.location.href = isCompleted ? '/candidate/dashboard' : '/candidate/onboarding/industry';
+              window.location.href = isCompleted ? returnTo('/candidate/', '/candidate/dashboard') : '/candidate/onboarding/industry';
               return;
             } else {
               triggerAuthError(
@@ -169,7 +180,7 @@ export default function Login() {
             }
           } else if (activeRole === 'hr') {
             if (role === 'HR' || role === 'RECRUITER') {
-              window.location.href = await getRecruiterLandingPath();
+              window.location.href = await getRecruiterDestination();
               return;
             } else {
               triggerAuthError(
@@ -223,7 +234,7 @@ export default function Login() {
           if (role === 'CANDIDATE') {
             await syncOnboardingFromServer();
             const isCompleted = isCandidateOnboardingCompleted();
-            window.location.href = isCompleted ? '/candidate/dashboard' : '/candidate/onboarding/industry';
+            window.location.href = isCompleted ? returnTo('/candidate/', '/candidate/dashboard') : '/candidate/onboarding/industry';
             return;
           } else {
             triggerAuthError(
@@ -235,7 +246,7 @@ export default function Login() {
           }
         } else if (activeRole === 'hr') {
           if (role === 'HR' || role === 'RECRUITER') {
-            window.location.href = await getRecruiterLandingPath();
+            window.location.href = await getRecruiterDestination();
             return;
           } else {
             triggerAuthError(

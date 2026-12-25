@@ -24,6 +24,7 @@ export default function JobReviewCheckout() {
   const [isPublishing, setIsPublishing] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [remainingCredits, setRemainingCredits] = useState(null);
+  const [isPendingReview, setIsPendingReview] = useState(false);
 
   const [planStatus, setPlanStatus] = useState(() => checkRecruiterPlanStatus());
 
@@ -90,6 +91,7 @@ export default function JobReviewCheckout() {
         setRemainingCredits(creditRes.remainingCredits);
       }
 
+      setIsPendingReview(jobRes.job?.serverStatus === 'PENDING_REVIEW');
       if (clearWizard) clearWizard();
       setShowSuccessModal(true);
     } catch (err) {
@@ -317,9 +319,11 @@ export default function JobReviewCheckout() {
             </div>
 
             <div className="space-y-2">
-              <h3 className="text-2xl font-black text-slate-900 tracking-tight">Job Published Successfully!</h3>
+              <h3 className="text-2xl font-black text-slate-900 tracking-tight">{isPendingReview ? 'Job Sent for Review' : 'Job Published Successfully!'}</h3>
               <p className="text-xs font-semibold text-slate-500 leading-relaxed max-w-xs mx-auto">
-                Your job posting has been submitted and is active in your dashboard.
+                {isPendingReview
+                  ? 'Our team will check it. Candidates can see it once it is approved.'
+                  : 'Your job posting has been submitted and is active in your dashboard.'}
               </p>
               {remainingCredits !== null && (
                 <div className="mt-3 p-3 bg-emerald-50 border border-emerald-200/80 rounded-2xl text-xs font-bold text-emerald-900">

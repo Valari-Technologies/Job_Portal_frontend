@@ -640,9 +640,7 @@ export default function CandidateResumePage() {
         res = await exportResumeVersion(currentResume.versionId || currentResume.id);
       }
 
-      if (res.success) {
-        triggerToast(`Downloaded ${res.filename}`);
-      }
+      triggerToast(res.success ? `Downloaded ${res.filename}` : res.message);
     } catch (err) {
       console.error(`Error exporting resume as ${format}:`, err);
       triggerToast('Export failed. Please retry.');
@@ -793,7 +791,8 @@ export default function CandidateResumePage() {
         const cleanBase = (currentResume.fileName || currentResume.title || 'Resume.pdf').replace(/^(Tailored_|Job_)+/gi, '');
         const fileName = cleanRole ? `${cleanRole}_${cleanBase}` : `Tailored_${cleanBase}`;
 
-        const savedRes = await saveTailoredResumeToBackend(
+        // With no accepted change there is nothing to tailor: apply with the resume as it is.
+        const savedRes = replacements.length === 0 ? null : await saveTailoredResumeToBackend(
           null,
           fileName,
           targetJob?.id || jobIdParam,

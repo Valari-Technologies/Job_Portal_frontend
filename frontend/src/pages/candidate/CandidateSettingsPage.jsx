@@ -115,7 +115,7 @@ export default function CandidateSettingsPage() {
       lastName: prof.lastName || (prof.fullName ? prof.fullName.split(' ').slice(1).join(' ') : ''),
       fullName: prof.fullName || 'Candidate',
       email: prof.email || '',
-      headline: prof.headline || 'Candidate',
+      headline: prof.headline || '',
       summary: prof.summary || '',
       linkedin: prof.links?.linkedin || '',
       portfolio: prof.links?.portfolio || ''
@@ -184,6 +184,8 @@ export default function CandidateSettingsPage() {
         headline: profileForm.headline,
         summary: profileForm.summary,
         links: {
+          // Keep the links this page does not show (GitHub, expected salary).
+          ...(settings?.profile?.links || {}),
           linkedin: profileForm.linkedin,
           portfolio: profileForm.portfolio
         }
@@ -238,8 +240,8 @@ export default function CandidateSettingsPage() {
       const res = await revokeOtherSessions();
       if (res.success) {
         setSettings(prev => ({ ...prev, sessions: res.sessions }));
-        triggerToast(res.message);
       }
+      triggerToast(res.message);
     } catch (err) {
       console.error('Error revoking sessions:', err);
       triggerToast('Failed to revoke sessions.');
@@ -293,8 +295,8 @@ export default function CandidateSettingsPage() {
 
   const activeAvatar = settings?.profile?.avatarUrl || contextProfile?.avatarUrl;
   const fullName = profileForm.fullName || contextProfile?.fullName || 'Candidate';
-  const headline = profileForm.headline || 'Senior Product Designer';
-  const completionPct = settings?.profile?.completionPercentage ?? 85;
+  const headline = profileForm.headline || 'Candidate';
+  const completionPct = settings?.profile?.completionPercentage ?? 0;
 
   return (
     <CandidateLayout>

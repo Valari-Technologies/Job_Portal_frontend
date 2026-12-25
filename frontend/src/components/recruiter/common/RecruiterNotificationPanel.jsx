@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, FileText, Calendar, CreditCard, Briefcase, Building2, ChevronRight, X, Sparkles } from 'lucide-react';
 import { useRecruiterUser } from '../../../context/RecruiterUserContext';
+import { formatNotificationDate } from '../../../utils/dateDisplay';
 
 export default function RecruiterNotificationPanel({ onClose, isMobile = false }) {
   const navigate = useNavigate();
@@ -181,7 +182,7 @@ export default function RecruiterNotificationPanel({ onClose, isMobile = false }
                     {item.title}
                   </h4>
                   <span className="text-[10px] font-medium text-slate-400 shrink-0 ml-2">
-                    {item.created_at || 'Just now'}
+                    {formatNotificationDate(item.created_at)}
                   </span>
                 </div>
                 <p className="text-xs text-slate-600 font-medium line-clamp-2 mt-0.5 leading-snug">

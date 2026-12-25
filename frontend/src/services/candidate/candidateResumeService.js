@@ -952,33 +952,35 @@ export function generateResumeDocxBlob(targetResume) {
   });
 }
 
-/**
- * Download exact original uploaded file bytes
- */
-export async function downloadOriginalResume(versionId) {
-  await new Promise(resolve => setTimeout(resolve, 200));
-  const resumes = getStoredResumes();
-  const target = resumes.find(r => r.versionId === versionId || r.id === versionId) || resumes[0];
+// The page lists the resumes the server has; this browser may hold no copy of them.
+async function findResume(versionId) {
+  const resumes = await getCandidateResumes();
+  const found = resumes.find(r => String(r.versionId) === String(versionId) || String(r.id) === String(versionId));
+  if (!found) throw new Error('Resume not found.');
+  return found;
+}
 
-  let blob;
-  if (target?.fileDataUrl) {
-    try {
-      const res = await fetch(target.fileDataUrl);
-      blob = await res.blob();
-    } catch {
-      blob = target.fileType === 'docx' || target.fileName?.endsWith('.docx')
-        ? generateResumeDocxBlob(target)
-        : generateResumePdfBlob(target);
-    }
-  } else {
-    blob = target.fileType === 'docx' || target.fileName?.endsWith('.docx')
-      ? generateResumeDocxBlob(target)
-      : generateResumePdfBlob(target);
-  }
+async function fetchUploadedFile(resume) {
+  const url = resume.fileUrl || resume.fileDataUrl;
+  if (!url) return null;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`Could not download the file (${res.status}).`);
+  return res.blob();
+}
 
+function withExtension(name, extension) {
+  const base = name || 'Resume';
+  return /\.(pdf|docx?|txt)$/i.test(base) ? base : `${base}${extension}`;
+}
+
+function extensionFor(blob) {
+  if (blob.type.includes('wordprocessingml')) return '.docx';
+  if (blob.type.includes('msword')) return '.doc';
+  return '.pdf';
+}
+
+function saveBlob(blob, fileName) {
   const downloadUrl = URL.createObjectURL(blob);
-  const fileName = target.fileName || `${(target.candidateName || 'Candidate').replace(/\s+/g, '_')}_Original${target.fileType === 'docx' ? '.docx' : '.pdf'}`;
-
   const link = document.createElement('a');
   link.href = downloadUrl;
   link.download = fileName;
@@ -986,68 +988,52 @@ export async function downloadOriginalResume(versionId) {
   link.click();
   document.body.removeChild(link);
   setTimeout(() => URL.revokeObjectURL(downloadUrl), 5000);
-
   return { success: true, filename: fileName };
+}
+
+// Text to build a document from exists only for resumes written or edited here.
+function hasResumeText(resume) {
+  const s = resume.sections || {};
+  return Boolean(s.summary || s.experience?.length || s.projects?.length || s.education?.length
+    || Object.values(s.competencies || {}).some(Boolean));
+}
+
+/**
+ * Download exact original uploaded file bytes
+ */
+export async function downloadOriginalResume(versionId) {
+  const target = await findResume(versionId);
+  const blob = await fetchUploadedFile(target);
+  if (!blob) throw new Error('This resume has no uploaded file.');
+  return saveBlob(blob, withExtension(target.fileName, extensionFor(blob)));
 }
 
 /**
  * Export / download genuine PDF resume document
  */
 export async function exportResumeVersion(versionId) {
-  await new Promise(resolve => setTimeout(resolve, 200));
-  const resumes = getStoredResumes();
-  const target = resumes.find(r => r.versionId === versionId || r.id === versionId) || resumes[0];
-
-  let blob;
-  if (target?.fileUrl || target?.fileDataUrl) {
-    try {
-      const res = await fetch(target.fileUrl || target.fileDataUrl);
-      blob = await res.blob();
-    } catch {
-      blob = generateResumePdfBlob(target);
+  const target = await findResume(versionId);
+  const uploaded = await fetchUploadedFile(target);
+  if (uploaded) {
+    if (extensionFor(uploaded) !== '.pdf') {
+      return { success: false, message: 'This resume was uploaded as a Word file. Use Download Original.' };
     }
-  } else {
-    blob = generateResumePdfBlob(target);
+    return saveBlob(uploaded, withExtension(target.fileName, '.pdf'));
   }
-
-  const downloadUrl = URL.createObjectURL(blob);
-
-  const cleanName = (target.candidateName || 'Candidate').replace(/[^a-zA-Z0-9]/g, '_');
-  const cleanTitle = (target.title || 'Resume').replace(/[^a-zA-Z0-9]/g, '_');
-  const fileName = target.fileName || `${cleanName}_${cleanTitle}.pdf`;
-
-  const link = document.createElement('a');
-  link.href = downloadUrl;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(downloadUrl), 5000);
-
-  return { success: true, filename: fileName };
+  return saveBlob(generateResumePdfBlob(target), withExtension(target.fileName, '.pdf'));
 }
 
 /**
  * Export / download genuine Word (.docx) resume document
  */
 export async function exportResumeAsDocx(versionId) {
-  await new Promise(resolve => setTimeout(resolve, 200));
-  const resumes = getStoredResumes();
-  const target = resumes.find(r => r.versionId === versionId || r.id === versionId) || resumes[0];
-
-  const blob = generateResumeDocxBlob(target);
-  const downloadUrl = URL.createObjectURL(blob);
-
-  const cleanName = (target.candidateName || 'Candidate').replace(/[^a-zA-Z0-9]/g, '_');
-  const cleanTitle = (target.title || 'Resume').replace(/[^a-zA-Z0-9]/g, '_');
-
-  const link = document.createElement('a');
-  link.href = downloadUrl;
-  link.download = `${cleanName}_${cleanTitle}.docx`;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  setTimeout(() => URL.revokeObjectURL(downloadUrl), 5000);
-
-  return { success: true, filename: `${cleanName}_${cleanTitle}.docx` };
+  const target = await findResume(versionId);
+  const name = String(target.fileName || target.title || 'Resume').replace(/\.(pdf|docx?)$/i, '');
+  const uploaded = await fetchUploadedFile(target);
+  if (uploaded && extensionFor(uploaded) === '.docx') return saveBlob(uploaded, `${name}.docx`);
+  if (!hasResumeText(target)) {
+    // A document built from nothing would hold only the name and email.
+    return { success: false, message: 'Word download is not available for an uploaded PDF. Use Download Original.' };
+  }
+  return saveBlob(generateResumeDocxBlob(target), `${name}.docx`);
 }

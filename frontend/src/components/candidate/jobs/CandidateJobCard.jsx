@@ -75,7 +75,17 @@ export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
   return (
     <div 
       onClick={handleDetailsClick}
-      className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 transition-all duration-200 hover:shadow-md hover:border-[#3B00FF]/40 flex flex-col justify-between font-sans relative group cursor-pointer"
+      onKeyDown={(e) => {
+        // Enter or Space on the card itself opens the job; keys pressed on its buttons keep their own meaning.
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          handleDetailsClick(e);
+        }
+      }}
+      role="link"
+      tabIndex={0}
+      aria-label={`Open job: ${job.title}${job.company ? ` at ${job.company}` : ''}`}
+      className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 transition-all duration-200 hover:shadow-md hover:border-[#3B00FF]/40 focus-visible:outline-2 focus-visible:outline-[#3B00FF] flex flex-col justify-between font-sans relative group cursor-pointer"
     >
       {/* --- DESKTOP VIEW (Visible on sm: and up) --- */}
       <div className="hidden sm:flex flex-col justify-between h-full space-y-4">

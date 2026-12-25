@@ -1,3 +1,4 @@
+import { formatLocationPath } from '../../utils/jobDisplay';
 import { fetchWithAuth, getAuthenticatedUser, setAuthenticatedUser, hasSessionEnded } from '../auth/adminAuthService';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
@@ -58,7 +59,7 @@ export function getRecruiterCompanyProfileData(dataFromApi = null) {
     let locationStr = data.company_address || null;
     if (!locationStr && loc) {
       if (typeof loc === 'string') locationStr = loc;
-      else if (typeof loc === 'object') locationStr = loc.full_path || [loc.locality, loc.city, loc.district, loc.state].filter(Boolean).join(', ') || loc.name;
+      else if (typeof loc === 'object') locationStr = formatLocationPath(loc.full_path) || [loc.locality, loc.city, loc.district, loc.state].filter(Boolean).join(', ') || loc.name;
     }
 
     return {
@@ -113,6 +114,7 @@ export async function updateCompanyProfileService(payload) {
         company_name: payload.company_name,
         company_description: payload.company_description,
         company_phone: payload.company_phone ?? payload.phone,
+        phone_number: payload.phone_number,
         company_email: payload.company_email ?? payload.email,
         company_website: payload.website ?? payload.company_website,
         company_address: payload.company_address ?? (hasAddressParts ? addressParts.filter(Boolean).join(', ') : undefined),

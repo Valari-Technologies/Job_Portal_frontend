@@ -12,7 +12,7 @@
  */
 
 import { authenticatedFetch, getAuthenticatedUser } from '../auth/adminAuthService';
-import { formatSalaryRange } from '../../utils/jobDisplay';
+import { formatLocationPath } from '../../utils/jobDisplay';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
@@ -130,7 +130,7 @@ export function normalizeJobRecord(raw, appliedJobIds = null) {
   const companyLogo = resolveCompanyLogo(raw.company_logo, companyName, raw.employer);
   const companyInitials = companyName ? companyName.charAt(0).toUpperCase() : 'E';
 
-  const locationName = raw.location_name || (raw.locations && raw.locations.length > 0 ? raw.locations[0].full_path : 'Location Not Specified');
+  const locationName = formatLocationPath(raw.location_name || (raw.locations && raw.locations.length > 0 ? raw.locations[0].full_path : '')) || 'Location Not Specified';
   const rawAppType = String(raw.application_type || raw.applicationType || '').toUpperCase();
   const applicationType = (rawAppType.includes('SIMPLE') || rawAppType.includes('LOCAL')) ? 'SIMPLE_LOCAL' : 'PROFILE_RESUME';
 
@@ -298,110 +298,6 @@ export async function getCandidateAppliedJobIds(forceRefresh = false) {
   return localSet;
 }
 
-function getLocalPublishedJobs(appliedJobIds = null) {
-  try {
-    const rawJobs = [];
-    const seenIds = new Set();
-    const seenTitles = new Set();
-
-    const todayStr = new Date().toISOString().split('T')[0];
-
-    const addIfPublished = (j) => {
-      if (!j || !j.id) return;
-      const st = (j.status || j.status_label || '').toUpperCase();
-      const deadline = j.deadline || j.application_deadline;
-      const deadlineDateStr = deadline ? String(deadline).split('T')[0] : null;
-      const isDeadlinePassed = Boolean(deadlineDateStr && deadlineDateStr < todayStr);
-
-      // Exclude expired jobs from candidate job listings
-      if (st === 'EXPIRED' || isDeadlinePassed) {
-        return;
-      }
-      if (st !== 'PUBLISHED') return;
-
-      const comp = (j.company_name || j.employer_name || j.employer?.company_name || '').toLowerCase().trim();
-      const title = (j.title || '').toLowerCase().trim();
-      const combo = `${title}__${comp}`;
-
-      if (!seenIds.has(String(j.id)) && !seenTitles.has(combo)) {
-        seenIds.add(String(j.id));
-        seenTitles.add(combo);
-        rawJobs.push(j);
-      }
-    };
-
-    // 1. Check tnjobz_candidate_jobs
-    try {
-      const candStored = localStorage.getItem('tnjobz_candidate_jobs');
-      if (candStored) {
-        const list = JSON.parse(candStored);
-        if (Array.isArray(list)) list.forEach(addIfPublished);
-      }
-    } catch {}
-
-    // 2. Check tnjobz_recruiter_jobs
-    try {
-      const stored = localStorage.getItem('tnjobz_recruiter_jobs');
-      if (stored) {
-        const list = JSON.parse(stored);
-        if (Array.isArray(list)) list.forEach(addIfPublished);
-      }
-    } catch {}
-
-    // 3. Scan all tnjobz_recruiter_jobs_*
-    for (let i = 0; i < localStorage.length; i++) {
-      const key = localStorage.key(i);
-      if (key && key.startsWith('tnjobz_recruiter_jobs_')) {
-        try {
-          const uStored = localStorage.getItem(key);
-          if (uStored) {
-            const list = JSON.parse(uStored);
-            if (Array.isArray(list)) list.forEach(addIfPublished);
-          }
-        } catch {}
-      }
-    }
-
-    return rawJobs.map(j => {
-      const jId = String(j.id);
-      const companyName = j.company_name || j.employer_name || j.employer?.company_name || 'My Company';
-      const companyLogo = resolveCompanyLogo(j.company_logo, companyName, j.employer);
-      const responsibilitiesList = normalizeResponsibilities(j.responsibilities, j.requirements);
-      const hasApplied = Boolean(appliedJobIds && appliedJobIds.has(jId));
-
-      return {
-        id: jId,
-        title: j.title || 'Position',
-        company: companyName,
-        companyName,
-        companyLogo,
-        companyInitials: (companyName || 'M').charAt(0).toUpperCase(),
-        location: j.location || '',
-        locationName: j.location || '',
-        locations: [],
-        workMode: j.workMode || 'On-site',
-        applicationType: (String(j.applicationType || j.application_type || '').toUpperCase().includes('SIMPLE') || j.employmentType === 'Simple Local') ? 'SIMPLE_LOCAL' : 'PROFILE_RESUME',
-        salary: j.minSalary && j.maxSalary ? `${formatSalaryRange(j.minSalary, j.maxSalary)}/${j.salary_period || 'month'}` : formatSalaryRange(j.minSalary, j.maxSalary),
-        salaryMin: j.minSalary ? Number(j.minSalary) : null,
-        salaryMax: j.maxSalary ? Number(j.maxSalary) : null,
-        salaryPeriod: j.salary_period || 'month',
-        experienceMin: j.minExperience ? Number(j.minExperience) : null,
-        experienceMax: j.maxExperience ? Number(j.maxExperience) : null,
-        skills: Array.isArray(j.skills) ? j.skills : [],
-        description: j.description || '',
-        responsibilities: responsibilitiesList,
-        responsibilitiesList,
-        isSaved: false,
-        hasApplied,
-        isApplied: hasApplied,
-        publishedAt: j.created_at || j.createdAt || new Date().toISOString()
-      };
-    });
-  } catch {
-    return [];
-  }
-}
-
 /**
  * Fetch candidate jobs with search, filtering, and tab controls from Django API & local storage
  */
@@ -413,15 +309,16 @@ export async function getCandidateJobs(params = {}) {
     industryId = '',
     departmentId = '',
     location = '',
-    experience = '',
     jobType = '',
     workMode = '',
     candidateDistrict = '',
-    candidateState = ''
   } = params;
 
+  // Saved jobs go through the same search and filters as every other tab.
   if (tab === 'saved') {
-    return getCandidateSavedJobs();
+    const saved = await getCandidateSavedJobs();
+    const jobs = applyJobFilters(saved.jobs, params);
+    return { jobs, totalCount: jobs.length, hasRecommendations: false };
   }
 
   const query = new URLSearchParams();
@@ -431,10 +328,7 @@ export async function getCandidateJobs(params = {}) {
   else if (category) query.append('category', category);
   if (location) query.append('location', location);
   if (workMode) query.append('work_mode', workMode);
-
-  let backendJobs = [];
-  let backendCount = 0;
-  let hasRecommendations = false;
+  if (jobType) query.append('job_type', jobType);
 
   query.append('page_size', '100');
   const url = `${API_BASE_URL}/accounts/candidate/jobs/?${query.toString()}`;
@@ -447,53 +341,60 @@ export async function getCandidateJobs(params = {}) {
     }),
   ]);
 
-  try {
-    if (jobsResponse && jobsResponse.ok) {
-      let data = await jobsResponse.json();
-      let rawList = Array.isArray(data) ? data : (data.results || []);
-      hasRecommendations = Boolean(data.has_recommendations);
-      // Keep reading while the server has more, so no job is left off the page.
-      for (let page = 2; data && data.next && page <= 6; page += 1) {
-        const next = await authenticatedFetch(`${url}&page=${page}`).catch(() => null);
-        if (!next || !next.ok) break;
-        data = await next.json();
-        rawList = rawList.concat(data.results || []);
-      }
-      backendJobs = rawList.map(raw => normalizeJobRecord(raw, appliedJobIds)).filter(j => j && !j.isExpired);
-      backendCount = backendJobs.length;
-    }
-  } catch (err) {
-    console.warn("Backend parse candidate jobs warning:", err);
+  // Only live jobs from the server. A failed request is an error, not an empty list.
+  if (!jobsResponse || !jobsResponse.ok) {
+    throw new Error('Could not load jobs from the server.');
   }
+  let data = await jobsResponse.json();
+  let rawList = Array.isArray(data) ? data : (data.results || []);
+  const hasRecommendations = Boolean(data.has_recommendations);
+  // Keep reading while the server has more, so no job is left off the page.
+  for (let page = 2; data && data.next && page <= 6; page += 1) {
+    const next = await authenticatedFetch(`${url}&page=${page}`).catch(() => null);
+    if (!next || !next.ok) break;
+    data = await next.json();
+    rawList = rawList.concat(data.results || []);
+  }
+  const backendJobs = rawList.map(raw => normalizeJobRecord(raw, appliedJobIds)).filter(j => j && !j.isExpired);
 
-  // Merge local published jobs without duplicates
-  const localPublished = getLocalPublishedJobs(appliedJobIds);
-  const existingIds = new Set(backendJobs.map(j => String(j.id)));
-  const existingTitles = new Set(backendJobs.map(j => `${(j.title || '').trim().toLowerCase()}__${(j.companyName || j.company || '').trim().toLowerCase()}`));
-  
-  const mergedLocal = localPublished.filter(j => 
-    !j.isExpired &&
-    !existingIds.has(String(j.id)) &&
-    !existingTitles.has(`${(j.title || '').trim().toLowerCase()}__${(j.companyName || j.company || '').trim().toLowerCase()}`)
-  );
-
-  let jobs = [...backendJobs, ...mergedLocal].map(j => {
+  let jobs = backendJobs.map(j => {
     const hasApplied = Boolean(j.hasApplied || (appliedJobIds && appliedJobIds.has(String(j.id))));
-    return {
-      ...j,
-      hasApplied,
-      isApplied: hasApplied
-    };
+    return { ...j, hasApplied, isApplied: hasApplied };
   });
 
-  // Client side extra filter refinements if provided
+  jobs = applyJobFilters(jobs, params);
+
+  // Jobs in the candidate's home district first, unless they picked a location themselves.
+  const targetDist = (candidateDistrict || '').toLowerCase().trim();
+  jobs = jobs.map(j => ({
+    ...j,
+    isLocationMatch: Boolean(targetDist && (j.location || '').toLowerCase().includes(targetDist)),
+  }));
+  if (!location && targetDist) {
+    jobs.sort((a, b) => Number(b.isLocationMatch) - Number(a.isLocationMatch));
+  }
+
+  // "Nearby" is the home district only; "Recent" is newest first.
+  if (tab === 'nearby') {
+    jobs = jobs.filter(j => j.isLocationMatch);
+  } else if (tab === 'recent') {
+    jobs = [...jobs].sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+  }
+
+  return { jobs, totalCount: jobs.length, hasRecommendations };
+}
+
+// Search and filters applied the same way to every list of jobs.
+function applyJobFilters(list, params = {}) {
+  const { search = '', category = '', industryId = '', departmentId = '', location = '', experience = '', jobType = '', workMode = '' } = params;
+  let jobs = list;
   if (search) {
-    const s = search.toLowerCase();
-    jobs = jobs.filter(j => 
-      j.title.toLowerCase().includes(s) || 
-      (j.companyName || j.company || '').toLowerCase().includes(s) || 
-      (j.description || '').toLowerCase().includes(s) ||
-      (j.skills || []).some(sk => String(sk).toLowerCase().includes(s))
+    const q = search.toLowerCase();
+    jobs = jobs.filter(j =>
+      String(j.title || '').toLowerCase().includes(q) ||
+      (j.companyName || j.company || '').toLowerCase().includes(q) ||
+      (j.description || '').toLowerCase().includes(q) ||
+      (j.skills || []).some(sk => String(sk).toLowerCase().includes(q))
     );
   }
   if (industryId) {
@@ -543,32 +444,7 @@ export async function getCandidateJobs(params = {}) {
   } else if (experience === 'senior') {
     jobs = jobs.filter(j => (j.experienceMin || 0) >= 6);
   }
-
-  // Location matching and candidate home district prioritization
-  const targetDist = (candidateDistrict || '').toLowerCase().trim();
-  jobs = jobs.map(j => {
-    const locLower = (j.location || '').toLowerCase();
-    const isLocationMatch = Boolean(targetDist && locLower.includes(targetDist));
-    return {
-      ...j,
-      isLocationMatch
-    };
-  });
-
-  // If candidate hasn't filtered by a specific location, prioritize their home district jobs at the top
-  if (!location && targetDist) {
-    jobs.sort((a, b) => {
-      if (a.isLocationMatch && !b.isLocationMatch) return -1;
-      if (!a.isLocationMatch && b.isLocationMatch) return 1;
-      return 0;
-    });
-  }
-
-  return {
-    jobs,
-    totalCount: jobs.length,
-    hasRecommendations
-  };
+  return jobs;
 }
 
 /**
@@ -718,34 +594,6 @@ export async function getCandidateJobDetails(jobId, { countView = false } = {}) 
     console.warn("Backend getCandidateJobDetails warning:", err);
   }
 
-  // Fallback: look for the job in local storage
-  let rawFound = null;
-  const storageKeys = ['tnjobz_candidate_jobs', 'tnjobz_recruiter_jobs'];
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k.startsWith('tnjobz_recruiter_jobs_')) storageKeys.push(k);
-  }
-  for (const k of storageKeys) {
-    try {
-      const list = JSON.parse(localStorage.getItem(k) || '[]');
-      if (Array.isArray(list)) {
-        const item = list.find(j => String(j?.id) === String(jobId));
-        if (item) {
-          rawFound = item;
-          break;
-        }
-      }
-    } catch {}
-  }
-
-  if (rawFound) {
-    const normalized = normalizeJobRecord(rawFound, appliedJobIds);
-    if (normalized) {
-      normalized.hasApplied = Boolean(normalized.hasApplied || hasAppliedFromHistory);
-      normalized.isApplied = Boolean(normalized.hasApplied || hasAppliedFromHistory);
-      return normalized;
-    }
-  }
   return null;
 }
 

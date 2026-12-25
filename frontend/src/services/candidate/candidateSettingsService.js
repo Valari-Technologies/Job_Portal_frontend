@@ -13,7 +13,7 @@
  * - GET /accounts/candidate/resumes/ -> Live candidate resumes
  */
 
-import { authenticatedFetch, getAuthenticatedUser } from '../auth/adminAuthService';
+import { authenticatedFetch, getAuthenticatedUser, setAuthItem } from '../auth/adminAuthService';
 import { getCandidateProfile, updateCandidateProfile } from './candidateProfileService';
 import { getCandidateResumes } from './candidateResumeService';
 
@@ -323,8 +323,16 @@ export async function changeCandidatePassword(payload) {
  * Revoke All Other Devices / Sessions
  */
 export async function revokeOtherSessions() {
-  const current = getStoredSessions();
-  const remaining = current.filter(s => s.isCurrent);
+  const response = await authenticatedFetch(`${API_BASE_URL}/accounts/logout-other-devices/`, { method: 'POST' });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok || !data.access) {
+    return { success: false, message: data.detail || 'Could not log out other devices. Please try again.' };
+  }
+  // Every older login is now rejected; this device carries on with the new pair.
+  setAuthItem('candidate_access_token', data.access);
+  setAuthItem('candidate_refresh_token', data.refresh);
+
+  const remaining = getStoredSessions().filter(s => s.isCurrent);
   saveStoredSessions(remaining);
   return {
     success: true,

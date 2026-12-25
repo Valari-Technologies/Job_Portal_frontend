@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useSearchParams, useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
 import CandidateJobsHeader from '../../components/candidate/jobs/CandidateJobsHeader';
 import CandidateJobsSearch from '../../components/candidate/jobs/CandidateJobsSearch';
@@ -21,7 +21,6 @@ import { useCandidateUser } from '../../context/CandidateUserContext';
 import { AlertCircle, RotateCcw, Sparkles, Briefcase, Bookmark } from 'lucide-react';
 
 export default function CandidateJobsPage() {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { profile } = useCandidateUser();
 
@@ -34,14 +33,21 @@ export default function CandidateJobsPage() {
   const sortParam = searchParams.get('sort');
   const sortBy = ['match', 'newest'].includes(sortParam) ? sortParam : 'recommended';
 
-  const [filters, setFilters] = useState({
-    industryId: searchParams.get('industry') || '',
-    departmentId: searchParams.get('department') || '',
-    location: searchParams.get('location') || '',
-    experience: searchParams.get('experience') || '',
-    jobType: searchParams.get('jobType') || '',
-    workMode: searchParams.get('workMode') || ''
-  });
+  // Filters live in the address bar, so Back and Forward move them too.
+  const industryParam = searchParams.get('industry') || '';
+  const departmentParam = searchParams.get('department') || '';
+  const locationParam = searchParams.get('location') || '';
+  const experienceParam = searchParams.get('experience') || '';
+  const jobTypeParam = searchParams.get('jobType') || '';
+  const workModeParam = searchParams.get('workMode') || '';
+  const filters = useMemo(() => ({
+    industryId: industryParam,
+    departmentId: departmentParam,
+    location: locationParam,
+    experience: experienceParam,
+    jobType: jobTypeParam,
+    workMode: workModeParam
+  }), [industryParam, departmentParam, locationParam, experienceParam, jobTypeParam, workModeParam]);
 
   const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(true);
   const [jobs, setJobs] = useState([]);
@@ -91,7 +97,7 @@ export default function CandidateJobsPage() {
     } finally {
       setIsLoading(false);
     }
-  }, [searchQuery, currentTab, filters]);
+  }, [searchQuery, currentTab, filters, candidateDistrict, candidateState]);
 
   useEffect(() => {
     let isMounted = true;
@@ -122,10 +128,11 @@ export default function CandidateJobsPage() {
 
     loadData();
     return () => { isMounted = false; };
-  }, [isCheckingOnboarding, searchQuery, currentTab, filters]);
+  }, [isCheckingOnboarding, searchQuery, currentTab, filters, candidateDistrict, candidateState]);
 
-  // Helper to update URL search params
-  const updateUrlParams = (newTab, newSearch, newFilters) => {
+  // Helper to update URL search params. Typing in the search box replaces the history entry;
+  // changing the tab or a filter adds one, so Back returns to the previous view.
+  const updateUrlParams = (newTab, newSearch, newFilters, { replace = false } = {}) => {
     const params = new URLSearchParams();
     if (newTab && newTab !== 'for-you') params.set('tab', newTab);
     if (newSearch) params.set('search', newSearch);
@@ -136,7 +143,7 @@ export default function CandidateJobsPage() {
     if (newFilters.experience) params.set('experience', newFilters.experience);
     if (newFilters.jobType) params.set('jobType', newFilters.jobType);
     if (newFilters.workMode) params.set('workMode', newFilters.workMode);
-    setSearchParams(params, { replace: true });
+    setSearchParams(params, { replace });
   };
 
   const handleSortChange = (val) => {
@@ -158,7 +165,7 @@ export default function CandidateJobsPage() {
   }, [jobs, sortBy]);
 
   const handleSearchChange = (val) => {
-    updateUrlParams(currentTab, val, filters);
+    updateUrlParams(currentTab, val, filters, { replace: true });
   };
 
   const handleTabChange = (tabId) => {
@@ -166,15 +173,12 @@ export default function CandidateJobsPage() {
   };
 
   const handleFilterChange = (key, val) => {
-    setFilters((prev) => {
-      const updated = {
-        ...prev,
-        [key]: val,
-        ...(key === 'industryId' ? { departmentId: '' } : {})
-      };
-      updateUrlParams(currentTab, searchQuery, updated);
-      return updated;
-    });
+    const updated = {
+      ...filters,
+      [key]: val,
+      ...(key === 'industryId' ? { departmentId: '' } : {})
+    };
+    updateUrlParams(currentTab, searchQuery, updated);
   };
 
   const handleResetFilters = () => {
@@ -186,7 +190,6 @@ export default function CandidateJobsPage() {
       jobType: '',
       workMode: ''
     };
-    setFilters(emptyFilters);
     updateUrlParams(currentTab, searchQuery, emptyFilters);
   };
 
@@ -225,7 +228,8 @@ export default function CandidateJobsPage() {
         }
       }
     }
-    return await handleQuickApplyConfirm(job);
+    // Ask before sending, so a stray click does not submit an application.
+    setSelectedJobForApply(job);
   };
 
   const handleQuickApplyConfirm = async (jobOrId) => {
@@ -337,18 +341,24 @@ export default function CandidateJobsPage() {
           <h2 className="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
             {currentTab === 'saved'
               ? 'Saved Jobs'
-              : hasRecommendations
-                ? 'Recommended for You'
-                : 'Available Jobs'}
+              : currentTab === 'nearby'
+                ? 'Jobs Near You'
+                : currentTab === 'recent'
+                  ? 'Recently Posted Jobs'
+                  : 'Available Jobs'}
           </h2>
           <p className="text-xs font-bold text-slate-500 flex items-center gap-1.5">
             <Sparkles className="h-3.5 w-3.5 text-[#3B00FF]" />
             <span>
               {currentTab === 'saved'
                 ? 'Jobs you have saved to review or apply later'
-                : hasRecommendations
-                  ? 'Based on your profile match and activity'
-                  : candidateDistrict
+                : currentTab === 'nearby'
+                  ? (candidateDistrict ? `Open jobs in ${candidateDistrict}` : 'Add your location in your profile to see jobs near you')
+                  : currentTab === 'recent'
+                    ? 'The newest jobs first'
+                    : hasRecommendations
+                      ? 'Ordered by how well they fit your profile and activity'
+                      : candidateDistrict
                     ? `Explore active job opportunities in ${candidateDistrict} and across Tamil Nadu`
                     : 'Explore active job opportunities across Tamil Nadu'}
             </span>
@@ -428,7 +438,6 @@ export default function CandidateJobsPage() {
         onClose={() => setIsFilterSheetOpen(false)}
         filters={filters}
         onApplyFilters={(newFilters) => {
-          setFilters(newFilters);
           updateUrlParams(currentTab, searchQuery, newFilters);
         }}
         onClearFilters={handleResetFilters}

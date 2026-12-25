@@ -13,7 +13,7 @@ export function buildProfileFromData(data) {
   const user = getStoredUser();
   const fullName = data?.full_name || (user?.first_name ? `${user.first_name} ${user.last_name || ''}`.trim() : '') || user?.full_name || user?.name || data?.email?.split('@')[0] || '';
   const email = data?.email || user?.email || '';
-  const mobileNumber = data?.company_phone || data?.phone_number || user?.company_phone || user?.phone_number || '';
+  const mobileNumber = data?.phone_number || user?.phone_number || '';
   const role = data?.role || user?.role || 'RECRUITER';
   const status = data?.status || user?.status || 'Active';
   const companyName = data?.company_name || user?.company_name || 'My Company';
@@ -25,7 +25,7 @@ export function buildProfileFromData(data) {
       fullName,
       email,
       mobileNumber,
-      mobileVerified: true,
+      mobileVerified: false, // there is no phone verification step yet
       role: role === 'HR' ? 'RECRUITER' : role,
       accountStatus: status === 'ACTIVE' || status === 'Active' ? 'Active' : status,
       lastLoginAt: data?.updated_at || data?.created_at || null
@@ -115,7 +115,7 @@ export async function updateCurrentRecruiterProfile(payload) {
   try {
     const patchPayload = {
       designation: payload.designation,
-      company_phone: payload.mobileNumber,
+      phone_number: payload.mobileNumber,
       company_logo: payload.company_logo || payload.profilePhotoUrl
     };
     if (payload.fullName) {

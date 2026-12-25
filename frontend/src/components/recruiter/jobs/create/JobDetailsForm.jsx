@@ -1,4 +1,4 @@
-import { useState, useContext, useEffect, useMemo } from 'react';
+import { useState, useContext, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, X, ArrowRight, Zap, AlertCircle, Sparkles } from 'lucide-react';
 import { JobWizardContext } from './JobWizardContext.js';
@@ -295,7 +295,14 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
     return Object.keys(newErrors).length === 0;
   };
 
-  const planStatus = useMemo(() => checkRecruiterPlanStatus(), []);
+  const [planStatus, setPlanStatus] = useState(() => checkRecruiterPlanStatus());
+  // The plan can arrive from the server after this form is already on screen.
+  useEffect(() => {
+    const update = () => setPlanStatus(checkRecruiterPlanStatus());
+    update();
+    window.addEventListener('recruiter_commerce_updated', update);
+    return () => window.removeEventListener('recruiter_commerce_updated', update);
+  }, []);
   const [isSavingDraft, setIsSavingDraft] = useState(false);
   const [draftFeedback, setDraftFeedback] = useState(null);
 

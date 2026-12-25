@@ -4,7 +4,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useRecruiterUser } from '../../../context/RecruiterUserContext';
 import RecruiterNotificationPanel from './RecruiterNotificationPanel';
 import RecruiterAccountMenu from './RecruiterAccountMenu';
-import { checkRecruiterPlanStatus } from '../../../services/recruiter/recruiterCommerceService';
+import { checkRecruiterPlanStatus, fetchCommerceSummaryService } from '../../../services/recruiter/recruiterCommerceService';
 
 export default function RecruiterHeader() {
   const navigate = useNavigate();
@@ -23,6 +23,8 @@ export default function RecruiterHeader() {
       setPlanStatus(checkRecruiterPlanStatus());
     };
     window.addEventListener('recruiter_commerce_updated', handleCommerceUpdate);
+    // A fresh browser has no saved plan yet, so load it here instead of waiting for a page that does.
+    fetchCommerceSummaryService().then(handleCommerceUpdate);
     return () => window.removeEventListener('recruiter_commerce_updated', handleCommerceUpdate);
   }, []);
 

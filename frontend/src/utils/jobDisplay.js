@@ -16,3 +16,9 @@ export function formatSalaryRange(min, max) {
   if (Number(min) || Number(max)) return money(min || max);
   return 'Salary not disclosed';
 }
+
+// The server sends a place as "State -> District". People read it as "District, State".
+export function formatLocationPath(path) {
+  if (!path || typeof path !== 'string') return path || '';
+  return path.split('->').map((part) => part.trim()).filter(Boolean).reverse().join(', ');
+}

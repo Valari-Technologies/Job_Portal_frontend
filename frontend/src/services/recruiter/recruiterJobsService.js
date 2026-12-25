@@ -230,6 +230,8 @@ export async function createJobDraftService(jobPayload, options = {}) {
         if (data && data.id) {
           newJob.id = String(data.id);
         }
+        // New employers' jobs wait for approval; the success screen says which happened.
+        newJob.serverStatus = data?.status || '';
       } else if (!isDraft) {
         const data = await res?.json().catch(() => ({}));
         return { success: false, message: data?.detail || 'The server could not publish this job.' };

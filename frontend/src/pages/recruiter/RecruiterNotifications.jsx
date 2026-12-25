@@ -3,19 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Bell, CheckCheck, FileText, Calendar, CreditCard, Briefcase, Building2, ChevronRight, Sparkles, Filter, X, Clock } from 'lucide-react';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import { useRecruiterUser } from '../../context/RecruiterUserContext';
-
-function formatNotificationDate(value) {
-  if (!value) return 'Just now';
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return String(value);
-  return date.toLocaleString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    hour: 'numeric',
-    minute: '2-digit',
-  });
-}
+import { formatNotificationDate } from '../../utils/dateDisplay';
 
 function getCategoryLabel(item) {
   const raw = item?.reference_type || item?.notification_type || 'general';

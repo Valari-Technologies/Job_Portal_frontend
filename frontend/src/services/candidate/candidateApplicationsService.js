@@ -13,6 +13,7 @@
  */
 
 import { authenticatedFetch, getAuthenticatedUser } from '../auth/adminAuthService';
+import { formatLocationPath } from '../../utils/jobDisplay';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
@@ -196,7 +197,7 @@ export function normalizeApplicationRecord(raw) {
     job: {
       id: jobId,
       title: jobTitle,
-      location: rawJob.location_name || '',
+      location: formatLocationPath(rawJob.location_name) || '',
       workMode: rawJob.work_mode_name || '',
       description: rawJob.description || ''
     },

@@ -126,8 +126,11 @@ export default function CandidateProfilePage() {
   const initEditForms = useCallback((data) => {
     if (!data) return;
     const parsed = parseLocationString(data.location || '');
-    const stateVal = data.state || parsed.state || '';
-    const districtVal = data.district || parsed.district || '';
+    // parseLocationString guesses Delhi when the text has no state; only trust it when the state is really in the text.
+    const locText = String(data.location || '').toLowerCase();
+    const parsedStateIsReal = Boolean(parsed.state) && locText.includes(parsed.state.toLowerCase());
+    const stateVal = data.state || (parsedStateIsReal ? parsed.state : '');
+    const districtVal = data.district || (parsedStateIsReal ? parsed.district : '') || '';
     const cityVal = data.city || '';
     const localityVal = data.locality || '';
 
@@ -900,7 +903,7 @@ export default function CandidateProfilePage() {
                             {edu.degree}
                           </h4>
                           <p className="text-[11px] font-semibold text-slate-500">
-                            {edu.institution}, {edu.period}
+                            {[edu.institution, edu.period].filter(Boolean).join(', ')}
                           </p>
                         </div>
                       ))
@@ -1412,7 +1415,7 @@ export default function CandidateProfilePage() {
                     <label className="text-xs font-extrabold text-slate-700 block">Expected Salary / CTC</label>
                     <input
                       type="text"
-                      placeholder="e.g. $130,000 / year or 18 LPA"
+                      placeholder="e.g. ₹18 LPA"
                       value={linksForm.expectedSalary}
                       onChange={(e) => setLinksForm({ ...linksForm, expectedSalary: e.target.value })}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#3B00FF]"

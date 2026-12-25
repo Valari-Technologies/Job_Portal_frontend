@@ -104,6 +104,7 @@ export default function RecruiterJobs() {
           pagination={pagination} 
           onPageChange={handlePageChange} 
           onJobChanged={reloadJobs}
+          isFiltered={allJobs.length > 0 && filteredJobs.length === 0}
         />
       </main>
     </RecruiterLayout>

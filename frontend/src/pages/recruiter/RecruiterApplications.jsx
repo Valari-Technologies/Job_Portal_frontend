@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import RecruiterApplicationsHeader from '../../components/recruiter/applications/RecruiterApplicationsHeader';
 import ApplicationMetrics from '../../components/recruiter/applications/ApplicationMetrics';
@@ -41,6 +42,9 @@ export default function RecruiterApplications() {
   const [viewMode, setViewMode] = useState(readSavedView);
   const [scheduleOnOpen, setScheduleOnOpen] = useState(false);
   const [unread, setUnread] = useState({});
+  const [searchParams, setSearchParams] = useSearchParams();
+  // Set when a notification linked here for one application.
+  const [openId] = useState(() => searchParams.get('open'));
 
   useEffect(() => {
     let active = true;
@@ -75,13 +79,14 @@ export default function RecruiterApplications() {
       if (freshData) {
         setData(freshData);
         setSelectedApplication(prev => {
-          if (!prev) return null;
+          if (!prev) return freshData.applications?.find(a => String(a.id) === openId) || null;
           const updated = freshData.applications?.find(a => String(a.id) === String(prev.id));
           return updated || prev;
         });
+        if (openId) setSearchParams({}, { replace: true });
       }
     });
-  }, []);
+  }, [openId, setSearchParams]);
 
   const metrics = data?.metrics || { total_active: 0, conversion_rate: null, average_time_to_hire_days: null };
   const statuses = data?.filters?.statuses || [];
