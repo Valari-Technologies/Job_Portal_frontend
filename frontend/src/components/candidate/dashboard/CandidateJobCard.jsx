@@ -1,18 +1,14 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bookmark, CheckCircle2 } from 'lucide-react';
-import { toggleSavedJob, quickApplyJob } from '../../../services/candidate/candidateDashboardService';
-import ProfileCompletionRequiredModal from '../jobs/ProfileCompletionRequiredModal';
+import { toggleSavedJob } from '../../../services/candidate/candidateDashboardService';
 import CompanyProfileModal from '../jobs/CompanyProfileModal';
 import MatchBadge from '../jobs/MatchBadge';
 
 export default function CandidateJobCard({ job, onStatusChange }) {
   const navigate = useNavigate();
   const [isSaved, setIsSaved] = useState(job.isSaved || false);
-  const [isApplied, setIsApplied] = useState(Boolean(job.isApplied || job.hasApplied));
-  const [isApplying, setIsApplying] = useState(false);
-  const [showProfileCompletionModal, setShowProfileCompletionModal] = useState(false);
-  const [profileCompletion, setProfileCompletion] = useState(40);
+  const isApplied = Boolean(job.isApplied || job.hasApplied);
   const [showCompanyModal, setShowCompanyModal] = useState(false);
 
   const companyName = job.company || job.companyName || 'Employer';
@@ -37,30 +33,10 @@ export default function CandidateJobCard({ job, onStatusChange }) {
     }
   };
 
-  const handleQuickApply = async (e) => {
+  // The apply form is where the candidate picks a resume and adds their details.
+  const handleQuickApply = (e) => {
     e.stopPropagation();
-    if (isApplied || isApplying) return;
-
-    setIsApplying(true);
-    try {
-      const res = await quickApplyJob(job.id, {
-        title: job.title,
-        company: companyName,
-        companyName: companyName,
-        location: locationName,
-        workMode: job.workMode,
-        salary: job.salary,
-        applicationType: job.applicationType || 'PROFILE_RESUME'
-      });
-      if (res && res.success) {
-        setIsApplied(true);
-        if (onStatusChange) onStatusChange();
-      }
-    } catch (err) {
-      console.error('Failed to quick apply:', err);
-    } finally {
-      setIsApplying(false);
-    }
+    navigate(`/candidate/jobs/${job.id}/apply`);
   };
 
   const formatSalary = () => {
@@ -91,7 +67,17 @@ export default function CandidateJobCard({ job, onStatusChange }) {
   return (
     <div
       onClick={handleCardClick}
-      className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 transition-all duration-200 hover:shadow-md hover:border-[#3B00FF]/40 flex flex-col justify-between select-none font-sans relative group cursor-pointer"
+      onKeyDown={(e) => {
+        // Enter or Space on the card itself opens the job; keys pressed on its buttons keep their own meaning.
+        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+          e.preventDefault();
+          handleCardClick();
+        }
+      }}
+      role="link"
+      tabIndex={0}
+      aria-label={`Open job: ${job.title} at ${companyName}`}
+      className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6 transition-all duration-200 hover:shadow-md hover:border-[#3B00FF]/40 focus-visible:outline-2 focus-visible:outline-[#3B00FF] flex flex-col justify-between select-none font-sans relative group cursor-pointer"
     >
       {/* Top Header: Company Avatar & Badges */}
       <div className="flex items-start justify-between gap-3 mb-4">
@@ -183,7 +169,7 @@ export default function CandidateJobCard({ job, onStatusChange }) {
         <button
           type="button"
           onClick={handleQuickApply}
-          disabled={isApplied || job.isExpired || isApplying}
+          disabled={isApplied || job.isExpired}
           className={`w-full py-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 transition-all shadow-xs min-h-[42px] ${
             isApplied
               ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-default select-none'
@@ -200,18 +186,10 @@ export default function CandidateJobCard({ job, onStatusChange }) {
           ) : job.isExpired ? (
             <span>Deadline Passed</span>
           ) : (
-            <span>{isApplying ? 'Submitting...' : 'Quick Apply'}</span>
+            <span>Quick Apply</span>
           )}
         </button>
       </div>
-
-      {/* Profile Completion Required Modal */}
-      <ProfileCompletionRequiredModal
-        isOpen={showProfileCompletionModal}
-        onClose={() => setShowProfileCompletionModal(false)}
-        job={job}
-        currentCompletion={profileCompletion}
-      />
 
       <CompanyProfileModal
         isOpen={showCompanyModal}

@@ -207,15 +207,17 @@ function saveOnboardingToStorage(data) {
 async function syncOnboardingToBackend(onboardingData) {
   try {
     const user = getAuthenticatedUser();
-    if (!user) return;
-    await fetchWithAuth(`${API_BASE_URL}/accounts/candidate/profile/`, {
+    if (!user) return false;
+    const response = await fetchWithAuth(`${API_BASE_URL}/accounts/candidate/profile/`, {
       method: 'PATCH',
       body: JSON.stringify({
         onboarding: onboardingData
       })
     });
+    return response.ok;
   } catch (err) {
     console.warn('Could not sync onboarding selection to backend profile:', err);
+    return false;
   }
 }
 
@@ -289,6 +291,34 @@ export function isCandidateOnboardingCompleted() {
   return Boolean(data.isCompleted && data.industry && hasSpecialization);
 }
 
+/** Replaces the browser's copy with what the server holds. */
+function applyServerOnboarding(profileData) {
+  const saved = profileData?.onboarding || {};
+  const specializations = Array.isArray(saved.specializations) ? saved.specializations : [];
+  const key = getOnboardingStorageKey();
+  if (saved.isCompleted && saved.industry && specializations.length > 0) {
+    localStorage.setItem(key, JSON.stringify({
+      industry: saved.industry,
+      specializations,
+      specialization: specializations[0],
+      isCompleted: true,
+      updatedAt: saved.updatedAt || new Date().toISOString(),
+    }));
+  } else {
+    localStorage.removeItem(key);
+  }
+}
+
+/** Asks the server whether onboarding is done. Throws when the server cannot be asked. */
+export async function checkOnboardingWithServer() {
+  const response = await fetchWithAuth(`${API_BASE_URL}/accounts/candidate/profile/`);
+  if (!response.ok) {
+    throw new Error(`Could not check onboarding (${response.status})`);
+  }
+  applyServerOnboarding(await response.json());
+  return isCandidateOnboardingCompleted();
+}
+
 /**
  * Makes the server the source of truth right after a candidate signs in.
  * The browser keeps a copy per email, which can be stale (an account that was deleted and made
@@ -303,21 +333,7 @@ export async function syncOnboardingFromServer() {
     });
     // If the server cannot be asked, keep what the browser has.
     if (!response.ok) return;
-    const data = await response.json();
-    const saved = data?.onboarding || {};
-    const specializations = Array.isArray(saved.specializations) ? saved.specializations : [];
-    const key = getOnboardingStorageKey();
-    if (saved.isCompleted && saved.industry && specializations.length > 0) {
-      localStorage.setItem(key, JSON.stringify({
-        industry: saved.industry,
-        specializations,
-        specialization: specializations[0],
-        isCompleted: true,
-        updatedAt: saved.updatedAt || new Date().toISOString(),
-      }));
-    } else {
-      localStorage.removeItem(key);
-    }
+    applyServerOnboarding(await response.json());
   } catch (err) {
     console.warn('Could not check onboarding with the server:', err);
   }
@@ -389,13 +405,13 @@ export async function saveCandidateSpecializations(specializationsList) {
   });
 
   // Sync to backend profile
-  syncOnboardingToBackend({
+  const synced = await syncOnboardingToBackend({
     specializations: list,
     specialization: list[0] || null,
     isCompleted: list.length > 0
   });
 
-  return updated;
+  return { ...updated, synced };
 }
 
 /**

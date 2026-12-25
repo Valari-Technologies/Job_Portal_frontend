@@ -4,8 +4,8 @@ import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
 import ResumeRequiredModal from '../../components/candidate/jobs/ResumeRequiredModal';
 import ProfileCompletionRequiredModal from '../../components/candidate/jobs/ProfileCompletionRequiredModal';
 import CustomDropdown from '../../components/shared/CustomDropdown';
-import { getCandidateJobDetails } from '../../services/candidate/candidateJobsService';
-import { getCandidateResumes, submitCandidateApplication } from '../../services/candidate/candidateApplicationsService';
+import { getCandidateJobDetails, applyCandidateJob } from '../../services/candidate/candidateJobsService';
+import { getCandidateResumes } from '../../services/candidate/candidateApplicationsService';
 import { ArrowLeft, MoreVertical, FileText, ExternalLink, ArrowRight, AlertCircle, CheckCircle2, Upload } from 'lucide-react';
 
 export default function CandidateQuickApplyPage() {
@@ -49,12 +49,14 @@ export default function CandidateQuickApplyPage() {
           setJob(jobData);
         }
 
-        setResumes(resumeList || []);
+        // Only resumes saved on the server can be sent with an application.
+        const savedResumes = (resumeList || []).filter(r => !r.isLocal);
+        setResumes(savedResumes);
         const preferredResumeId = urlResumeId || sessionStorage.getItem('active_apply_resume_id');
-        if (preferredResumeId && resumeList?.some(r => String(r.id) === String(preferredResumeId))) {
+        if (preferredResumeId && savedResumes.some(r => String(r.id) === String(preferredResumeId))) {
           setSelectedResumeId(preferredResumeId);
-        } else if (resumeList && resumeList.length > 0) {
-          const defaultRes = resumeList.find(r => r.isDefault || r.isPrimary) || resumeList[0];
+        } else if (savedResumes.length > 0) {
+          const defaultRes = savedResumes.find(r => r.isDefault || r.isPrimary) || savedResumes[0];
           setSelectedResumeId(defaultRes.id);
         }
       } catch (err) {
@@ -100,7 +102,7 @@ export default function CandidateQuickApplyPage() {
         candidateNote: candidateNote.trim()
       };
 
-      const res = await submitCandidateApplication(payload);
+      const res = await applyCandidateJob(job.id, payload);
 
       if (res && res.requireResume) {
         setShowResumeRequiredModal(true);
@@ -234,14 +236,24 @@ export default function CandidateQuickApplyPage() {
                 </Link>
               </div>
             ) : (
-              <div className="space-y-3">
+              <div className="space-y-3" role="radiogroup" aria-label="Select Resume">
                 {resumes.map((res) => {
                   const isSelected = selectedResumeId === res.id;
                   return (
                     <div
                       key={res.id}
                       onClick={() => setSelectedResumeId(res.id)}
-                      className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 select-none ${
+                      onKeyDown={(e) => {
+                        // Keys pressed on the "View Resume" link keep their own meaning.
+                        if (e.target === e.currentTarget && (e.key === 'Enter' || e.key === ' ')) {
+                          e.preventDefault();
+                          setSelectedResumeId(res.id);
+                        }
+                      }}
+                      role="radio"
+                      aria-checked={isSelected}
+                      tabIndex={0}
+                      className={`p-4 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 select-none focus-visible:outline-2 focus-visible:outline-[#3B00FF] ${
                         isSelected
                           ? 'bg-white border-2 border-[#3B00FF] shadow-xs ring-2 ring-[#3B00FF]/10'
                           : 'bg-white border-slate-200 hover:border-slate-300'
@@ -256,7 +268,7 @@ export default function CandidateQuickApplyPage() {
                             {res.fileName}
                           </h3>
                           <p className="text-[11px] font-bold text-slate-400">
-                            Updated on {res.updatedAt}
+                            Updated on {res.uploadedAt}
                           </p>
                           <a
                             href={res.fileUrl}

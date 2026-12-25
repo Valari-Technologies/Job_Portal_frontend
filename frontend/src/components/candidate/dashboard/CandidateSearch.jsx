@@ -6,14 +6,18 @@ export default function CandidateSearch() {
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
 
+  const openJobs = (extra = {}) => {
+    const params = new URLSearchParams(extra);
+    const trimmed = query.trim();
+    if (trimmed) params.set('search', trimmed);
+    const queryString = params.toString();
+    navigate(queryString ? `/candidate/jobs?${queryString}` : '/candidate/jobs');
+  };
+
+  // Pressing Enter in the box searches.
   const handleSearchSubmit = (e) => {
     e.preventDefault();
-    const trimmed = query.trim();
-    if (trimmed) {
-      navigate(`/candidate/jobs?search=${encodeURIComponent(trimmed)}`);
-    } else {
-      navigate('/candidate/jobs');
-    }
+    openJobs();
   };
 
   return (
@@ -30,8 +34,9 @@ export default function CandidateSearch() {
           />
         </div>
         <button
-          type="submit"
-          aria-label="Filter and search jobs"
+          type="button"
+          onClick={() => openJobs({ filters: 'open' })}
+          aria-label="Open job filters"
           className="shrink-0 h-[48px] w-[48px] rounded-2xl bg-[#3B00FF] hover:bg-[#3000E0] text-white flex items-center justify-center transition-all cursor-pointer shadow-xs active:scale-95"
         >
           <SlidersHorizontal className="h-4.5 w-4.5 stroke-[2.5]" />

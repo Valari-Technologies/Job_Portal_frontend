@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 export default function CandidateProfileCompletion() {
   const { profile } = useCandidateUser();
   const percentage = Math.min(100, Math.max(0, profile?.completionPercentage ?? 0));
+  const isComplete = percentage === 100;
 
   return (
     <div className="rounded-3xl border border-indigo-150 bg-[#EEF2FF] p-5 sm:p-6 shadow-xs font-sans space-y-4">
@@ -17,10 +18,12 @@ export default function CandidateProfileCompletion() {
 
         <div className="space-y-1 min-w-0 flex-1">
           <h3 className="text-base sm:text-lg font-black text-slate-900 leading-snug tracking-tight">
-            Complete {percentage}% of your profile
+            {isComplete ? 'Your profile is 100% complete' : `Complete ${percentage}% of your profile`}
           </h3>
           <p className="text-xs font-extrabold text-slate-500 leading-relaxed">
-            Stand out to recruiters and get better job recommendations
+            {isComplete
+              ? 'Keep it up to date to get better job recommendations'
+              : 'Stand out to recruiters and get better job recommendations'}
           </p>
         </div>
       </div>
@@ -50,7 +53,7 @@ export default function CandidateProfileCompletion() {
         to="/candidate/profile"
         className="w-full mt-2 py-3 rounded-xl border-2 border-[#3B00FF] bg-white text-[#3B00FF] hover:bg-[#3B00FF] hover:text-white transition-all text-xs font-black flex items-center justify-center shadow-xs cursor-pointer active:scale-98"
       >
-        <span>{percentage === 100 ? 'View Profile' : 'Complete Profile'}</span>
+        <span>{isComplete ? 'View Profile' : 'Complete Profile'}</span>
       </Link>
     </div>
   );

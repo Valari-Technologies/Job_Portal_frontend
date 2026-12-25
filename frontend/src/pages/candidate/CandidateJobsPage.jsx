@@ -55,7 +55,11 @@ export default function CandidateJobsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  // "?filters=open" comes from the dashboard's filter button. Phones get the filter sheet;
+  // wider screens already show the filters on the page.
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(
+    () => searchParams.get('filters') === 'open' && window.matchMedia('(max-width: 639px)').matches
+  );
   const [selectedJobForApply, setSelectedJobForApply] = useState(null);
   const [resumeRequiredJob, setResumeRequiredJob] = useState(null);
   const [applyNudge, setApplyNudge] = useState(null);
@@ -76,6 +80,13 @@ export default function CandidateJobsPage() {
     checkGuard();
     return () => { isMounted = false; };
   }, []);
+
+  useEffect(() => {
+    if (!searchParams.has('filters')) return;
+    const params = new URLSearchParams(searchParams);
+    params.delete('filters');
+    setSearchParams(params, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   // 2. Fetch Jobs based on active tab, search query, and filters
   const fetchJobsData = useCallback(async () => {

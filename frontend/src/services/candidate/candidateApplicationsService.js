@@ -226,86 +226,30 @@ export function normalizeApplicationRecord(raw) {
 export async function getCandidateApplications(params = {}) {
   const { tab = 'all', search = '', status = '', page = 1, pageSize = 10 } = params;
 
-  let backendApps = [];
-  let hasNext = false;
-  let hasPrevious = false;
-  let backendSuccess = false;
+  const query = new URLSearchParams();
+  if (tab && tab !== 'all') query.append('tab', tab);
+  if (search) query.append('search', search);
+  if (status) query.append('status', status);
+  if (page) query.append('page', page);
+  query.append('page_size', '100');
 
-  try {
-    const query = new URLSearchParams();
-    if (tab && tab !== 'all') query.append('tab', tab);
-    if (search) query.append('search', search);
-    if (status) query.append('status', status);
-    if (page) query.append('page', page);
-    query.append('page_size', '100');
-
-    const url = `${API_BASE_URL}/accounts/candidate/applications/?${query.toString()}`;
-    const response = await authenticatedFetch(url);
-
-    if (response.ok) {
-      backendSuccess = true;
-      const data = await response.json();
-      const rawList = Array.isArray(data) ? data : (data.results || []);
-      backendApps = rawList.map(normalizeApplicationRecord).filter(Boolean);
-      hasNext = Boolean(data.next);
-      hasPrevious = Boolean(data.previous);
-    }
-  } catch (err) {
-    console.warn("Backend getCandidateApplications warning:", err);
+  // A failed request is thrown, so the screen can say so instead of showing an empty list.
+  const response = await authenticatedFetch(`${API_BASE_URL}/accounts/candidate/applications/?${query.toString()}`);
+  if (!response.ok) {
+    throw new Error(`Failed to load applications (${response.status})`);
   }
 
-  // If backend responded, it is the authoritative source for this authenticated candidate
-  if (backendSuccess) {
-    return {
-      applications: backendApps,
-      totalCount: backendApps.length,
-      page,
-      totalPages: Math.ceil(backendApps.length / pageSize) || 1,
-      hasNext,
-      hasPrevious
-    };
-  }
-
-  // Fallback ONLY when backend is unreachable, scoped strictly to the current candidate
-  const user = getAuthenticatedUser();
-  const userEmail = (user?.email || '').toLowerCase().trim();
-  const userId = String(user?.id || '');
-
-  const localApps = (function() {
-    try {
-      const stored = localStorage.getItem('tnjobz_candidate_applications');
-      if (!stored) return [];
-      const parsed = JSON.parse(stored);
-      return parsed
-        .filter(a => {
-          const candEmail = (a.candidate?.email || a.email || '').toLowerCase().trim();
-          const candId = String(a.candidate?.id || a.candidate_id || '');
-          return (userEmail && candEmail === userEmail) || (userId && candId === userId);
-        })
-        .map(a => ({
-          id: a.id,
-          status: a.status || 'APPLIED',
-          statusConfig: getStatusConfig(a.status || 'APPLIED'),
-          appliedAt: a.applied_at || new Date().toISOString(),
-          candidateNote: a.candidate_note || '',
-          jobId: a.job_id,
-          jobTitle: a.job_title || 'Job',
-          companyName: a.company_name || 'Company',
-          companyInitials: (a.company_name || 'C').charAt(0).toUpperCase(),
-          location: a.location || '',
-          workMode: a.work_mode || 'On-site',
-          description: a.description || 'Applied position'
-        }));
-    } catch { return []; }
-  })();
+  const data = await response.json();
+  const rawList = Array.isArray(data) ? data : (data.results || []);
+  const applications = rawList.map(normalizeApplicationRecord).filter(Boolean);
 
   return {
-    applications: localApps,
-    totalCount: localApps.length,
+    applications,
+    totalCount: applications.length,
     page,
-    totalPages: Math.ceil(localApps.length / pageSize) || 1,
-    hasNext: false,
-    hasPrevious: false
+    totalPages: Math.ceil(applications.length / pageSize) || 1,
+    hasNext: Boolean(data.next),
+    hasPrevious: Boolean(data.previous)
   };
 }
 

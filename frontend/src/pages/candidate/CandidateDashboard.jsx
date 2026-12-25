@@ -7,24 +7,34 @@ import CandidateProfileCompletion from '../../components/candidate/dashboard/Can
 import RecommendedJobs from '../../components/candidate/dashboard/RecommendedJobs';
 import ResumeOptimizationCard from '../../components/candidate/dashboard/ResumeOptimizationCard';
 import RecentApplications from '../../components/candidate/dashboard/RecentApplications';
-import { getCandidateOnboardingStatus } from '../../services/candidate/candidateOnboardingService';
+import { checkOnboardingWithServer } from '../../services/candidate/candidateOnboardingService';
+import { getCandidateApplications } from '../../services/candidate/candidateApplicationsService';
 import { AlertCircle, RotateCcw } from 'lucide-react';
 
 export default function CandidateDashboard() {
   const navigate = useNavigate();
   const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(true);
   const [onboardingError, setOnboardingError] = useState(null);
+  // Loaded once here: the mobile and desktop layouts each show a copy of the same list.
+  const [recent, setRecent] = useState({ applications: [], isLoading: true, hasError: false });
+  const [recentAttempt, setRecentAttempt] = useState(0);
 
   useEffect(() => {
     let isMounted = true;
 
     async function checkGuard() {
       try {
-        await getCandidateOnboardingStatus();
-        if (isMounted) setIsCheckingOnboarding(false);
+        const completed = await checkOnboardingWithServer();
+        if (!isMounted) return;
+        if (!completed) {
+          navigate('/candidate/onboarding/industry', { replace: true });
+          return;
+        }
+        setIsCheckingOnboarding(false);
       } catch (err) {
         console.error('Failed to check onboarding guard:', err);
         if (isMounted) {
+          setOnboardingError('Please check your internet connection and try again.');
           setIsCheckingOnboarding(false);
         }
       }
@@ -34,7 +44,29 @@ export default function CandidateDashboard() {
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [navigate]);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    getCandidateApplications({ page: 1, pageSize: 5 })
+      .then((res) => {
+        if (isMounted) setRecent({ applications: res.applications || [], isLoading: false, hasError: false });
+      })
+      .catch((err) => {
+        console.error('Failed to load recent applications:', err);
+        if (isMounted) setRecent({ applications: [], isLoading: false, hasError: true });
+      });
+
+    return () => {
+      isMounted = false;
+    };
+  }, [recentAttempt]);
+
+  const retryRecent = () => {
+    setRecent({ applications: [], isLoading: true, hasError: false });
+    setRecentAttempt((n) => n + 1);
+  };
 
   if (isCheckingOnboarding) {
     return (
@@ -94,7 +126,7 @@ export default function CandidateDashboard() {
 
             {/* Desktop Only: Recent Applications placed under Recommended Jobs to balance column heights */}
             <div className="hidden lg:block">
-              <RecentApplications />
+              <RecentApplications {...recent} onRetry={retryRecent} />
             </div>
           </div>
 
@@ -110,7 +142,7 @@ export default function CandidateDashboard() {
 
             {/* Mobile Only: Recent Applications */}
             <div className="lg:hidden">
-              <RecentApplications />
+              <RecentApplications {...recent} onRetry={retryRecent} />
             </div>
           </div>
 

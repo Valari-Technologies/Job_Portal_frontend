@@ -302,7 +302,8 @@ export function CandidateOnboardingProvider({ children, initialStep = 1 }) {
 
     setIsSaving(true);
     try {
-      await saveCandidateSpecializations(payloadToSave);
+      const saved = await saveCandidateSpecializations(payloadToSave);
+      if (!saved.synced) throw new Error('The server did not save the specializations.');
       setSelectedSpecializations(payloadToSave);
       setIsSaving(false);
       // Next the candidate fills in the rest of their profile.

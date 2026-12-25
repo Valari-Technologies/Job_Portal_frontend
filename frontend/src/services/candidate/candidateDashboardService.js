@@ -126,8 +126,3 @@ export async function toggleSavedJob(jobId) {
   const { toggleSavedCandidateJob } = await import('./candidateJobsService');
   return toggleSavedCandidateJob(jobId);
 }
-
-export async function quickApplyJob(jobId, jobData = {}) {
-  const { submitCandidateApplication } = await import('./candidateApplicationsService');
-  return submitCandidateApplication({ jobId, ...jobData });
-}
