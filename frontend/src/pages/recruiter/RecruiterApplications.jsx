@@ -92,7 +92,6 @@ export default function RecruiterApplications() {
   const statuses = data?.filters?.statuses || [];
   const jobs = data?.filters?.jobs || [];
   const applications = data?.applications || [];
-  const pagination = data?.pagination || { current_page: 1, total_pages: 1, total_items: 0, page_size: 12 };
 
   const handleViewModeChange = (mode) => {
     setViewMode(mode);
@@ -152,14 +151,7 @@ export default function RecruiterApplications() {
     if (ok) setNotice({ type: 'success', text: `${name} moved to ${columnLabel(target)}. They have been informed.` });
   };
 
-  const handlePageChange = (page) => {
-    setData(prev => ({
-      ...prev,
-      pagination: { ...prev.pagination, current_page: page }
-    }));
-  };
-
-  const selectedJob = jobs.find(j => (j.id === selectedJobId || j.value === selectedJobId));
+  const selectedJob = selectedJobId === 'ALL' ? null : jobs.find(j => (j.id === selectedJobId || j.value === selectedJobId));
 
   const isBoard = viewMode === 'board';
   // The board shows every stage, so the status filter only applies to the list.
@@ -299,9 +291,9 @@ export default function RecruiterApplications() {
           />
         ) : (
           <ApplicationGrid 
+            key={`${effectiveStatus}|${selectedJobId}|${minMatch}|${sortBy}`}
             applications={filteredApplications}
-            pagination={pagination}
-            onPageChange={handlePageChange}
+            hasApplications={applications.length > 0}
             onViewDetails={(app) => setSelectedApplication(app)}
             onUpdateStatus={handleUpdateStatus}
             selectedIds={selectedIds}

@@ -32,6 +32,7 @@ import {
   CheckCircle2,
   FileText,
   Mic,
+  Phone,
   Wifi,
   MonitorCheck,
   ExternalLink
@@ -91,6 +92,14 @@ export default function CandidateInterviewsPage() {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(''), 3500);
   };
+
+  // Escape closes the system check, like the other popups.
+  useEffect(() => {
+    if (!systemCheckModalOpen) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') setSystemCheckModalOpen(false); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [systemCheckModalOpen]);
 
   // 1. Check Onboarding Guard (Allow direct access)
   useEffect(() => {
@@ -563,6 +572,11 @@ export default function CandidateInterviewsPage() {
                               <Video className={`h-4 w-4 shrink-0 ${isLive ? 'text-emerald-500' : isPastSession ? 'text-slate-400' : 'text-[#3B00FF]'}`} />
                               <span className="font-bold">{interview.provider || 'Google Meet Video Call'}</span>
                             </div>
+                          ) : interview.mode === 'PHONE' ? (
+                            <div className="flex items-center gap-1.5 text-slate-700">
+                              <Phone className="h-4 w-4 text-[#3B00FF] shrink-0" />
+                              <span className="truncate">{interview.phoneNumber ? `Phone call on ${interview.phoneNumber}` : 'Phone call'}</span>
+                            </div>
                           ) : (
                             <div className="flex items-center gap-1.5 text-slate-700">
                               <MapPin className="h-4 w-4 text-[#3B00FF] shrink-0" />
@@ -610,7 +624,7 @@ export default function CandidateInterviewsPage() {
                                   <Video className="h-4 w-4" />
                                   <span>{isLive ? 'Join Interview Now' : 'Join Meeting'}</span>
                                 </button>
-                              ) : (
+                              ) : interview.mode === 'PHONE' ? null : (
                                 <button
                                   type="button"
                                   onClick={() => handleViewMap(interview)}
@@ -1020,7 +1034,7 @@ export default function CandidateInterviewsPage() {
                     <span className="font-bold text-slate-600">{nextInterview.scheduledAtFormatted}</span>
                   </div>
                   <div className="flex items-center justify-between gap-2 text-slate-600 font-medium">
-                    <span>{nextInterview.isOnline ? nextInterview.provider : (nextInterview.location || 'In-Person')}</span>
+                    <span>{nextInterview.isOnline ? nextInterview.provider : nextInterview.mode === 'PHONE' ? 'Phone call' : (nextInterview.location?.address || 'In-Person')}</span>
                     {nextInterview.isOnline && nextInterview.meetingLink && (
                       <a
                         href={nextInterview.meetingLink}

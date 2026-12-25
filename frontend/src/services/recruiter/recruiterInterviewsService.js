@@ -104,7 +104,10 @@ export function getRecruiterInterviewsData() {
           location: inv.location || '',
           meeting_link: inv.meeting_link || inv.meetingLink || '',
           phone_number: inv.phone_number || app.candidate?.phone || '',
+          round_title: inv.round_title || '',
           notes: inv.notes || '',
+          internal_notes: inv.internal_notes || '',
+          reschedule_request: inv.reschedule_request || '',
           status: inv.status || 'SCHEDULED',
           result: inv.result || 'PENDING',
           created_at: inv.created_at || new Date().toISOString()
@@ -196,7 +199,8 @@ export async function scheduleInterviewService(payload) {
     meeting_link: payload.meeting_link || payload.meetingLink || '',
     location: payload.location || '',
     phone_number: payload.phone_number || targetApp?.candidate?.phone || '',
-    notes: payload.notes || ''
+    notes: payload.notes || '',
+    internal_notes: payload.internal_notes || ''
   };
 
   try {
@@ -231,6 +235,7 @@ export async function scheduleInterviewService(payload) {
       meeting_link: backendInterview.meeting_link ?? requestBody.meeting_link,
       phone_number: backendInterview.phone_number ?? requestBody.phone_number,
       notes: backendInterview.notes ?? requestBody.notes,
+      internal_notes: backendInterview.internal_notes ?? requestBody.internal_notes,
       status: backendInterview.status || 'SCHEDULED',
       result: backendInterview.result || 'PENDING',
       created_at: backendInterview.created_at || new Date().toISOString()
@@ -258,7 +263,7 @@ export async function scheduleInterviewService(payload) {
   }
 }
 
-export async function updateInterviewStatusService(interviewId, status, result, notes) {
+export async function updateInterviewStatusService(interviewId, status, result, internalNotes) {
   const storageKey = getRecruiterInterviewsStorageKey();
   const effectiveResult = status === 'CANCELLED' ? 'PENDING' : result;
   try {
@@ -270,7 +275,7 @@ export async function updateInterviewStatusService(interviewId, status, result, 
       if (idx !== -1) {
         list[idx].status = status;
         if (effectiveResult) list[idx].result = effectiveResult;
-        if (notes !== undefined) list[idx].notes = notes;
+        if (internalNotes !== undefined) list[idx].internal_notes = internalNotes;
         targetAppId = list[idx].application_id;
         localStorage.setItem(storageKey, JSON.stringify(list));
       }
@@ -279,17 +284,23 @@ export async function updateInterviewStatusService(interviewId, status, result, 
     // Persist to live backend endpoint
     try {
       const url = `${API_BASE_URL}/accounts/recruiter/interviews/${interviewId}/`;
-      await authenticatedFetch(url, {
+      const response = await authenticatedFetch(url, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           status,
           result: effectiveResult || 'PENDING',
-          notes: notes !== undefined ? notes : undefined
+          internal_notes: internalNotes
         })
       });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        await fetchRecruiterInterviewsFromApi();
+        return { success: false, message: data.detail || 'Could not update the interview.' };
+      }
     } catch (beErr) {
       console.warn("Backend interview update warning:", beErr);
+      return { success: false, message: 'Network error while updating the interview.' };
     }
 
     // Sync local application stage:
@@ -314,7 +325,7 @@ export async function updateInterviewStatusService(interviewId, status, result, 
   return { success: true };
 }
 
-export async function bulkUpdateInterviewsService({ interviewIds = [], action, scheduledDate, scheduledTime, notes }) {
+export async function bulkUpdateInterviewsService({ interviewIds = [], action, scheduledDate, scheduledTime }) {
   if (!Array.isArray(interviewIds) || interviewIds.length === 0) {
     return { success: false, message: 'No interviews selected.' };
   }
@@ -327,8 +338,7 @@ export async function bulkUpdateInterviewsService({ interviewIds = [], action, s
         interview_ids: interviewIds,
         action,
         scheduled_date: scheduledDate || undefined,
-        scheduled_time: scheduledTime || undefined,
-        notes: notes !== undefined ? notes : undefined
+        scheduled_time: scheduledTime || undefined
       })
     });
     const data = await response.json().catch(() => ({}));

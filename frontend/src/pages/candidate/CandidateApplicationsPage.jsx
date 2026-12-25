@@ -558,7 +558,7 @@ export default function CandidateApplicationsPage() {
                           onClick={() => navigate('/candidate/interviews')}
                           className="w-full py-2 rounded-lg bg-[#3B00FF] text-white text-xs font-black hover:bg-[#3000E0] transition-colors cursor-pointer"
                         >
-                          Join Meeting
+                          {['IN_PERSON', 'PHONE'].includes(app.interview?.mode) ? 'View Interview Details' : 'Join Meeting'}
                         </button>
                       )}
                     </div>

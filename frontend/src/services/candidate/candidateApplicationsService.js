@@ -144,7 +144,9 @@ export function normalizeApplicationRecord(raw) {
     const rawDate = rawInterview.scheduled_date || rawInterview.scheduled_at;
     let isPast = false;
     if (rawDate) {
-      const interviewTime = new Date(rawDate).getTime();
+      // Date and time together: a date on its own is read as midnight, which ends it too early.
+      const time = rawInterview.scheduled_time;
+      const interviewTime = new Date(time && !String(rawDate).includes('T') ? `${rawDate}T${time}` : rawDate).getTime();
       const now = Date.now();
       if (!isNaN(interviewTime) && (now - interviewTime) > 90 * 60 * 1000) {
         isPast = true;

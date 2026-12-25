@@ -57,7 +57,7 @@ export default function RecruiterInterviewForm({ eligibleApplications = [], pres
         meeting_link: meetingLink,
         location,
         phone_number: phoneNumber,
-        notes
+        internal_notes: notes
       });
       if (res && res.success === false) {
         setErrors(prev => ({ ...prev, submit: res.message || 'Unable to schedule interview.' }));
@@ -267,7 +267,7 @@ export default function RecruiterInterviewForm({ eligibleApplications = [], pres
         <label className="text-xs font-bold text-slate-700">Internal Recruiter Notes (Optional)</label>
         <textarea
           rows={3}
-          placeholder="Additional interview instructions..."
+          placeholder="Only you can see these notes."
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
           className="w-full rounded-xl border border-slate-200 p-3 text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500"

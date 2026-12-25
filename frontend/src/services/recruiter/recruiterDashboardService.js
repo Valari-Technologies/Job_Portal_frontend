@@ -44,9 +44,13 @@ export function getRecruiterDashboardData() {
 
   const interviewsCount = interviewsList.length;
 
+  // This month's hires: an accepted offer counts as much as a selection.
+  const thisMonth = new Date();
   const hiredCount = appsList.filter(a => {
     const s = String(a.status || '').toUpperCase();
-    return s === 'SELECTED' || s === 'HIRED';
+    if (!['SELECTED', 'ACCEPTED', 'HIRED'].includes(s)) return false;
+    const when = new Date(a.updated_at || a.applied_at);
+    return when.getMonth() === thisMonth.getMonth() && when.getFullYear() === thisMonth.getFullYear();
   }).length;
 
   const jobCredits = commerce?.credits?.available ?? commerce?.credits?.balance ?? 0;

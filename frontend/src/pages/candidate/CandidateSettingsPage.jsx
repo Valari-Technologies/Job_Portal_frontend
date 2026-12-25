@@ -711,7 +711,7 @@ export default function CandidateSettingsPage() {
                   <div className="bg-rose-50/60 border border-rose-200 p-6 sm:p-7 rounded-3xl space-y-3 shadow-2xs">
                     <h3 className="text-base font-black text-rose-600">Danger Zone</h3>
                     <p className="text-xs font-semibold text-slate-600">
-                      Permanently remove your account and all associated data.
+                      Close your account. You will not be able to sign in again.
                     </p>
                     <button
                       type="button"
@@ -859,7 +859,7 @@ export default function CandidateSettingsPage() {
               </div>
 
               <p className="text-xs font-bold text-slate-600 leading-relaxed">
-                This action is irreversible. All your candidate profile records, saved applications, resume versions, and settings will be permanently removed.
+                This cannot be undone. Your account is closed and you will not be able to sign in. Applications you already sent stay with those employers.
               </p>
 
               <form onSubmit={handleSubmitDeleteAccount} className="space-y-4">

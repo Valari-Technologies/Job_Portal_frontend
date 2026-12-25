@@ -177,14 +177,16 @@ export function normalizeInterviewRecord(raw) {
 
   const rawType = String(raw.interview_type || raw.mode || 'ONLINE').toUpperCase();
   const isOnline = rawType.includes('ONLINE') || rawType.includes('MEET') || rawType.includes('ZOOM');
-  const mode = isOnline ? 'ONLINE' : 'IN_PERSON';
+  const isPhone = rawType === 'PHONE';
+  const mode = isOnline ? 'ONLINE' : (isPhone ? 'PHONE' : 'IN_PERSON');
   const meetingLink = raw.meeting_link || '';
   const provider = meetingLink.includes('meet.google')
     ? 'Google Meet Video Call'
     : (meetingLink.includes('zoom') ? 'Zoom Video Call' : 'Online Video Call');
 
   const companyName = raw.company_name || 'Employer';
-  const roundName = raw.round_name || raw.roundName || raw.notes || 'Interview';
+  const roundName = raw.round_title || raw.roundName
+    || (isPhone ? 'Phone Interview' : (isOnline ? 'Online Interview' : 'In-Person Interview'));
 
   let isLive = false;
   let isPast = false;
@@ -259,12 +261,13 @@ export function normalizeInterviewRecord(raw) {
     startsAt: combinedDateTime,
     scheduledAtFormatted: raw.scheduled_at_formatted || dateInfo.fullFormatted,
     dateInfo,
-    location: typeof raw.location === 'object' ? raw.location : { address: raw.location || 'Company Office' },
+    location: raw.location && typeof raw.location === 'object' ? raw.location : { address: raw.location || '' },
     meetingLink,
     joinUrl: meetingLink,
     canJoin,
     phoneNumber: raw.phone_number || '',
     notes: raw.notes || '',
+    description: raw.notes || '',
     result: raw.result || 'PENDING',
     canReschedule
   };

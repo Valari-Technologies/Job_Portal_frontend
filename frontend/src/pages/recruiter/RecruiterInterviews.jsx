@@ -7,6 +7,7 @@ import RecruiterInterviewWeeklySummary from '../../components/recruiter/intervie
 import RecruiterInterviewCard from '../../components/recruiter/interviews/RecruiterInterviewCard';
 import RecruiterInterviewEmptyState from '../../components/recruiter/interviews/RecruiterInterviewEmptyState';
 import RecruiterInterviewDetailsModal from '../../components/recruiter/interviews/RecruiterInterviewDetailsModal';
+import { showAlert, showConfirm } from '../../utils/dialog';
 import {
   getRecruiterInterviewsData,
   updateInterviewStatusService,
@@ -107,14 +108,19 @@ export default function RecruiterInterviews() {
     setSelectedIds(prev => (prev.includes(sid) ? prev.filter(x => x !== sid) : [...prev, sid]));
   };
 
+  const confirmCancel = (count) => showConfirm(
+    count === 1 ? 'Cancel this interview? The candidate will be informed.' : `Cancel ${count} interviews? The candidates will be informed.`,
+    { title: 'Cancel interview?', confirmLabel: 'Yes, cancel', cancelLabel: 'Keep', danger: true },
+  );
+
   const handleBulkCancel = async () => {
     if (selectedIds.length === 0 || isBulkSubmitting) return;
+    if (!await confirmCancel(selectedIds.length)) return;
     setIsBulkSubmitting(true);
     setBulkFeedback(null);
     const res = await bulkUpdateInterviewsService({
       interviewIds: selectedIds,
-      action: 'CANCEL',
-      notes: 'Cancelled by recruiter'
+      action: 'CANCEL'
     });
     setData(getRecruiterInterviewsData());
     setSelectedIds([]);
@@ -134,8 +140,7 @@ export default function RecruiterInterviews() {
       interviewIds: selectedIds,
       action: 'RESCHEDULE',
       scheduledDate: bulkDate,
-      scheduledTime: bulkTime,
-      notes: 'Rescheduled by recruiter'
+      scheduledTime: bulkTime
     });
     setData(getRecruiterInterviewsData());
     setSelectedIds([]);
@@ -147,8 +152,13 @@ export default function RecruiterInterviews() {
   };
 
   const handleUpdateStatus = async (id, status, result, notes) => {
+    if (status === 'CANCELLED' && !await confirmCancel(1)) return;
     try {
-      await updateInterviewStatusService(id, status, result, notes);
+      const res = await updateInterviewStatusService(id, status, result, notes);
+      if (!res.success) {
+        showAlert(res.message);
+        return;
+      }
       setData(getRecruiterInterviewsData());
       setSelectedIds(prev => prev.filter(x => x !== String(id)));
       setSelectedInterview(null);

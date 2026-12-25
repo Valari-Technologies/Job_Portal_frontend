@@ -260,6 +260,9 @@ export async function updateCandidateGeneralSettings(payload) {
     const res = await updateCandidateProfile(patchData);
     if (res.success) {
       updatedProfile = res.profile;
+    } else {
+      // The server said no, so say why instead of reporting it as saved.
+      return { success: false, message: res.message };
     }
   } catch (e) {
     console.warn("Could not save settings to Django backend, saved locally:", e);

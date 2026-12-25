@@ -1,9 +1,25 @@
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Briefcase, ArrowRight, MoreVertical } from 'lucide-react';
 import ApplicationStatusBadge from '../applications/ApplicationStatusBadge';
 
 export default function RecruiterCandidateCard({ candidateItem }) {
   const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const close = (e) => {
+      if (e.key === 'Escape' || (e.type === 'mousedown' && !menuRef.current?.contains(e.target))) setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [menuOpen]);
 
   const candidate = candidateItem?.candidate || {};
   const job = candidateItem?.job || {};
@@ -43,20 +59,46 @@ export default function RecruiterCandidateCard({ candidateItem }) {
               <h3 className="text-base font-bold text-slate-900 leading-tight group-hover:text-indigo-600 transition-colors">
                 {candidate.full_name || 'Candidate Name'}
               </h3>
-              <p className="text-sm font-semibold text-slate-600 mt-0.5">
-                {candidate.current_title || 'Professional'}
-              </p>
+              {candidate.current_title && (
+                <p className="text-sm font-semibold text-slate-600 mt-0.5">
+                  {candidate.current_title}
+                </p>
+              )}
             </div>
           </div>
 
-          <button 
-            type="button" 
-            aria-label="Candidate menu"
-            onClick={(e) => { e.stopPropagation(); }} 
-            className="p-1.5 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-50 cursor-pointer"
-          >
-            <MoreVertical className="h-4 w-4" />
-          </button>
+          <div ref={menuRef} className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              aria-label="Candidate menu"
+              aria-haspopup="true"
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((open) => !open)}
+              className="p-1.5 text-slate-500 hover:text-slate-800 rounded-lg hover:bg-slate-50 cursor-pointer"
+            >
+              <MoreVertical className="h-4 w-4" />
+            </button>
+            {menuOpen && (
+              <div className="absolute right-0 top-8 w-52 bg-white rounded-2xl shadow-xl border border-slate-200 py-1.5 z-30 text-xs font-bold text-slate-700">
+                <button
+                  type="button"
+                  onClick={handleCardClick}
+                  className="w-full text-left px-3.5 py-2 hover:bg-indigo-50 hover:text-[#3B00FF] cursor-pointer"
+                >
+                  View Profile
+                </button>
+                {applicationId && (
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/recruiter/applications?open=${applicationId}`)}
+                    className="w-full text-left px-3.5 py-2 hover:bg-indigo-50 hover:text-[#3B00FF] cursor-pointer"
+                  >
+                    Open Application
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Applied For Role Info */}

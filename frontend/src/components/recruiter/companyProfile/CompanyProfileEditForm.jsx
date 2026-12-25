@@ -52,6 +52,7 @@ export default function CompanyProfileEditForm({ initialData = {} }) {
     if (!companyName.trim()) errs.companyName = 'Company name is required.';
     if (!email.trim()) errs.email = 'Company email is required.';
     if (!phone.trim()) errs.phone = 'Company phone is required.';
+    else if (!/^\+?\d{10,15}$/.test(phone.replace(/[\s()\-.]/g, ''))) errs.phone = 'Enter a valid company phone number (10 to 15 digits).';
     setErrors(errs);
     return Object.keys(errs).length === 0;
   };
@@ -89,9 +90,12 @@ export default function CompanyProfileEditForm({ initialData = {} }) {
         setTimeout(() => {
           navigate(next);
         }, 800);
+      } else {
+        setErrors({ submit: res.errors?.company_phone?.[0] || res.message });
       }
     } catch (err) {
       console.error(err);
+      setErrors({ submit: 'Could not save the company profile. Please try again.' });
     } finally {
       setIsSubmitting(false);
     }
@@ -255,6 +259,12 @@ export default function CompanyProfileEditForm({ initialData = {} }) {
             Verification Status: <span className="font-extrabold text-slate-800">{initialData.verification_status || 'PENDING'}</span> | Trust Level: <span className="font-extrabold text-slate-800">{initialData.trust_level || 'NEW'}</span>
           </p>
         </div>
+
+        {errors.submit && (
+          <div role="alert" className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-bold text-red-700">
+            {errors.submit}
+          </div>
+        )}
 
         {/* Form Actions */}
         <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-150">

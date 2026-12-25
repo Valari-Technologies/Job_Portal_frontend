@@ -115,6 +115,7 @@ export function formatApplicationsResponse(rawApps = [], backendMetrics = null) 
       offer: app.offer || null,
       feedback_summary: app.feedback_summary || null,
       applied_at: app.applied_at || new Date().toISOString(),
+      updated_at: app.updated_at || null,
       applied_time: formatAppTime(app.applied_at),
       candidate_note: app.candidate_note || app.remarks || '',
       application_type: app.application_type || 'PROFILE_RESUME',
@@ -484,6 +485,7 @@ export async function scheduleRecruiterInterviewService(applicationId, payload) 
         meeting_link: payload.meeting_link || '',
         location: payload.location || '',
         phone_number: payload.phone_number || '',
+        round_title: payload.round_title || '',
         notes: payload.notes || ''
       })
     });

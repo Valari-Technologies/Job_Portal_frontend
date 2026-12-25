@@ -1646,7 +1646,7 @@ export default function CandidateResumePage() {
                     </div>
                   ) : (
                     <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-center text-xs font-bold text-slate-500">
-                      No active suggestions right now.
+                      {analysis?.suggestions?.length ? 'No active suggestions right now.' : (analysis?.scoreFeedback || 'No active suggestions right now.')}
                     </div>
                   )}
 

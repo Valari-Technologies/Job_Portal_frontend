@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { X, Calendar, Clock, Video, MapPin, Phone, CheckCircle2 } from 'lucide-react';
 
 export default function RecruiterInterviewDetailsModal({ interview, onClose, onUpdateStatus }) {
-  const [resultNote, setResultNote] = useState(interview?.notes || '');
+  const [resultNote, setResultNote] = useState(interview?.internal_notes || '');
   const [selectedResult, setSelectedResult] = useState(interview?.result || 'PENDING');
 
   if (!interview) return null;
@@ -85,6 +85,20 @@ export default function RecruiterInterviewDetailsModal({ interview, onClose, onU
             </div>
           )}
 
+          {interview.reschedule_request && (
+            <div className="bg-amber-50 rounded-xl p-3 border border-amber-200 text-xs font-semibold text-amber-800">
+              <span className="font-black block">Candidate asked to reschedule</span>
+              <span className="whitespace-pre-line">{interview.reschedule_request}</span>
+            </div>
+          )}
+
+          {interview.notes && (
+            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 text-xs font-semibold text-slate-700">
+              <span className="font-black block">Instructions the candidate sees</span>
+              <span className="whitespace-pre-line">{interview.notes}</span>
+            </div>
+          )}
+
           {/* Record Result & Notes Form */}
           <form onSubmit={handleSaveResult} className="space-y-3 pt-2 border-t border-slate-100">
             <h4 className="text-xs font-black text-slate-400 uppercase tracking-wider">Record Result & Notes</h4>
@@ -103,7 +117,7 @@ export default function RecruiterInterviewDetailsModal({ interview, onClose, onU
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-bold text-slate-700">Internal Recruiter Notes</label>
+              <label className="text-xs font-bold text-slate-700">Internal Recruiter Notes (only you see these)</label>
               <textarea
                 rows={3}
                 value={resultNote}
@@ -116,7 +130,7 @@ export default function RecruiterInterviewDetailsModal({ interview, onClose, onU
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
                 type="button"
-                onClick={() => onUpdateStatus(interview.id, 'CANCELLED', 'PENDING', resultNote || 'Interview cancelled')}
+                onClick={() => onUpdateStatus(interview.id, 'CANCELLED', 'PENDING', resultNote)}
                 className="px-4 py-2 rounded-xl border border-red-200 bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100 transition-colors cursor-pointer"
               >
                 Cancel Interview

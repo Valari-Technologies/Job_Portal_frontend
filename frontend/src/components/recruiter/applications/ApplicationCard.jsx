@@ -1,10 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MoreVertical, MapPin, Phone, Mail, FileText, Briefcase } from 'lucide-react';
 import ApplicationStatusBadge from './ApplicationStatusBadge';
 import { movesFrom } from './kanbanRules';
 
 export default function ApplicationCard({ application, onViewDetails, onUpdateStatus, isSelected = false, onToggleSelect, unreadCount = 0 }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const close = (e) => {
+      if (e.key === 'Escape' || (e.type === 'mousedown' && !menuRef.current?.contains(e.target))) setMenuOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [menuOpen]);
 
   const candidate = application?.candidate || {};
   const job = application?.job || {};
@@ -61,7 +75,7 @@ export default function ApplicationCard({ application, onViewDetails, onUpdateSt
         </div>
 
         {/* Options Menu */}
-        <div className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
+        <div ref={menuRef} className="relative shrink-0" onClick={(e) => e.stopPropagation()}>
           <button
             type="button"
             aria-label="More application options"
