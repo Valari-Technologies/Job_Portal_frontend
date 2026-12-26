@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Clock, AlertCircle } from 'lucide-react';
+import { Clock, AlertCircle } from 'lucide-react';
 import { fetchEmployerProfileService, submitCompanyForVerification } from '../../../services/recruiter/recruiterCompanyService';
 
 // Tells the employer where the company stands in verification. Nothing is shown once approved,
@@ -17,7 +17,7 @@ export default function RecruiterVerificationBanner() {
   }, []);
 
   if (!company) return null;
-  const status = String(company.verification_status || 'UNSUBMITTED').toUpperCase();
+  const status = String(company.verification_status || 'PENDING').toUpperCase();
   if (status === 'APPROVED') return null;
 
   const send = async () => {
@@ -31,11 +31,6 @@ export default function RecruiterVerificationBanner() {
 
   const reason = String(company.verification_reason || '').trim();
   const views = {
-    UNSUBMITTED: {
-      Icon: ShieldCheck, tone: 'border-indigo-100 bg-indigo-50/60 text-[#3B00FF]',
-      title: 'Get your company verified',
-      text: 'Candidates trust verified companies more. Check that your company name, contact details and address are filled in, then send it for review.',
-    },
     PENDING: {
       Icon: Clock, tone: 'border-amber-200 bg-amber-50/70 text-amber-600',
       title: 'Your company is being reviewed',
@@ -55,7 +50,7 @@ export default function RecruiterVerificationBanner() {
   const view = views[status];
   if (!view) return null;
   const { Icon } = view;
-  const canSend = status === 'UNSUBMITTED' || status === 'REJECTED';
+  const canSend = status === 'REJECTED';
 
   return (
     <div className={`rounded-2xl border p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${view.tone.split(' ').slice(0, 2).join(' ')}`}>
@@ -81,7 +76,7 @@ export default function RecruiterVerificationBanner() {
             disabled={isSending}
             className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-[#3B00FF] hover:bg-[#3000D6] disabled:opacity-60 text-white text-xs font-extrabold transition-colors min-h-[44px] cursor-pointer"
           >
-            {isSending ? 'Sending...' : status === 'REJECTED' ? 'Send again' : 'Send for review'}
+            {isSending ? 'Sending...' : 'Send again'}
           </button>
         </div>
       )}

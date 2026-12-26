@@ -8,10 +8,11 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000
  * @param {string} message - Natural language user message (e.g., "Find jobs matching my skills")
  * @param {string|null} action - Optional direct action ('APPLY_JOB' | 'RECOMMEND_JOBS' | 'TRACK_APPLICATIONS')
  * @param {number|null} jobId - Target job id for direct apply actions
+ * @param {object} memory - { history, context } so follow-up questions make sense
  */
-export async function sendAICopilotMessage(message, action = null, jobId = null) {
+export async function sendAICopilotMessage(message, action = null, jobId = null, memory = {}) {
   try {
-    const payload = { message };
+    const payload = { message, ...memory };
     if (action) payload.action = action;
     if (jobId) payload.job_id = jobId;
 

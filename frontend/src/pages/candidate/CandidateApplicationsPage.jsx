@@ -6,11 +6,12 @@ import {
   getCandidateApplications, 
   getCandidateApplicationSummary,
   getStatusConfig,
-  formatApplicationDate
+  formatApplicationDate,
+  withdrawCandidateApplication
 } from '../../services/candidate/candidateApplicationsService';
-import { getCandidateOnboardingStatus } from '../../services/candidate/candidateOnboardingService';
 import { fetchCandidateEngagement } from '../../services/engagementService';
 import ApplicationEngagement from '../../components/candidate/applications/ApplicationEngagement';
+import { showAlert, showConfirm } from '../../utils/dialog';
 import { 
   ArrowLeft, 
   FolderKanban, 
@@ -25,6 +26,9 @@ import {
   X
 } from 'lucide-react';
 
+// Accepted and rejected applications are already decided. The server applies the same rule.
+const WITHDRAWABLE = ['APPLIED', 'UNDER_REVIEW', 'SHORTLISTED', 'INTERVIEW', 'SELECTED'];
+
 export default function CandidateApplicationsPage() {
   const navigate = useNavigate();
   const { profile } = useCandidateUser();
@@ -37,29 +41,13 @@ export default function CandidateApplicationsPage() {
   const [summaryError, setSummaryError] = useState(false);
 
   const [applications, setApplications] = useState([]);
-  const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   // Unread messages and interview times waiting, keyed by application id.
   const [engagement, setEngagement] = useState({});
+  const [withdrawingId, setWithdrawingId] = useState(null);
 
-  // 1. Check Onboarding Guard (Allow direct access)
-  useEffect(() => {
-    let isMounted = true;
-    async function checkGuard() {
-      try {
-        await getCandidateOnboardingStatus();
-        if (isMounted) setIsCheckingOnboarding(false);
-      } catch (err) {
-        console.error('Failed to verify candidate onboarding status:', err);
-        if (isMounted) setIsCheckingOnboarding(false);
-      }
-    }
-    checkGuard();
-    return () => { isMounted = false; };
-  }, []);
-
-  // 2. Fetch Applications & Summary Metrics from Service Layer
+  // Fetch Applications & Summary Metrics from Service Layer
   const loadApplicationsData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
@@ -89,7 +77,6 @@ export default function CandidateApplicationsPage() {
 
   useEffect(() => {
     let isMounted = true;
-    if (isCheckingOnboarding) return;
 
     async function loadData() {
       setIsLoading(true);
@@ -121,7 +108,7 @@ export default function CandidateApplicationsPage() {
 
     loadData();
     return () => { isMounted = false; };
-  }, [isCheckingOnboarding, activeTab]);
+  }, [activeTab]);
 
   useEffect(() => {
     let active = true;
@@ -135,6 +122,21 @@ export default function CandidateApplicationsPage() {
     const res = await fetchCandidateEngagement();
     if (res.success) setEngagement(res.data.applications);
     if (booked) await loadApplicationsData();
+  };
+
+  const handleWithdraw = async (app) => {
+    const interviewNote = app.interview && !app.interview.isPast ? ' Your scheduled interview will be cancelled.' : '';
+    const confirmed = await showConfirm(
+      `Withdraw your application for ${app.jobTitle} at ${app.companyName}?${interviewNote} This cannot be undone, and you cannot apply to this job again.`,
+      { title: 'Withdraw application?', confirmLabel: 'Withdraw', danger: true }
+    );
+    if (!confirmed) return;
+    setWithdrawingId(app.id);
+    const res = await withdrawCandidateApplication(app.id);
+    setWithdrawingId(null);
+    if (!res.success) await showAlert(res.message);
+    // Reload either way: a refusal usually means the application changed since it was shown.
+    await refreshEngagement({ booked: true });
   };
 
   // Render Status Badge using central normalized statusConfig
@@ -238,17 +240,6 @@ export default function CandidateApplicationsPage() {
       return true;
     });
   }, [applications, statusFilter, searchQuery]);
-
-  if (isCheckingOnboarding) {
-    return (
-      <CandidateLayout>
-        <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-4 font-sans">
-          <div className="h-12 w-12 rounded-full border-4 border-[#3B00FF] border-t-transparent animate-spin" />
-          <span className="text-xs font-black text-slate-500">Loading your applications...</span>
-        </div>
-      </CandidateLayout>
-    );
-  }
 
   const firstName = profile?.firstName || 'Candidate';
   const userAvatar = profile?.avatarUrl;
@@ -366,9 +357,9 @@ export default function CandidateApplicationsPage() {
         </div>
 
         {/* --- RESPONSIVE FILTER BAR & SEARCH (All Devices) --- */}
-        <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-2xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4 shadow-2xs flex flex-col lg:flex-row lg:flex-wrap lg:items-center justify-between gap-3">
           {/* Status Filter Pills */}
-          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 lg:pb-0 scrollbar-none">
+          <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-1 lg:pb-0 lg:flex-wrap scrollbar-none">
             {[
               { id: 'ALL', label: 'All' },
               { id: 'APPLIED', label: 'Applied' },
@@ -376,7 +367,8 @@ export default function CandidateApplicationsPage() {
               { id: 'SHORTLISTED', label: 'Shortlisted' },
               { id: 'INTERVIEW', label: 'Interview' },
               { id: 'SELECTED', label: 'Selected' },
-              { id: 'REJECTED', label: 'Rejected' }
+              { id: 'REJECTED', label: 'Rejected' },
+              { id: 'WITHDRAWN', label: 'Withdrawn' }
             ].map((pill) => {
               const isActive = statusFilter === pill.id;
               return (
@@ -400,7 +392,7 @@ export default function CandidateApplicationsPage() {
           </div>
 
           {/* Search Box */}
-          <div className="relative w-full lg:w-72 shrink-0">
+          <div className="relative w-full lg:w-72 shrink-0 lg:ml-auto">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
             <input
               type="text"
@@ -482,8 +474,11 @@ export default function CandidateApplicationsPage() {
           /* Applications Cards Grid: 3 cols on Desktop (Image 1), 1 col on Mobile (Image 3) */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredApplications.map((app) => {
-              const isInterview = ['INTERVIEW', 'INTERVIEW_SCHEDULED'].includes(app.status) || Boolean(app.interview);
+              const isInterview = app.status !== 'WITHDRAWN'
+                && (['INTERVIEW', 'INTERVIEW_SCHEDULED'].includes(app.status) || Boolean(app.interview));
               const isHired = ['HIRED', 'OFFER_ACCEPTED'].includes(app.status);
+              // A waiting offer is answered with Accept or Decline instead.
+              const canWithdraw = WITHDRAWABLE.includes(app.status) && engagement[String(app.id)]?.offer?.status !== 'PENDING';
 
               return (
                 <div
@@ -493,7 +488,7 @@ export default function CandidateApplicationsPage() {
                   {/* Top Row: Title + Status Badge */}
                   <div className="flex items-start justify-between gap-3">
                     <div className="space-y-1 min-w-0">
-                      <h3 className="text-base font-black text-slate-900 leading-snug truncate">
+                      <h3 title={app.jobTitle} className="text-base font-black text-slate-900 leading-snug truncate">
                         {app.jobTitle}
                       </h3>
                       {app.jobId ? (
@@ -506,12 +501,12 @@ export default function CandidateApplicationsPage() {
                           ) : (
                             <Building2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
                           )}
-                          <span className="truncate">{app.companyName}</span>
+                          <span title={app.companyName} className="truncate">{app.companyName}</span>
                         </Link>
                       ) : (
                         <p className="text-xs font-bold text-slate-500 flex items-center gap-1.5 truncate">
                           <Building2 className="h-3.5 w-3.5 text-slate-400 shrink-0" />
-                          <span>{app.companyName}</span>
+                          <span title={app.companyName} className="truncate">{app.companyName}</span>
                         </p>
                       )}
                     </div>
@@ -533,7 +528,9 @@ export default function CandidateApplicationsPage() {
                         <div className="flex items-center gap-2 text-[#3B00FF]">
                           <Video className="h-4 w-4 shrink-0" />
                           <span className="text-xs font-black">
-                            {app.interview?.isPast || app.interview?.status === 'COMPLETED' ? 'Interview Completed' : 'Interview Scheduled'}
+                            {app.interview?.status === 'NO_SHOW'
+                              ? 'Interview Missed'
+                              : app.interview?.isPast || app.interview?.status === 'COMPLETED' ? 'Interview Completed' : 'Interview Scheduled'}
                           </span>
                         </div>
                         {app.interview?.isPast || app.interview?.status === 'COMPLETED' ? (
@@ -609,7 +606,7 @@ export default function CandidateApplicationsPage() {
                                         ? 'bg-emerald-500'
                                         : 'bg-[#3B00FF]'
                                 }`} />
-                                <span className={`block text-[9px] font-bold truncate ${
+                                <span title={stepLabel} className={`block text-[9px] font-bold truncate ${
                                   filled ? 'text-slate-700' : 'text-slate-400'
                                 }`}>
                                   {stepLabel}
@@ -642,7 +639,7 @@ export default function CandidateApplicationsPage() {
                     <div className="space-y-0.5">
                       <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Applied</span>
                       <span className="font-extrabold text-slate-700">
-                        {app.appliedAtFormatted}
+                        {app.appliedAtFormatted.replace(/^Applied /, '')}
                       </span>
                     </div>
 
@@ -655,13 +652,25 @@ export default function CandidateApplicationsPage() {
                         </span>
                       </div>
                     ) : (
-                      <Link
-                        to={`/candidate/jobs/${app.jobId}`}
-                        className="text-xs font-extrabold text-[#3B00FF] hover:underline flex items-center gap-1 cursor-pointer"
-                      >
-                        <span>View Details</span>
-                        <ExternalLink className="h-3.5 w-3.5" />
-                      </Link>
+                      <div className="flex items-center gap-4 whitespace-nowrap">
+                        {canWithdraw && (
+                          <button
+                            type="button"
+                            disabled={withdrawingId === app.id}
+                            onClick={() => handleWithdraw(app)}
+                            className="text-xs font-extrabold text-rose-600 hover:underline cursor-pointer disabled:opacity-50"
+                          >
+                            {withdrawingId === app.id ? 'Withdrawing...' : 'Withdraw'}
+                          </button>
+                        )}
+                        <Link
+                          to={`/candidate/jobs/${app.jobId}`}
+                          className="text-xs font-extrabold text-[#3B00FF] hover:underline flex items-center gap-1 cursor-pointer"
+                        >
+                          <span>View Details</span>
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </Link>
+                      </div>
                     )}
                   </div>
                 </div>

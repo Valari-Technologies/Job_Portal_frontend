@@ -12,7 +12,6 @@ import {
   requestCandidateDataArchive,
   requestAccountDeletion
 } from '../../services/candidate/candidateSettingsService';
-import { getCandidateOnboardingStatus } from '../../services/candidate/candidateOnboardingService';
 import {
   ArrowLeft,
   Lock,
@@ -42,7 +41,6 @@ export default function CandidateSettingsPage() {
   const navigate = useNavigate();
   const { profile: contextProfile, refreshProfile } = useCandidateUser();
 
-  const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -92,22 +90,6 @@ export default function CandidateSettingsPage() {
     setTimeout(() => setToastMessage(''), 3500);
   };
 
-  // 1. Check Onboarding Guard (Allow direct access)
-  useEffect(() => {
-    let isMounted = true;
-    async function checkGuard() {
-      try {
-        await getCandidateOnboardingStatus();
-        if (isMounted) setIsCheckingOnboarding(false);
-      } catch (err) {
-        console.error('Failed to verify candidate onboarding status:', err);
-        if (isMounted) setIsCheckingOnboarding(false);
-      }
-    }
-    checkGuard();
-    return () => { isMounted = false; };
-  }, []);
-
   const initProfileForm = useCallback((prof) => {
     if (!prof) return;
     setProfileForm({
@@ -122,7 +104,7 @@ export default function CandidateSettingsPage() {
     });
   }, []);
 
-  // 2. Load Candidate Settings & Profile Data
+  // Load Candidate Settings & Profile Data
   const loadSettingsData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
@@ -140,7 +122,6 @@ export default function CandidateSettingsPage() {
 
   useEffect(() => {
     let isMounted = true;
-    if (isCheckingOnboarding) return;
 
     async function loadData() {
       setIsLoading(true);
@@ -161,7 +142,7 @@ export default function CandidateSettingsPage() {
 
     loadData();
     return () => { isMounted = false; };
-  }, [isCheckingOnboarding, initProfileForm]);
+  }, [initProfileForm]);
 
   // Mark form dirty when preferences change
   const handleFormChange = (updater) => {
@@ -281,17 +262,6 @@ export default function CandidateSettingsPage() {
       setIsSubmittingDelete(false);
     }
   };
-
-  if (isCheckingOnboarding) {
-    return (
-      <CandidateLayout>
-        <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-4 font-sans">
-          <div className="h-12 w-12 rounded-full border-4 border-[#3B00FF] border-t-transparent animate-spin" />
-          <span className="text-xs font-black text-slate-500">Loading settings...</span>
-        </div>
-      </CandidateLayout>
-    );
-  }
 
   const activeAvatar = settings?.profile?.avatarUrl || contextProfile?.avatarUrl;
   const fullName = profileForm.fullName || contextProfile?.fullName || 'Candidate';

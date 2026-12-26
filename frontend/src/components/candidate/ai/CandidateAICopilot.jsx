@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { 
   X, Send, Bot, User, CheckCircle2, 
   Building2, MapPin, Briefcase, ChevronRight, 
@@ -13,9 +13,10 @@ const INITIAL_WELCOME_MESSAGES = [
   {
     id: 'initial_welcome',
     sender: 'ai',
-    text: "👋 Hi! I'm **Nexiv**, your AI Career Copilot. I can find jobs that match your skills, upload your resume, submit applications for you on command, and track your applications.",
+    text: "👋 Hi! I'm **Nexiv**, your AI Career Copilot. I can find jobs and explain how you match them, apply when you confirm, track your applications, interviews and offers, and answer career questions.",
     quickActions: [
       "Recommend jobs matching my skills",
+      "When is my interview?",
       "Upload Resume",
       "Track my applications",
       "Jobs in Tamil Nadu"
@@ -23,8 +24,19 @@ const INITIAL_WELCOME_MESSAGES = [
   }
 ];
 
+// Suggestions that open a page instead of sending a message.
+const PAGE_ACTIONS = {
+  'Complete Profile': '/candidate/profile',
+  'Open Interviews': '/candidate/interviews',
+  'Open Applications': '/candidate/applications'
+};
+
 export default function CandidateAICopilot() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  // The last job search and the jobs shown, for "only remote ones" or "the second one".
+  const searchRef = useRef(null);
+  const shownJobIdsRef = useRef([]);
   const [isOpen, setIsOpen] = useState(false);
   const [inputMessage, setInputMessage] = useState('');
   const [isTyping, setIsTyping] = useState(false);
@@ -88,8 +100,22 @@ export default function CandidateAICopilot() {
     setIsTyping(true);
     setPendingConfirmJob(null);
 
+    const jobPage = pathname.match(/^\/candidate\/jobs\/(\d+)/);
+    const memory = {
+      history: messages.slice(1).slice(-6).map(m => ({ role: m.sender === 'ai' ? 'ai' : 'user', text: m.text || '' })),
+      context: {
+        search: searchRef.current,
+        job_ids: shownJobIdsRef.current,
+        page_job_id: jobPage ? Number(jobPage[1]) : null
+      }
+    };
+
     try {
-      const response = await sendAICopilotMessage(textToSend, action, targetJobId);
+      const response = await sendAICopilotMessage(textToSend, action, targetJobId, memory);
+      if (response.search) searchRef.current = response.search;
+      if (response.recommended_jobs?.length) {
+        shownJobIdsRef.current = response.recommended_jobs.map(j => j.id);
+      }
       
       const aiMsg = {
         id: `ai_${Date.now()}`,
@@ -152,6 +178,8 @@ export default function CandidateAICopilot() {
 
   const handleClearChat = () => {
     setMessages(INITIAL_WELCOME_MESSAGES);
+    searchRef.current = null;
+    shownJobIdsRef.current = [];
     setPendingConfirmJob(null);
     setPendingResumeJob(null);
   };
@@ -350,10 +378,12 @@ export default function CandidateAICopilot() {
                               <MapPin className="h-3 w-3 text-slate-400" />
                               {job.location}
                             </span>
-                            <span className="flex items-center gap-1">
-                              <Briefcase className="h-3 w-3 text-slate-400" />
-                              {job.work_mode}
-                            </span>
+                            {job.work_mode && (
+                              <span className="flex items-center gap-1">
+                                <Briefcase className="h-3 w-3 text-slate-400" />
+                                {job.work_mode}
+                              </span>
+                            )}
                             {job.resume_required === false ? (
                               <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded">
                                 ⚡ Resume Not Required
@@ -459,8 +489,10 @@ export default function CandidateAICopilot() {
                           onClick={() => {
                             if (actionText.toLowerCase().includes('upload resume')) {
                               handleTriggerResumeUpload();
-                            } else if (actionText.toLowerCase().includes('profile')) {
-                              navigate('/candidate/profile');
+                            } else if (PAGE_ACTIONS[actionText]) {
+                              navigate(PAGE_ACTIONS[actionText]);
+                              // On a phone the chat covers the whole screen.
+                              if (window.innerWidth < 640) setIsOpen(false);
                             } else {
                               handleSendMessage(actionText);
                             }

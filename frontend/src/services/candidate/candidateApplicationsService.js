@@ -163,7 +163,7 @@ export function normalizeApplicationRecord(raw) {
       scheduledAtFormatted: rawInterview.scheduled_at_formatted || formatApplicationDate(rawDate || rawInterview.scheduled_date),
       mode: rawInterview.interview_type || 'Online',
       meetingUrl: rawInterview.meeting_link || '#',
-      status: isPast && rawStatus !== 'CANCELLED' ? 'COMPLETED' : (rawInterview.status || 'SCHEDULED'),
+      status: isPast && !['CANCELLED', 'NO_SHOW'].includes(rawStatus) ? 'COMPLETED' : (rawInterview.status || 'SCHEDULED'),
       isPast
     };
   }
@@ -224,29 +224,36 @@ export function normalizeApplicationRecord(raw) {
  * Fetch Candidate Applications list from Django API
  */
 export async function getCandidateApplications(params = {}) {
-  const { tab = 'all', search = '', status = '', page = 1, pageSize = 10 } = params;
+  const { tab = 'all', search = '', status = '', page, pageSize = 10 } = params;
 
   const query = new URLSearchParams();
   if (tab && tab !== 'all') query.append('tab', tab);
   if (search) query.append('search', search);
   if (status) query.append('status', status);
-  if (page) query.append('page', page);
   query.append('page_size', '100');
 
-  // A failed request is thrown, so the screen can say so instead of showing an empty list.
-  const response = await authenticatedFetch(`${API_BASE_URL}/accounts/candidate/applications/?${query.toString()}`);
-  if (!response.ok) {
-    throw new Error(`Failed to load applications (${response.status})`);
-  }
+  // The server sends at most 100 at a time. Unless one page was asked for, read them all.
+  const rawList = [];
+  let data;
+  let pageNumber = page || 1;
+  do {
+    query.set('page', pageNumber);
+    // A failed request is thrown, so the screen can say so instead of showing an empty list.
+    const response = await authenticatedFetch(`${API_BASE_URL}/accounts/candidate/applications/?${query.toString()}`);
+    if (!response.ok) {
+      throw new Error(`Failed to load applications (${response.status})`);
+    }
+    data = await response.json();
+    rawList.push(...(Array.isArray(data) ? data : (data.results || [])));
+    pageNumber += 1;
+  } while (!page && data.next);
 
-  const data = await response.json();
-  const rawList = Array.isArray(data) ? data : (data.results || []);
   const applications = rawList.map(normalizeApplicationRecord).filter(Boolean);
 
   return {
     applications,
     totalCount: applications.length,
-    page,
+    page: page || 1,
     totalPages: Math.ceil(applications.length / pageSize) || 1,
     hasNext: Boolean(data.next),
     hasPrevious: Boolean(data.previous)
@@ -640,14 +647,14 @@ export async function submitCandidateApplication(payload) {
  */
 export async function withdrawCandidateApplication(applicationId) {
   const url = `${API_BASE_URL}/accounts/candidate/applications/${applicationId}/withdraw/`;
-  const response = await authenticatedFetch(url, {
-    method: 'POST'
-  });
-
-  if (!response.ok) {
-    const resData = await response.json();
-    return { success: false, message: resData.detail || 'Failed to withdraw application.' };
+  try {
+    const response = await authenticatedFetch(url, { method: 'POST' });
+    if (!response.ok) {
+      const resData = await response.json().catch(() => ({}));
+      return { success: false, message: resData.detail || 'Failed to withdraw application.' };
+    }
+    return { success: true };
+  } catch {
+    return { success: false, message: 'Could not reach the server. Please try again.' };
   }
-
-  return { success: true };
 }

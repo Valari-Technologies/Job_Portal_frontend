@@ -7,11 +7,10 @@
  * 
  * Django API Boundaries:
  * - GET /accounts/candidate/interviews/ -> List scheduled candidate interviews
- * - GET /accounts/candidate/interviews/summary/ -> Fetch summary counts
  * - POST /accounts/candidate/interviews/{id}/reschedule/ -> Submit reschedule request
  */
 
-import { authenticatedFetch, getAuthenticatedUser } from '../auth/adminAuthService';
+import { authenticatedFetch } from '../auth/adminAuthService';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
@@ -237,6 +236,20 @@ export function normalizeInterviewRecord(raw) {
     } catch {}
   }
 
+  // The employer recorded that the candidate did not attend: not the same as a finished interview.
+  const isMissed = rawStatus === 'NO_SHOW';
+  if (isMissed) {
+    isPast = true;
+    isLive = false;
+    statusConfig = { label: 'Missed', badgeClass: 'bg-red-100 text-red-700 border-red-200', color: '#B91C1C' };
+  }
+
+  // Asked for a new time and not answered yet: the date has not changed.
+  const isRescheduleRequested = Boolean(raw.reschedule_request) && !isPast && rawStatus !== 'CANCELLED';
+  if (isRescheduleRequested && !isLive) {
+    statusConfig = { label: 'Reschedule requested', badgeClass: 'bg-amber-100 text-amber-900 border-amber-200', color: '#78350F' };
+  }
+
   const canJoin = !isPast && rawStatus !== 'COMPLETED' && rawStatus !== 'CANCELLED';
   const canReschedule = !isPast && rawStatus !== 'COMPLETED' && rawStatus !== 'CANCELLED';
 
@@ -253,7 +266,8 @@ export function normalizeInterviewRecord(raw) {
     isOnline,
     isLive,
     isPast,
-    status: isLive ? 'LIVE' : (isPast ? 'COMPLETED' : rawStatus),
+    status: isMissed ? 'NO_SHOW' : isLive ? 'LIVE' : (isPast ? 'COMPLETED' : rawStatus),
+    isRescheduleRequested,
     statusConfig,
     provider,
     scheduledDate: raw.scheduled_date || '',
@@ -274,145 +288,26 @@ export function normalizeInterviewRecord(raw) {
 }
 
 /**
- * Fetch candidate interviews list
+ * Fetch all of the candidate's interviews
  */
-export async function getCandidateInterviews(params = {}) {
-  const { tab = 'all', status = '', search = '' } = params;
-
-  const query = new URLSearchParams();
-  if (tab && tab !== 'all') query.append('tab', tab);
-  if (status) query.append('status', status);
-
-  let backendList = [];
-  let backendSuccess = false;
-  try {
-    const url = `${API_BASE_URL}/accounts/candidate/interviews/?${query.toString()}`;
-    const response = await authenticatedFetch(url);
-    if (response.ok) {
-      backendSuccess = true;
-      const data = await response.json();
-      const rawList = Array.isArray(data) ? data : (data.results || []);
-      backendList = rawList.map(normalizeInterviewRecord).filter(Boolean);
+export async function getCandidateInterviews() {
+  const rawList = [];
+  let data;
+  let page = 1;
+  // The server sends at most 100 at a time.
+  do {
+    // A failed request is thrown, so the screen can say so instead of showing "no interviews".
+    const response = await authenticatedFetch(`${API_BASE_URL}/accounts/candidate/interviews/?page_size=100&page=${page}`);
+    if (!response.ok) {
+      throw new Error(`Failed to load interviews (${response.status})`);
     }
-  } catch (err) {
-    console.warn("Backend candidate interviews fetch notice:", err);
-  }
+    data = await response.json();
+    rawList.push(...(Array.isArray(data) ? data : (data.results || [])));
+    page += 1;
+  } while (data.next);
 
-  // If backend responded, it is the authoritative source for this candidate
-  if (backendSuccess) {
-    let list = backendList;
-    if (search && search.trim()) {
-      const term = search.trim().toLowerCase();
-      list = list.filter(i => 
-        i.jobTitle.toLowerCase().includes(term) ||
-        i.companyName.toLowerCase().includes(term)
-      );
-    }
-    return {
-      interviews: list,
-      totalCount: list.length
-    };
-  }
-
-  // Fallback ONLY when backend is unreachable, scoped strictly to the current candidate
-  const user = getAuthenticatedUser();
-  const userEmail = (user?.email || '').toLowerCase().trim();
-  const userId = String(user?.id || '');
-
-  const localList = [];
-  try {
-    const localIntStr = localStorage.getItem('tnjobz_candidate_interviews');
-    if (localIntStr) {
-      const parsed = JSON.parse(localIntStr);
-      if (Array.isArray(parsed)) {
-        parsed.forEach(i => {
-          const candEmail = (i.candidate_email || i.candidate?.email || '').toLowerCase().trim();
-          const candId = String(i.candidate_id || i.candidate?.id || '');
-          if ((userEmail && candEmail === userEmail) || (userId && candId === userId)) {
-            const norm = normalizeInterviewRecord(i);
-            if (norm) localList.push(norm);
-          }
-        });
-      }
-    }
-    const localAppsStr = localStorage.getItem('tnjobz_candidate_applications');
-    if (localAppsStr) {
-      const parsed = JSON.parse(localAppsStr);
-      if (Array.isArray(parsed)) {
-        parsed.forEach(a => {
-          const candEmail = (a.candidate?.email || a.email || '').toLowerCase().trim();
-          const candId = String(a.candidate?.id || a.candidate_id || '');
-          if ((userEmail && candEmail === userEmail) || (userId && candId === userId)) {
-            if (a.interview && typeof a.interview === 'object') {
-              const norm = normalizeInterviewRecord({
-                id: a.interview.id || `app_int_${a.id}`,
-                application: a.id,
-                job: a.job_id,
-                job_title: a.job_title || a.job?.title,
-                company_name: a.company_name || a.job?.company_name,
-                scheduled_date: a.interview.scheduled_date,
-                scheduled_time: a.interview.scheduled_time,
-                interview_type: a.interview.interview_type || 'ONLINE',
-                meeting_link: a.interview.meeting_link,
-                location: a.interview.location,
-                status: a.interview.status || 'SCHEDULED'
-              });
-              if (norm) localList.push(norm);
-            }
-          }
-        });
-      }
-    }
-  } catch {}
-
-  let list = localList;
-  if (search && search.trim()) {
-    const term = search.trim().toLowerCase();
-    list = list.filter(i => 
-      i.jobTitle.toLowerCase().includes(term) ||
-      i.companyName.toLowerCase().includes(term)
-    );
-  }
-
-  return {
-    interviews: list,
-    totalCount: list.length
-  };
-}
-
-/**
- * Fetch candidate interview summary counts
- */
-export async function getCandidateInterviewSummary() {
-  try {
-    const url = `${API_BASE_URL}/accounts/candidate/interviews/summary/`;
-    const response = await authenticatedFetch(url);
-    if (response.ok) {
-      const data = await response.json();
-      return {
-        totalInterviews: data.totalInterviews || 0,
-        scheduledCount: data.upcomingCount ?? data.scheduledCount ?? data.totalInterviews ?? 0,
-        upcomingCount: data.upcomingCount || 0,
-        completedCount: data.completedCount || 0,
-        cancelledCount: data.cancelledCount || 0
-      };
-    }
-  } catch (err) {
-    console.warn("Interview summary fetch notice:", err);
-  }
-
-  const { interviews } = await getCandidateInterviews();
-  const upcoming = interviews.filter(i => !i.isPast && i.status !== 'COMPLETED' && i.status !== 'CANCELLED');
-  const completed = interviews.filter(i => i.isPast || i.status === 'COMPLETED');
-  const cancelled = interviews.filter(i => i.status === 'CANCELLED');
-
-  return {
-    totalInterviews: interviews.length,
-    scheduledCount: upcoming.length,
-    upcomingCount: upcoming.length,
-    completedCount: completed.length,
-    cancelledCount: cancelled.length
-  };
+  const interviews = rawList.map(normalizeInterviewRecord).filter(Boolean);
+  return { interviews, totalCount: interviews.length };
 }
 
 /**
@@ -432,12 +327,6 @@ export async function requestInterviewReschedule(interviewId, payload) {
   }
 
   return { success: true, interview: normalizeInterviewRecord(resData.interview) };
-}
-
-export async function getCandidateNextInterview() {
-  const { interviews } = await getCandidateInterviews({ tab: 'upcoming' });
-  const activeUpcoming = interviews.filter(i => !i.isPast && i.status !== 'COMPLETED' && i.status !== 'CANCELLED');
-  return activeUpcoming.length > 0 ? activeUpcoming[0] : null;
 }
 
 export async function getInterviewJoinAccess(interviewId) {

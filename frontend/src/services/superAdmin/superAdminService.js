@@ -227,6 +227,31 @@ export async function deleteEmployerService(employerId) {
   }
 }
 
+export async function fetchDeletionRequestsService() {
+  try {
+    const response = await fetchWithAuth(`${API_BASE_URL}/accounts/admin/deletion-requests/?status=PENDING`);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return { success: false, results: [] };
+    return { success: true, results: data.results || [] };
+  } catch {
+    return { success: false, results: [] };
+  }
+}
+
+export async function decideDeletionRequestService(requestId, decision, note = '') {
+  try {
+    const response = await fetchWithAuth(`${API_BASE_URL}/accounts/admin/deletion-requests/${requestId}/decision/`, {
+      method: 'POST',
+      body: JSON.stringify({ decision, note }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return { success: false, message: data.detail || 'Failed to answer the request.' };
+    return { success: true, data };
+  } catch {
+    return { success: false, message: 'Network error. Please check server connection.' };
+  }
+}
+
 export async function deleteCandidateService(userId) {
   try {
     const response = await fetchWithAuth(`${API_BASE_URL}/accounts/admin/candidates/${userId}/`, {

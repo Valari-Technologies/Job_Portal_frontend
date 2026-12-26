@@ -1,11 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
 import { useCandidateUser } from '../../context/CandidateUserContext';
 import {
   getCandidateInterviews,
-  getCandidateInterviewSummary,
-  getCandidateNextInterview,
   getInterviewJoinAccess,
   requestInterviewReschedule,
   calculateCountdown,
@@ -15,7 +13,6 @@ import {
   getInterviewNotes,
   saveInterviewNotes
 } from '../../services/candidate/candidateInterviewsService';
-import { getCandidateOnboardingStatus } from '../../services/candidate/candidateOnboardingService';
 import {
   ArrowLeft,
   Calendar,
@@ -39,18 +36,36 @@ import {
 } from 'lucide-react';
 import ClockTimePicker from '../../components/shared/ClockTimePicker';
 
+const todayInIndia = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
+
+// The time picker shows this until another time is chosen, so it is also what gets sent.
+const DEFAULT_TIME = '11:00 AM';
+const EMPTY_RESCHEDULE = { preferredDate: '', preferredTime: DEFAULT_TIME, reason: '', notes: '' };
+
+const isUpcoming = (i) => !i.isPast && i.status !== 'COMPLETED' && i.status !== 'CANCELLED';
+
+// Past sessions that did not simply finish keep their own label.
+const ENDED_DIFFERENTLY = ['CANCELLED', 'NO_SHOW'];
+
+// A popup closes when the press starts on the dark area around it, not on the popup itself.
+const onOutside = (close) => (e) => { if (e.target === e.currentTarget) close(); };
+
 export default function CandidateInterviewsPage() {
   const navigate = useNavigate();
   const { profile } = useCandidateUser();
 
-  const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const [interviews, setInterviews] = useState([]);
-  const [summary, setSummary] = useState(null);
-  const [summaryError, setSummaryError] = useState(false);
-  const [nextInterview, setNextInterview] = useState(null);
+  // Soonest first, so the first one is the next session.
+  const upcoming = useMemo(
+    () => interviews.filter(isUpcoming).sort((a, b) => new Date(a.startsAt) - new Date(b.startsAt)),
+    [interviews]
+  );
+  // Finished and cancelled interviews, newest first as the server sends them.
+  const past = useMemo(() => interviews.filter((i) => !isUpcoming(i)), [interviews]);
+  const nextInterview = upcoming[0] || null;
 
   // Live countdown ticker
   const [countdownText, setCountdownText] = useState('');
@@ -61,12 +76,7 @@ export default function CandidateInterviewsPage() {
   // Reschedule Modal state
   const [rescheduleModalOpen, setRescheduleModalOpen] = useState(false);
   const [rescheduleTarget, setRescheduleTarget] = useState(null);
-  const [rescheduleForm, setRescheduleForm] = useState({
-    preferredDate: '',
-    preferredTime: '',
-    reason: '',
-    notes: ''
-  });
+  const [rescheduleForm, setRescheduleForm] = useState(EMPTY_RESCHEDULE);
   const [isSubmittingReschedule, setIsSubmittingReschedule] = useState(false);
   const [rescheduleSuccessMsg, setRescheduleSuccessMsg] = useState('');
   const [rescheduleErrorMsg, setRescheduleErrorMsg] = useState('');
@@ -93,57 +103,28 @@ export default function CandidateInterviewsPage() {
     setTimeout(() => setToastMessage(''), 3500);
   };
 
-  // Escape closes the system check, like the other popups.
+  // Escape closes whichever popup is open.
   useEffect(() => {
-    if (!systemCheckModalOpen) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') setSystemCheckModalOpen(false); };
+    if (!rescheduleModalOpen && !systemCheckModalOpen && !notesModalOpen) return undefined;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      setRescheduleModalOpen(false);
+      setSystemCheckModalOpen(false);
+      setNotesModalOpen(false);
+    };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [systemCheckModalOpen]);
+  }, [rescheduleModalOpen, systemCheckModalOpen, notesModalOpen]);
 
-  // 1. Check Onboarding Guard (Allow direct access)
-  useEffect(() => {
-    let isMounted = true;
-    async function checkGuard() {
-      try {
-        await getCandidateOnboardingStatus();
-        if (isMounted) setIsCheckingOnboarding(false);
-      } catch (err) {
-        console.error('Failed to verify candidate onboarding status:', err);
-        if (isMounted) setIsCheckingOnboarding(false);
-      }
-    }
-    checkGuard();
-    return () => { isMounted = false; };
-  }, []);
-
-  // 2. Fetch Interviews Data & Summary
   const loadInterviewsData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
-    setSummaryError(false);
-
     try {
-      const [sumData, intData, nextData] = await Promise.all([
-        getCandidateInterviewSummary(),
-        getCandidateInterviews(),
-        getCandidateNextInterview()
-      ]);
-
-      if (sumData) {
-        setSummary(sumData);
-      } else {
-        setSummaryError(true);
-      }
-
-      const interviewList = intData.interviews || [];
-      const activeUpcomingList = interviewList.filter(i => !i.isPast && i.status !== 'COMPLETED' && i.status !== 'CANCELLED');
-      setInterviews(interviewList);
-      setNextInterview(nextData || (activeUpcomingList.length > 0 ? activeUpcomingList[0] : null));
+      const res = await getCandidateInterviews();
+      setInterviews(res.interviews);
     } catch (err) {
       console.error('Failed to load candidate interviews:', err);
       setError("We couldn't load your interviews. Please try again.");
-      setSummaryError(true);
     } finally {
       setIsLoading(false);
     }
@@ -151,47 +132,17 @@ export default function CandidateInterviewsPage() {
 
   useEffect(() => {
     let isMounted = true;
-    if (isCheckingOnboarding) return;
-
-    async function loadData() {
-      setIsLoading(true);
-      setError(null);
-      setSummaryError(false);
-
-      try {
-        const [sumData, intData, nextData] = await Promise.all([
-          getCandidateInterviewSummary(),
-          getCandidateInterviews(),
-          getCandidateNextInterview()
-        ]);
-
-        if (isMounted) {
-          if (sumData) {
-            setSummary(sumData);
-          } else {
-            setSummaryError(true);
-          }
-          const interviewList = intData.interviews || [];
-          const activeUpcomingList = interviewList.filter(i => !i.isPast && i.status !== 'COMPLETED' && i.status !== 'CANCELLED');
-          setInterviews(interviewList);
-          setNextInterview(nextData || (activeUpcomingList.length > 0 ? activeUpcomingList[0] : null));
-        }
-      } catch (err) {
+    getCandidateInterviews()
+      .then((res) => { if (isMounted) setInterviews(res.interviews); })
+      .catch((err) => {
         console.error('Failed to load candidate interviews:', err);
-        if (isMounted) {
-          setError("We couldn't load your interviews. Please try again.");
-          setSummaryError(true);
-        }
-      } finally {
-        if (isMounted) setIsLoading(false);
-      }
-    }
-
-    loadData();
+        if (isMounted) setError("We couldn't load your interviews. Please try again.");
+      })
+      .finally(() => { if (isMounted) setIsLoading(false); });
     return () => { isMounted = false; };
-  }, [isCheckingOnboarding]);
+  }, []);
 
-  // 3. Live countdown timer interval
+  // Live countdown timer interval
   useEffect(() => {
     const startsAt = nextInterview?.startsAt;
     if (!startsAt) {
@@ -245,12 +196,7 @@ export default function CandidateInterviewsPage() {
   // Action: Open Reschedule Modal
   const handleOpenReschedule = (interview) => {
     setRescheduleTarget(interview);
-    setRescheduleForm({
-      preferredDate: '',
-      preferredTime: '',
-      reason: '',
-      notes: ''
-    });
+    setRescheduleForm(EMPTY_RESCHEDULE);
     setRescheduleSuccessMsg('');
     setRescheduleErrorMsg('');
     setRescheduleModalOpen(true);
@@ -377,16 +323,14 @@ export default function CandidateInterviewsPage() {
     }, 600);
   };
 
-  if (isCheckingOnboarding) {
-    return (
-      <CandidateLayout>
-        <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-4 font-sans">
-          <div className="h-12 w-12 rounded-full border-4 border-[#3B00FF] border-t-transparent animate-spin" />
-          <span className="text-xs font-black text-slate-500">Loading your interviews...</span>
-        </div>
-      </CandidateLayout>
-    );
-  }
+  // An outside click must not throw away something the candidate has filled in.
+  const closeRescheduleOutside = () => {
+    const { preferredDate, preferredTime, reason } = rescheduleForm;
+    if (!preferredDate && !reason && preferredTime === DEFAULT_TIME) setRescheduleModalOpen(false);
+  };
+  const closeNotesOutside = () => {
+    if (notesDraft === getInterviewNotes(nextInterview?.id)) setNotesModalOpen(false);
+  };
 
   const firstName = profile?.firstName || 'Candidate';
   const userAvatar = profile?.avatarUrl;
@@ -459,10 +403,10 @@ export default function CandidateInterviewsPage() {
               <span className="text-xs font-bold text-slate-400">
                 {isLoading ? (
                   <span className="inline-block h-4 w-16 bg-slate-200 animate-pulse rounded" />
-                ) : summaryError ? (
+                ) : error ? (
                   '— Scheduled'
                 ) : (
-                  `${interviews.filter(i => !i.isPast && i.status !== 'COMPLETED' && i.status !== 'CANCELLED').length} Scheduled`
+                  `${upcoming.length} Scheduled`
                 )}
               </span>
             </div>
@@ -491,10 +435,14 @@ export default function CandidateInterviewsPage() {
               </div>
             ) : (
               (() => {
-                const upcoming = interviews.filter(i => !i.isPast && i.status !== 'COMPLETED' && i.status !== 'CANCELLED');
-                const past = interviews.filter(i => i.isPast || i.status === 'COMPLETED');
+                const cancelledCount = past.filter((i) => i.status === 'CANCELLED').length;
+                const missedCount = past.filter((i) => i.status === 'NO_SHOW').length;
+                const completedCount = past.length - cancelledCount - missedCount;
 
                 const renderCard = (interview, isPastSession) => {
+                  const isCancelled = interview.status === 'CANCELLED';
+                  const isMissed = interview.status === 'NO_SHOW';
+                  const hasOwnLabel = ENDED_DIFFERENTLY.includes(interview.status);
                   const isOnline = interview.isOnline !== undefined 
                     ? interview.isOnline 
                     : (interview.mode === 'ONLINE' || interview.interviewType === 'ONLINE' || Boolean(interview.meetingLink));
@@ -541,11 +489,11 @@ export default function CandidateInterviewsPage() {
                           </h3>
 
                           <span className={`px-3 py-1 rounded-full text-xs font-bold shrink-0 border ${
-                            isPastSession 
+                            isPastSession && !hasOwnLabel
                               ? 'bg-slate-100 text-slate-600 border-slate-200' 
                               : (interview.statusConfig?.badgeClass || 'bg-indigo-50 text-[#3B00FF]')
                           }`}>
-                            {isPastSession ? 'Completed' : (interview.statusConfig?.label || 'Upcoming')}
+                            {isPastSession && !hasOwnLabel ? 'Completed' : (interview.statusConfig?.label || 'Upcoming')}
                           </span>
                         </div>
 
@@ -597,9 +545,26 @@ export default function CandidateInterviewsPage() {
                           </p>
                         )}
 
+                        {interview.isRescheduleRequested && (
+                          <p className="text-xs font-bold text-amber-700">
+                            Waiting for the employer. Your interview stays at this date and time until they change it.
+                          </p>
+                        )}
+
                         {/* Action Buttons Row */}
                         <div className="flex flex-wrap items-center gap-3 pt-2">
-                          {isPastSession ? (
+                          {isCancelled ? (
+                            <span className="text-xs font-semibold text-slate-400">
+                              This interview was cancelled.
+                            </span>
+                          ) : isMissed ? (
+                            <span className="text-xs font-semibold text-slate-500">
+                              The employer marked that you did not attend. If this is a mistake,{' '}
+                              <Link to="/candidate/applications" className="font-extrabold text-[#3B00FF] hover:underline">
+                                send them a message
+                              </Link>.
+                            </span>
+                          ) : isPastSession ? (
                             <div className="flex flex-wrap items-center gap-3">
                               <div className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-slate-100 border border-slate-200 text-slate-500 text-xs sm:text-sm font-bold cursor-not-allowed select-none">
                                 <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
@@ -689,7 +654,7 @@ export default function CandidateInterviewsPage() {
                               Past Sessions
                             </h2>
                             <span className="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold">
-                              {past.length} Completed
+                              {[completedCount && `${completedCount} Completed`, missedCount && `${missedCount} Missed`, cancelledCount && `${cancelledCount} Cancelled`].filter(Boolean).join(' · ')}
                             </span>
                           </div>
                         </div>
@@ -771,11 +736,11 @@ export default function CandidateInterviewsPage() {
               ) : (
                 <div className="space-y-2 pt-1 text-center py-2">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-indigo-100 text-slate-700 text-xs font-bold shadow-2xs">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
-                    <span>No upcoming session</span>
+                    {error ? <AlertCircle className="h-4 w-4 text-red-500 shrink-0" /> : <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />}
+                    <span>{error ? "Couldn't load your next session" : 'No upcoming session'}</span>
                   </div>
                   <p className="text-[11px] font-medium text-slate-500 leading-relaxed px-1">
-                    When your next interview is scheduled, live countdown and preparation tasks will activate automatically.
+                    {error ? 'Use Retry to load your interviews again.' : 'When your next interview is scheduled, live countdown and preparation tasks will activate automatically.'}
                   </p>
                 </div>
               )}
@@ -825,7 +790,7 @@ export default function CandidateInterviewsPage() {
 
         {/* ================= RESCHEDULE INTERVIEW MODAL ================= */}
         {rescheduleModalOpen && (
-          <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4" onMouseDown={onOutside(closeRescheduleOutside)}>
             <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl animate-scaleUp border border-slate-100">
               
               {/* Modal Header */}
@@ -869,6 +834,7 @@ export default function CandidateInterviewsPage() {
                   <input
                     type="date"
                     required
+                    min={todayInIndia()}
                     value={rescheduleForm.preferredDate}
                     onChange={(e) => setRescheduleForm({ ...rescheduleForm, preferredDate: e.target.value })}
                     className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#3B00FF]"
@@ -880,7 +846,7 @@ export default function CandidateInterviewsPage() {
                     Preferred Time Slot *
                   </label>
                   <ClockTimePicker
-                    value={rescheduleForm.preferredTime || '11:00 AM'}
+                    value={rescheduleForm.preferredTime}
                     onChange={(newTime) => setRescheduleForm({ ...rescheduleForm, preferredTime: newTime })}
                   />
                 </div>
@@ -926,7 +892,7 @@ export default function CandidateInterviewsPage() {
 
         {/* System Check Modal */}
         {systemCheckModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" onMouseDown={onOutside(() => setSystemCheckModalOpen(false))}>
             <div className="bg-white rounded-3xl w-full max-w-md p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5">
               <div className="flex items-start justify-between">
                 <div>
@@ -1009,7 +975,7 @@ export default function CandidateInterviewsPage() {
 
         {/* Review Notes & Interview Prep Modal */}
         {notesModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4" onMouseDown={onOutside(closeNotesOutside)}>
             <div className="bg-white rounded-3xl w-full max-w-lg p-6 sm:p-7 shadow-2xl border border-slate-200 space-y-5">
               <div className="flex items-start justify-between">
                 <div>

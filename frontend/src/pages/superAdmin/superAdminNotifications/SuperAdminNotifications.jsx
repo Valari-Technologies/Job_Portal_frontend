@@ -131,6 +131,12 @@ export default function SuperAdminNotifications() {
     const refType = (notification.reference_type || '').toLowerCase();
     const notifType = (notification.notification_type || '').toLowerCase();
 
+    if (notifType.startsWith('hr_delete')) {
+      return { path: '/super-admin/employers', label: 'Go to Delete Requests' };
+    }
+    if (notifType === 'recruiter_status_updated' || notifType === 'hr_created_by_admin') {
+      return { path: '/super-admin/employers', label: 'Go to Employers' };
+    }
     if (refType.includes('employer') || notifType.includes('employer')) {
       return { path: '/super-admin/employer-verification', label: 'Go to Employer Verification' };
     }

@@ -9,6 +9,43 @@
   --text-xl: 1.1875rem;  /* 19px */
   --text-2xl: 1.75rem;   /* 28px */
   --text-3xl: 2rem;      /* 32px */
+
+  /* In-between shades the screens use. Tailwind does not ship them, so without these
+     the classes do nothing and lines come out dark. */
+  --color-blue-150: oklch(90.7% 0.045 254.856);
+  --color-blue-650: oklch(51.7% 0.244 263.628);
+  --color-blue-750: oklch(45.6% 0.221 265.007);
+  --color-emerald-150: oklch(92.8% 0.072 163.601);
+  --color-emerald-750: oklch(47.0% 0.106 166.262);
+  --color-indigo-150: oklch(90.0% 0.050 273.413);
+  --color-indigo-650: oklch(48.4% 0.251 276.995);
+  --color-orange-750: oklch(51.1% 0.176 37.853);
+  --color-red-150: oklch(91.0% 0.047 18.025);
+  --color-rose-150: oklch(91.7% 0.044 11.290);
+  --color-slate-150: oklch(94.8% 0.010 251.702);
+  --color-slate-155: oklch(94.7% 0.010 252.083);
+  --color-slate-205: oklch(92.6% 0.013 255.377);
+  --color-slate-250: oklch(89.9% 0.017 254.201);
+  --color-slate-350: oklch(78.7% 0.031 254.841);
+  --color-slate-405: oklch(69.7% 0.040 256.819);
+  --color-slate-450: oklch(62.9% 0.043 257.102);
+  --color-slate-455: oklch(62.1% 0.043 257.134);
+  --color-slate-550: oklch(50.0% 0.044 257.349);
+  --color-slate-555: oklch(49.5% 0.044 257.342);
+  --color-slate-605: oklch(44.2% 0.043 257.281);
+  --color-slate-650: oklch(40.9% 0.043 257.284);
+  --color-slate-655: oklch(40.5% 0.044 257.284);
+  --color-slate-705: oklch(36.7% 0.044 257.424);
+  --color-slate-750: oklch(32.5% 0.042 258.659);
+  --color-slate-805: oklch(27.5% 0.041 260.317);
+  --color-slate-850: oklch(24.4% 0.042 262.893);
+  --color-slate-855: oklch(24.0% 0.042 263.179);
+  --color-slate-905: oklch(20.0% 0.042 265.649);
+  --color-teal-150: oklch(93.2% 0.073 180.613);
+  --color-teal-455: oklch(73.7% 0.145 182.237);
+  --color-teal-650: oklch(55.5% 0.107 185.548);
+  --color-teal-850: oklch(41.2% 0.071 188.316);
+  --color-yellow-150: oklch(95.9% 0.100 102.367);
 }
 
 @layer base {

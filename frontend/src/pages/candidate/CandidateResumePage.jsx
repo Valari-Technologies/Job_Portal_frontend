@@ -22,7 +22,6 @@ import {
   generateResumePdfBlob
 } from '../../services/candidate/candidateResumeService';
 import { API_BASE_URL } from '../../services/auth/adminAuthService';
-import { getCandidateOnboardingStatus } from '../../services/candidate/candidateOnboardingService';
 import {
   ArrowLeft,
   Sparkles,
@@ -54,7 +53,6 @@ export default function CandidateResumePage() {
 
   const { profile } = useCandidateUser();
 
-  const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -149,23 +147,7 @@ export default function CandidateResumePage() {
     }
   }, [searchParams]);
 
-  // 1. Check Onboarding Guard (Allow direct access)
-  useEffect(() => {
-    let isMounted = true;
-    async function checkGuard() {
-      try {
-        await getCandidateOnboardingStatus();
-        if (isMounted) setIsCheckingOnboarding(false);
-      } catch (err) {
-        console.error('Failed to verify candidate onboarding status:', err);
-        if (isMounted) setIsCheckingOnboarding(false);
-      }
-    }
-    checkGuard();
-    return () => { isMounted = false; };
-  }, []);
-
-  // 2. Fetch Initial Workspace Data
+  // Fetch Initial Workspace Data
   const loadInitialData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
@@ -212,7 +194,6 @@ export default function CandidateResumePage() {
 
   useEffect(() => {
     let isMounted = true;
-    if (isCheckingOnboarding) return;
 
     async function loadData() {
       setIsLoading(true);
@@ -263,7 +244,7 @@ export default function CandidateResumePage() {
 
     loadData();
     return () => { isMounted = false; };
-  }, [isCheckingOnboarding, jobIdParam]);
+  }, [jobIdParam]);
 
   // Action: Select Resume Version (Clears old AI state & refetches specifically for selected resume)
   const handleSelectVersion = async (targetResume) => {
@@ -436,7 +417,7 @@ export default function CandidateResumePage() {
           }
         }
 
-        // 2. Index-based fallback if text didn't match exactly
+        // Index-based fallback if text didn't match exactly
         if (!replaced) {
           if (isProject && Array.isArray(updatedSections.projects)) {
             updatedSections.projects = updatedSections.projects.map((proj, idx) => {
@@ -850,17 +831,6 @@ export default function CandidateResumePage() {
       triggerToast('Failed to select resume for application.');
     }
   };
-
-  if (isCheckingOnboarding) {
-    return (
-      <CandidateLayout>
-        <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-4 font-sans">
-          <div className="h-12 w-12 rounded-full border-4 border-[#3B00FF] border-t-transparent animate-spin" />
-          <span className="text-xs font-black text-slate-500">Loading your resume workspace...</span>
-        </div>
-      </CandidateLayout>
-    );
-  }
 
   const firstName = profile?.firstName || 'Candidate';
   const userAvatar = profile?.avatarUrl;

@@ -1,7 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Plus, Edit, X, Upload, CheckCircle2, RefreshCw } from 'lucide-react';
-import { getAdminRecruiters, updateAdminRecruiter } from '../../services/admin/adminRecruitersService';
+import { Plus, Edit, X, Upload, CheckCircle2, RefreshCw, Trash2 } from 'lucide-react';
+import {
+  getAdminRecruiters,
+  updateAdminRecruiter,
+  requestRecruiterDeletion,
+  cancelRecruiterDeletion,
+} from '../../services/admin/adminRecruitersService';
 
 function fileToDataUrl(file) {
   return new Promise((resolve) => {
@@ -37,6 +42,13 @@ export default function AdminRecruiters() {
   const [editError, setEditError] = useState(null);
   const [editSuccess, setEditSuccess] = useState(null);
 
+  // Delete request (needs Super Admin approval)
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleteReason, setDeleteReason] = useState('');
+  const [deleteError, setDeleteError] = useState('');
+  const [isSendingDelete, setIsSendingDelete] = useState(false);
+  const [pageMessage, setPageMessage] = useState(null);
+
   const fetchRecruiters = useCallback(() => {
     getAdminRecruiters().then((res) => {
       setData(res);
@@ -50,6 +62,42 @@ export default function AdminRecruiters() {
     window.addEventListener('focus', handleFocus);
     return () => window.removeEventListener('focus', handleFocus);
   }, [fetchRecruiters]);
+
+  useEffect(() => {
+    if (!deleteTarget) return undefined;
+    const closeOnEscape = (e) => { if (e.key === 'Escape') setDeleteTarget(null); };
+    document.addEventListener('keydown', closeOnEscape);
+    return () => document.removeEventListener('keydown', closeOnEscape);
+  }, [deleteTarget]);
+
+  const openDeleteRequest = (rec) => {
+    setDeleteTarget(rec);
+    setDeleteReason('');
+    setDeleteError('');
+    setPageMessage(null);
+  };
+
+  const handleSendDeleteRequest = async (e) => {
+    e.preventDefault();
+    if (!deleteTarget || isSendingDelete) return;
+    if (!deleteReason.trim()) return setDeleteError('Please say why this recruiter should be deleted.');
+    setIsSendingDelete(true);
+    const res = await requestRecruiterDeletion(deleteTarget.id, deleteReason.trim());
+    setIsSendingDelete(false);
+    if (!res.success) return setDeleteError(res.message);
+    setPageMessage({ ok: true, text: `Delete request for ${deleteTarget.full_name} sent to the Super Admin.` });
+    setDeleteTarget(null);
+    fetchRecruiters();
+  };
+
+  const handleCancelDeleteRequest = async (rec) => {
+    setPageMessage(null);
+    const res = await cancelRecruiterDeletion(rec.id);
+    setPageMessage(res.success
+      ? { ok: true, text: `Delete request for ${rec.full_name} cancelled.` }
+      : { ok: false, text: res.message });
+    fetchRecruiters();
+  };
 
   const handleEditClick = (rec) => {
     setEditingRecruiter(rec);
@@ -165,6 +213,15 @@ export default function AdminRecruiters() {
         </div>
       </div>
 
+      {pageMessage && (
+        <div
+          role="status"
+          className={`p-3.5 rounded-lg border text-xs font-bold ${pageMessage.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-700'}`}
+        >
+          {pageMessage.text}
+        </div>
+      )}
+
       {/* Table Panel Card container */}
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-xs">
         
@@ -258,6 +315,14 @@ export default function AdminRecruiters() {
                       }`}>
                         {rec.account_status}
                       </span>
+                      {rec.raw?.deletion_request?.status === 'PENDING' && (
+                        <p className="mt-1.5 text-[11px] font-bold text-amber-700">Delete waiting for Super Admin</p>
+                      )}
+                      {rec.raw?.deletion_request?.status === 'REJECTED' && (
+                        <p className="mt-1.5 max-w-[200px] text-[11px] font-bold text-red-700">
+                          Delete rejected{rec.raw.deletion_request.note ? `: ${rec.raw.deletion_request.note}` : ''}
+                        </p>
+                      )}
                     </td>
                     <td className="px-6 py-4 text-right whitespace-nowrap">
                       <button
@@ -267,6 +332,25 @@ export default function AdminRecruiters() {
                         <Edit className="h-3.5 w-3.5 text-slate-500" />
                         <span>Edit</span>
                       </button>
+                      {rec.raw?.deletion_request?.status === 'PENDING' ? (
+                        <button
+                          type="button"
+                          onClick={() => handleCancelDeleteRequest(rec)}
+                          className="ml-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors cursor-pointer"
+                        >
+                          <X className="h-3.5 w-3.5 text-slate-500" />
+                          <span>Cancel request</span>
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => openDeleteRequest(rec)}
+                          className="ml-2 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-red-200 text-xs font-bold text-red-700 hover:bg-red-50 transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))
@@ -285,6 +369,58 @@ export default function AdminRecruiters() {
         )}
 
       </div>
+
+      {/* Delete request modal */}
+      {deleteTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4"
+          onMouseDown={(e) => { if (e.target === e.currentTarget) setDeleteTarget(null); }}
+        >
+          <form
+            onSubmit={handleSendDeleteRequest}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-request-title"
+            className="bg-white rounded-2xl border border-slate-200 shadow-xl max-w-md w-full p-6 space-y-4 animate-scaleUp"
+          >
+            <h3 id="delete-request-title" className="text-lg font-bold text-slate-900">Ask to delete {deleteTarget.full_name}?</h3>
+            <p className="text-sm font-medium text-slate-600">
+              The Super Admin has to approve this. The recruiter can keep working until then.
+            </p>
+            {deleteError && (
+              <div className="p-3.5 rounded-lg bg-red-50 border border-red-200 text-xs font-bold text-red-700">{deleteError}</div>
+            )}
+            <div>
+              <label htmlFor="delete-reason" className="text-xs font-semibold text-slate-700">Reason</label>
+              <textarea
+                id="delete-reason"
+                rows={3}
+                maxLength={500}
+                autoFocus
+                value={deleteReason}
+                onChange={(e) => { setDeleteReason(e.target.value); setDeleteError(''); }}
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:border-[#4A1DDF]"
+              />
+            </div>
+            <div className="flex items-center justify-end gap-3 border-t border-slate-100 pt-4">
+              <button
+                type="button"
+                onClick={() => setDeleteTarget(null)}
+                className="rounded-lg border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isSendingDelete}
+                className="rounded-lg bg-red-600 hover:bg-red-700 text-white px-5 py-2 text-xs font-bold disabled:opacity-50 cursor-pointer"
+              >
+                {isSendingDelete ? 'Sending...' : 'Send request'}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
 
       {/* Edit Recruiter Modal */}
       {editingRecruiter && (

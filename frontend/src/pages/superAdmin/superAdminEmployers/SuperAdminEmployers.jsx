@@ -6,6 +6,7 @@ import EmployerFilters from '../../../components/superAdmin/superAdminEmployers/
 import EmployerTable from '../../../components/superAdmin/superAdminEmployers/EmployerTable';
 import EmployerSidePanel from '../../../components/superAdmin/superAdminEmployers/EmployerSidePanel';
 import SuperAdminPagination from '../../../components/superAdmin/common/SuperAdminPagination';
+import DeletionRequests from '../../../components/superAdmin/superAdminEmployers/DeletionRequests';
 import { downloadCsv } from '../../../utils/exportCsv';
 
 export default function SuperAdminEmployers({ onToast = () => {} }) {
@@ -258,6 +259,9 @@ export default function SuperAdminEmployers({ onToast = () => {} }) {
           </div>
         </div>
       </div>
+
+      {/* Recruiters an Admin has asked to delete */}
+      <DeletionRequests reloadKey={employers} onToast={onToast} onDeleted={loadEmployers} />
 
       {/* Filters section */}
       <EmployerFilters

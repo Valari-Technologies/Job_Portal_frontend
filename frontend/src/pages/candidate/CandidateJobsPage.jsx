@@ -16,7 +16,6 @@ import CandidateJobsEmptyState from '../../components/candidate/jobs/CandidateJo
 import CustomDropdown from '../../components/shared/CustomDropdown';
 import { getCandidateJobs, toggleSavedCandidateJob, applyCandidateJob } from '../../services/candidate/candidateJobsService';
 import { getCandidateResumes } from '../../services/candidate/candidateApplicationsService';
-import { getCandidateOnboardingStatus } from '../../services/candidate/candidateOnboardingService';
 import { useCandidateUser } from '../../context/CandidateUserContext';
 import { AlertCircle, RotateCcw, Sparkles, Briefcase, Bookmark } from 'lucide-react';
 
@@ -49,7 +48,6 @@ export default function CandidateJobsPage() {
     workMode: workModeParam
   }), [industryParam, departmentParam, locationParam, experienceParam, jobTypeParam, workModeParam]);
 
-  const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(true);
   const [jobs, setJobs] = useState([]);
   const [hasRecommendations, setHasRecommendations] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
@@ -65,22 +63,6 @@ export default function CandidateJobsPage() {
   const [applyNudge, setApplyNudge] = useState(null);
   const [profileCompletionRequiredData, setProfileCompletionRequiredData] = useState(null);
 
-  // 1. Check Onboarding Guard (Allow direct page access)
-  useEffect(() => {
-    let isMounted = true;
-    async function checkGuard() {
-      try {
-        await getCandidateOnboardingStatus();
-        if (isMounted) setIsCheckingOnboarding(false);
-      } catch (err) {
-        console.error('Failed to verify onboarding status:', err);
-        if (isMounted) setIsCheckingOnboarding(false);
-      }
-    }
-    checkGuard();
-    return () => { isMounted = false; };
-  }, []);
-
   useEffect(() => {
     if (!searchParams.has('filters')) return;
     const params = new URLSearchParams(searchParams);
@@ -88,7 +70,7 @@ export default function CandidateJobsPage() {
     setSearchParams(params, { replace: true });
   }, [searchParams, setSearchParams]);
 
-  // 2. Fetch Jobs based on active tab, search query, and filters
+  // Fetch Jobs based on active tab, search query, and filters
   const fetchJobsData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
@@ -112,7 +94,6 @@ export default function CandidateJobsPage() {
 
   useEffect(() => {
     let isMounted = true;
-    if (isCheckingOnboarding) return;
 
     async function loadData() {
       setIsLoading(true);
@@ -139,7 +120,7 @@ export default function CandidateJobsPage() {
 
     loadData();
     return () => { isMounted = false; };
-  }, [isCheckingOnboarding, searchQuery, currentTab, filters, candidateDistrict, candidateState]);
+  }, [searchQuery, currentTab, filters, candidateDistrict, candidateState]);
 
   // Helper to update URL search params. Typing in the search box replaces the history entry;
   // changing the tab or a filter adds one, so Back returns to the previous view.
@@ -272,17 +253,6 @@ export default function CandidateJobsPage() {
 
   const activeFilterCount = Object.values(filters).filter(Boolean).length;
   const hasFilters = activeFilterCount > 0 || Boolean(searchQuery);
-
-  if (isCheckingOnboarding) {
-    return (
-      <CandidateLayout>
-        <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-4">
-          <div className="h-12 w-12 rounded-full border-4 border-[#3B00FF] border-t-transparent animate-spin" />
-          <span className="text-xs font-black text-slate-500">Loading jobs portal...</span>
-        </div>
-      </CandidateLayout>
-    );
-  }
 
   return (
     <CandidateLayout>

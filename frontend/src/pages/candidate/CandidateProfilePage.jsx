@@ -15,7 +15,6 @@ import {
   updateCandidateSkills,
   updateCandidateLinks
 } from '../../services/candidate/candidateProfileService';
-import { getCandidateOnboardingStatus } from '../../services/candidate/candidateOnboardingService';
 import CandidateLocationSelector from '../../components/candidate/profile/CandidateLocationSelector';
 import ProfileTips from '../../components/candidate/profile/ProfileTips';
 import { parseLocationString } from '../../data/indiaLocations';
@@ -57,7 +56,6 @@ export default function CandidateProfilePage() {
   const { profile: contextProfile, refreshProfile, updatePhoto, removePhoto } = useCandidateUser();
   const fileInputRef = useRef(null);
 
-  const [isCheckingOnboarding, setIsCheckingOnboarding] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -106,22 +104,6 @@ export default function CandidateProfilePage() {
     setTimeout(() => setToastMessage(''), 3500);
   };
 
-  // 1. Check Onboarding Guard (Direct access to profile without route lockout)
-  useEffect(() => {
-    let isMounted = true;
-    async function checkGuard() {
-      try {
-        await getCandidateOnboardingStatus();
-        if (isMounted) setIsCheckingOnboarding(false);
-      } catch (err) {
-        console.error('Failed to verify candidate onboarding status:', err);
-        if (isMounted) setIsCheckingOnboarding(false);
-      }
-    }
-    checkGuard();
-    return () => { isMounted = false; };
-  }, []);
-
   // Initialize Edit Forms from Profile data
   const initEditForms = useCallback((data) => {
     if (!data) return;
@@ -162,7 +144,7 @@ export default function CandidateProfilePage() {
     });
   }, []);
 
-  // 2. Fetch Candidate Profile Data
+  // Fetch Candidate Profile Data
   const loadProfileData = useCallback(async () => {
     setIsLoading(true);
     setError(null);
@@ -180,7 +162,6 @@ export default function CandidateProfilePage() {
 
   useEffect(() => {
     let isMounted = true;
-    if (isCheckingOnboarding) return;
 
     async function loadData() {
       setIsLoading(true);
@@ -201,7 +182,7 @@ export default function CandidateProfilePage() {
 
     loadData();
     return () => { isMounted = false; };
-  }, [isCheckingOnboarding, initEditForms]);
+  }, [initEditForms]);
 
   // Open Edit Modal with target tab
   const handleOpenEditModal = (tab = 'personal') => {
@@ -470,17 +451,6 @@ export default function CandidateProfilePage() {
   const handleRemoveCertificationItem = (id) => {
     setCertificationsForm(certificationsForm.filter(c => c.id !== id));
   };
-
-  if (isCheckingOnboarding) {
-    return (
-      <CandidateLayout>
-        <div className="min-h-[60vh] flex flex-col items-center justify-center space-y-4 font-sans">
-          <div className="h-12 w-12 rounded-full border-4 border-[#3B00FF] border-t-transparent animate-spin" />
-          <span className="text-xs font-black text-slate-500">Loading candidate profile...</span>
-        </div>
-      </CandidateLayout>
-    );
-  }
 
   const activeAvatar = profile?.avatarUrl || contextProfile?.avatarUrl;
   const fullName = profile?.fullName || contextProfile?.fullName || 'Candidate';

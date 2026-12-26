@@ -83,3 +83,23 @@ export async function updateAdminRecruiter(id, payload) {
     return { success: false, message: "Network error occurred while updating recruiter." };
   }
 }
+
+// Deleting a recruiter needs the Super Admin's permission, so an Admin sends a request.
+async function deletionRequest(id, options) {
+  try {
+    const response = await fetchWithAuth(`${API_BASE_URL}/accounts/admin/employers/${id}/delete-request/`, options);
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return { success: false, message: data.detail || 'The request could not be completed.' };
+    return { success: true, data };
+  } catch {
+    return { success: false, message: 'Network error. Please try again.' };
+  }
+}
+
+export function requestRecruiterDeletion(id, reason) {
+  return deletionRequest(id, { method: 'POST', body: JSON.stringify({ reason }) });
+}
+
+export function cancelRecruiterDeletion(id) {
+  return deletionRequest(id, { method: 'DELETE' });
+}
