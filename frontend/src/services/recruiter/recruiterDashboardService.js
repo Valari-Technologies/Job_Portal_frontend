@@ -84,12 +84,11 @@ export function getRecruiterDashboardData() {
       };
     });
 
-  // Interviews today or upcoming
-  const todayStr = new Date().toISOString().split('T')[0];
+  // Only interviews that are on today's date (local date, not UTC) and not finished or cancelled.
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const interviewsToday = interviewsList
-    .filter(i => {
-      return i.scheduled_date === todayStr || (!i.isPast && i.status !== 'COMPLETED');
-    })
+    .filter(i => i.scheduled_date === todayStr && !['COMPLETED', 'CANCELLED', 'CANCELED'].includes(String(i.status || '').toUpperCase()))
     .slice(0, 5)
     .map(inv => {
       const cand = inv.candidate || {};
@@ -97,7 +96,7 @@ export function getRecruiterDashboardData() {
         id: String(inv.id),
         candidate_name: cand.full_name || inv.candidateName || 'Candidate',
         job_title: inv.job?.title || inv.jobTitle || 'Role',
-        time: inv.scheduled_time || '10:00 AM',
+        time: inv.scheduled_time || '',
         type: (inv.interview_type || 'ONLINE').replace('_', ' '),
         date: inv.scheduled_date
       };

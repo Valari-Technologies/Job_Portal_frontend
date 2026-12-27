@@ -126,9 +126,14 @@ export default function CandidateApplicationsPage() {
 
   const handleWithdraw = async (app) => {
     const interviewNote = app.interview && !app.interview.isPast ? ' Your scheduled interview will be cancelled.' : '';
+    const wasSelected = app.status === 'SELECTED';
     const confirmed = await showConfirm(
-      `Withdraw your application for ${app.jobTitle} at ${app.companyName}?${interviewNote} This cannot be undone, and you cannot apply to this job again.`,
-      { title: 'Withdraw application?', confirmLabel: 'Withdraw', danger: true }
+      wasSelected
+        ? `${app.companyName} has selected you for ${app.jobTitle}. Do you want to decline and give up this job?${interviewNote} This cannot be undone, and you cannot apply to this job again.`
+        : `Withdraw your application for ${app.jobTitle} at ${app.companyName}?${interviewNote} This cannot be undone, and you cannot apply to this job again.`,
+      wasSelected
+        ? { title: 'Decline this selection?', confirmLabel: 'Decline', danger: true }
+        : { title: 'Withdraw application?', confirmLabel: 'Withdraw', danger: true }
     );
     if (!confirmed) return;
     setWithdrawingId(app.id);
@@ -474,7 +479,8 @@ export default function CandidateApplicationsPage() {
           /* Applications Cards Grid: 3 cols on Desktop (Image 1), 1 col on Mobile (Image 3) */
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredApplications.map((app) => {
-              const isInterview = app.status !== 'WITHDRAWN'
+              // Once the employer has decided (selected / rejected / hired), the interview box is old news.
+              const isInterview = !['WITHDRAWN', 'SELECTED', 'ACCEPTED', 'HIRED', 'OFFER_ACCEPTED', 'REJECTED'].includes(app.status)
                 && (['INTERVIEW', 'INTERVIEW_SCHEDULED'].includes(app.status) || Boolean(app.interview));
               const isHired = ['HIRED', 'OFFER_ACCEPTED'].includes(app.status);
               // A waiting offer is answered with Accept or Decline instead.
@@ -660,7 +666,7 @@ export default function CandidateApplicationsPage() {
                             onClick={() => handleWithdraw(app)}
                             className="text-xs font-extrabold text-rose-600 hover:underline cursor-pointer disabled:opacity-50"
                           >
-                            {withdrawingId === app.id ? 'Withdrawing...' : 'Withdraw'}
+                            {withdrawingId === app.id ? 'Please wait...' : (app.status === 'SELECTED' ? 'Decline selection' : 'Withdraw')}
                           </button>
                         )}
                         <Link

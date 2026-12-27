@@ -24,7 +24,10 @@ import {
   Globe,
   Mail,
   Phone,
-  ShieldCheck
+  ShieldCheck,
+  Users,
+  GraduationCap,
+  CalendarDays
 } from 'lucide-react';
 import { formatExperience } from '../../utils/jobDisplay';
 
@@ -367,6 +370,46 @@ export default function CandidateJobDetailsPage() {
                 <span>{formatExperience(job.experienceMin, job.experienceMax)}</span>
               </p>
             </div>
+
+            {job.employmentType ? (
+              <div className="space-y-0.5">
+                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Job Type</span>
+                <p className="text-xs font-extrabold text-slate-800 flex items-center gap-1">
+                  <Briefcase className="h-3.5 w-3.5 text-slate-400" />
+                  <span>{job.employmentType}</span>
+                </p>
+              </div>
+            ) : null}
+
+            {job.openings ? (
+              <div className="space-y-0.5">
+                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Openings</span>
+                <p className="text-xs font-extrabold text-slate-800 flex items-center gap-1">
+                  <Users className="h-3.5 w-3.5 text-slate-400" />
+                  <span>{job.openings}</span>
+                </p>
+              </div>
+            ) : null}
+
+            {job.educationRequirement ? (
+              <div className="space-y-0.5">
+                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Education</span>
+                <p className="text-xs font-extrabold text-slate-800 flex items-center gap-1">
+                  <GraduationCap className="h-3.5 w-3.5 text-slate-400" />
+                  <span>{job.educationRequirement}</span>
+                </p>
+              </div>
+            ) : null}
+
+            {job.applicationDeadline ? (
+              <div className="space-y-0.5">
+                <span className="text-[10px] font-extrabold text-slate-400 uppercase tracking-wider">Apply By</span>
+                <p className="text-xs font-extrabold text-slate-800 flex items-center gap-1">
+                  <CalendarDays className="h-3.5 w-3.5 text-slate-400" />
+                  <span>{new Date(`${job.applicationDeadline}T00:00:00`).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                </p>
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -408,6 +451,20 @@ export default function CandidateJobDetailsPage() {
                   <li key={idx}>{req}</li>
                 ))}
               </ul>
+            </div>
+          )}
+
+          {/* Benefits & Perks */}
+          {job.benefits && job.benefits.length > 0 && (
+            <div className="space-y-2 pt-4 border-t border-slate-150">
+              <h3 className="text-base font-black text-slate-900">Benefits &amp; Perks</h3>
+              <div className="flex flex-wrap gap-2 pt-1">
+                {job.benefits.map((benefit, idx) => (
+                  <span key={idx} className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-black">
+                    {benefit}
+                  </span>
+                ))}
+              </div>
             </div>
           )}
 
