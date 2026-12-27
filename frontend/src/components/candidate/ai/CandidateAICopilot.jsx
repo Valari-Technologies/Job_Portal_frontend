@@ -6,16 +6,20 @@ import {
   RotateCcw, ArrowRight, AlertCircle, Loader2,
   ArrowLeft, Paperclip
 } from 'lucide-react';
-import { sendAICopilotMessage } from '../../../services/candidate/candidateAiCopilotService';
+import {
+  sendAICopilotMessage, startMockInterview, reviewMockAnswer, summariseMockInterview, applyPlannedJob
+} from '../../../services/candidate/candidateAiCopilotService';
 import { uploadCandidateResume } from '../../../services/candidate/candidateResumeService';
 
 const INITIAL_WELCOME_MESSAGES = [
   {
     id: 'initial_welcome',
     sender: 'ai',
-    text: "👋 Hi! I'm **Nexiv**, your AI Career Copilot. I can find jobs and explain how you match them, apply when you confirm, track your applications, interviews and offers, and answer career questions.",
+    text: "👋 Hi! I'm **Nexiv**, your AI Career Copilot. I can find jobs and explain how you match them, apply when you confirm, track your applications, interviews and offers, and answer career questions. I can also run a practice interview, and you can write to me in English, Tamil or Tanglish.",
     quickActions: [
       "Recommend jobs matching my skills",
+      "Practice a mock interview",
+      "Apply to 3 jobs for me",
       "When is my interview?",
       "Upload Resume",
       "Track my applications",
@@ -46,6 +50,12 @@ export default function CandidateAICopilot() {
   const [pendingConfirmJob, setPendingConfirmJob] = useState(null);
   const [pendingResumeJob, setPendingResumeJob] = useState(null);
   const [isUploadingResume, setIsUploadingResume] = useState(false);
+  // A practice interview in progress: { job, questions, index, rounds }. Kept only in this window.
+  const [interview, setInterview] = useState(null);
+  const interviewRef = useRef(null);
+  // An apply plan waiting for the candidate: { jobs: [{..., included, note}], resume, aiNotes, phase, done }.
+  const [plan, setPlan] = useState(null);
+  const stopRef = useRef(false);
 
   // In-memory messages state (starts fresh on login / visit / leave)
   const [messages, setMessages] = useState(INITIAL_WELCOME_MESSAGES);
@@ -79,9 +89,170 @@ export default function CandidateAICopilot() {
     }
   }, [isOpen]);
 
+  const addAiMessage = (text, quickActions = []) => {
+    setMessages(prev => [...prev, { id: `ai_${Date.now()}_${Math.random()}`, sender: 'ai', text, quickActions }]);
+  };
+
+  const updateInterview = (next) => {
+    interviewRef.current = next;
+    setInterview(next);
+  };
+
+  // An answer is only valid in the same way the server accepts it.
+  const answerOk = (q, value) => {
+    const text = String(value ?? '').trim();
+    if (!text) return false;
+    if (q.type === 'YES_NO') return text === 'YES' || text === 'NO';
+    if (q.type === 'NUMBER') return Number.isFinite(Number(text)) && Number(text) >= 0;
+    return true;
+  };
+  const unansweredCount = (p) => p
+    ? p.jobs.filter(j => j.included).reduce(
+        (sum, j) => sum + (j.questions || []).filter(q => !answerOk(q, j.answers?.[q.id])).length, 0)
+    : 0;
+  const setAnswer = (jobId, questionId, value) => {
+    setPlan(prev => prev && ({
+      ...prev,
+      jobs: prev.jobs.map(j => (j.id === jobId ? { ...j, answers: { ...(j.answers || {}), [questionId]: value } } : j))
+    }));
+  };
+
+  const updatePlanJob = (id, change) => {
+    setPlan(prev => prev && ({ ...prev, jobs: prev.jobs.map(j => (j.id === id ? { ...j, ...change } : j)) }));
+  };
+
+  // Applies the approved jobs one by one, so Stop works between jobs.
+  const runPlan = async () => {
+    if (!plan || plan.phase !== 'review') return;
+    const chosen = plan.jobs.filter(j => j.included);
+    if (!chosen.length || unansweredCount(plan) > 0) return;
+    stopRef.current = false;
+    setPlan({ ...plan, phase: 'running', done: 0 });
+    const applied = [];
+    const skipped = [];
+    let stopped = false;
+    for (let i = 0; i < chosen.length; i += 1) {
+      if (stopRef.current) { stopped = true; break; }
+      const job = chosen[i];
+      try {
+        const res = await applyPlannedJob(job.id, job.note, job.questions?.length ? job.answers : undefined);
+        if (res.status === 'APPLIED') applied.push(job);
+        else skipped.push(`${job.title}: ${res.message || 'not sent'}`);
+      } catch (err) {
+        skipped.push(`${job.title}: ${err.message}`);
+      }
+      setPlan(prev => prev && ({ ...prev, done: i + 1 }));
+    }
+    const notSent = chosen.length - applied.length - skipped.length;
+    const lines = [applied.length ? `✅ **Applied to ${applied.length} job(s)**` : '**No application was sent.**'];
+    applied.forEach(j => lines.push(`• ${j.title} at ${j.company}`));
+    if (skipped.length) {
+      lines.push('', `⚠️ **Skipped ${skipped.length}**`);
+      skipped.forEach(t => lines.push(`• ${t}`));
+    }
+    if (stopped && notSent > 0) lines.push('', `You stopped me, so ${notSent} job(s) were not sent.`);
+    lines.push('', 'You can follow each one in your Applications tab.');
+    setPlan(null);
+    addAiMessage(lines.join('\n'), ['Track my applications', 'Recommend jobs matching my skills']);
+  };
+
+  const INTERVIEW_CHIPS = ['Skip question', 'End interview'];
+
+  const askQuestion = (state) => {
+    const total = state.questions.length;
+    addAiMessage(`**Question ${state.index + 1} of ${total}**\n${state.questions[state.index]}`, INTERVIEW_CHIPS);
+  };
+
+  const beginInterview = async (jobId) => {
+    if (interviewRef.current) return;
+    setIsTyping(true);
+    try {
+      const data = await startMockInterview(jobId);
+      const state = { job: data.job, questions: data.questions, index: 0, rounds: [] };
+      updateInterview(state);
+      addAiMessage(
+        `🎤 **Practice interview: ${data.job.title}** at ${data.job.company}\n` +
+        `${data.questions.length} questions, one by one. Type your answer, or skip a question. This is only practice.` +
+        (data.ai ? '' : '\n\nThese are standard questions built from the job skills, because the AI is busy right now. Feedback may not be available.')
+      );
+      askQuestion(state);
+    } catch (err) {
+      addAiMessage(`⚠️ ${err.message}`, ['Recommend jobs matching my skills']);
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
+  const finishInterview = async (state) => {
+    updateInterview(null);
+    const answered = state.rounds.some(r => !r.skipped);
+    if (!state.rounds.length || !answered) {
+      addAiMessage('Practice stopped. You can start another one anytime.', ['Practice a mock interview', 'Recommend jobs matching my skills']);
+      return;
+    }
+    setIsTyping(true);
+    try {
+      const data = await summariseMockInterview(state.job.id, state.rounds);
+      addAiMessage(data.summary, ['Practice a mock interview', 'Recommend jobs matching my skills']);
+    } catch (err) {
+      addAiMessage(`⚠️ ${err.message}`, ['Practice a mock interview']);
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
+  const nextStep = async (state) => {
+    if (state.index + 1 >= state.questions.length) {
+      await finishInterview(state);
+      return;
+    }
+    const next = { ...state, index: state.index + 1 };
+    updateInterview(next);
+    askQuestion(next);
+  };
+
+  const handleInterviewInput = async (text) => {
+    const state = interviewRef.current;
+    if (!state) return;
+    setMessages(prev => [...prev, { id: `user_${Date.now()}`, sender: 'user', text }]);
+
+    if (/^(end|stop|quit|exit)( interview)?$/i.test(text)) {
+      await finishInterview(state);
+      return;
+    }
+    const question = state.questions[state.index];
+    if (/^skip( question)?$/i.test(text)) {
+      await nextStep({ ...state, rounds: [...state.rounds, { question, answer: '', score: null, skipped: true }] });
+      return;
+    }
+
+    setIsTyping(true);
+    try {
+      const review = await reviewMockAnswer(state.job.id, question, text);
+      const lines = [`**Score: ${review.score}/5**`];
+      if (review.good) lines.push(`✅ ${review.good}`);
+      if (review.improve) lines.push(`📌 ${review.improve}`);
+      addAiMessage(lines.join('\n'));
+      setIsTyping(false);
+      await nextStep({ ...state, rounds: [...state.rounds, { question, answer: text, score: review.score, skipped: false }] });
+    } catch (err) {
+      // The same question stays open, so the candidate can try again or skip.
+      addAiMessage(`⚠️ ${err.message}`, INTERVIEW_CHIPS);
+    } finally {
+      setIsTyping(false);
+    }
+  };
+
   const handleSendMessage = async (customText = null, action = null, targetJobId = null) => {
     const textToSend = customText || inputMessage.trim();
     if (!textToSend && !action) return;
+
+    // While a practice interview is running, what the candidate types is the answer.
+    if (interviewRef.current && !action) {
+      if (!customText) setInputMessage('');
+      await handleInterviewInput(textToSend);
+      return;
+    }
 
     if (!customText && !action) {
       setInputMessage('');
@@ -140,6 +311,19 @@ export default function CandidateAICopilot() {
       }
 
       setMessages(prev => [...prev, aiMsg]);
+      if (response.apply_plan?.jobs?.length) {
+        setPlan({
+          jobs: response.apply_plan.jobs.map(j => ({ ...j, included: true, note: j.note || '', answers: {} })),
+          resume: response.apply_plan.resume,
+          aiNotes: response.apply_plan.ai_notes,
+          phase: 'review',
+          done: 0
+        });
+      }
+      if (response.start_mock_interview?.id) {
+        setIsTyping(false);
+        await beginInterview(response.start_mock_interview.id);
+      }
     } catch (err) {
       const errorMsg = {
         id: `err_${Date.now()}`,
@@ -182,6 +366,9 @@ export default function CandidateAICopilot() {
     shownJobIdsRef.current = [];
     setPendingConfirmJob(null);
     setPendingResumeJob(null);
+    updateInterview(null);
+    stopRef.current = true;
+    setPlan(null);
   };
 
   const handleTriggerResumeUpload = () => {
@@ -411,13 +598,23 @@ export default function CandidateAICopilot() {
 
                           {/* Action Button */}
                           <div className="pt-1.5 flex items-center justify-between border-t border-slate-100">
-                            <button
-                              type="button"
-                              onClick={() => navigate(`/candidate/jobs/${job.id}`)}
-                              className="text-[11px] font-bold text-slate-500 hover:text-slate-800 transition-colors"
-                            >
-                              View details
-                            </button>
+                            <div className="flex items-center gap-3">
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/candidate/jobs/${job.id}`)}
+                                className="text-[11px] font-bold text-slate-500 hover:text-slate-800 transition-colors"
+                              >
+                                View details
+                              </button>
+                              <button
+                                type="button"
+                                disabled={isTyping || !!interview}
+                                onClick={() => beginInterview(job.id)}
+                                className="text-[11px] font-bold text-[#3B00FF] hover:underline disabled:opacity-40 disabled:no-underline"
+                              >
+                                Practice interview
+                              </button>
+                            </div>
 
                             {job.already_applied ? (
                               <span className="flex items-center gap-1 text-[11px] font-black text-emerald-600">
@@ -556,6 +753,148 @@ export default function CandidateAICopilot() {
               </div>
             )}
 
+            {/* APPLY PLAN: nothing is sent until the candidate approves */}
+            {plan && (
+              <div className="mt-2 rounded-2xl border-2 border-[#3B00FF]/30 bg-indigo-50/70 p-4 space-y-3 animate-fadeIn">
+                <div>
+                  <h5 className="text-xs font-black text-slate-900">Apply plan</h5>
+                  <p className="text-[11px] font-medium text-slate-600 mt-0.5">
+                    {plan.resume ? <>Your resume <strong className="font-bold text-slate-900">{plan.resume}</strong> will be sent. </> : null}
+                    Untick a job to skip it. You can edit each note.
+                  </p>
+                  {!plan.aiNotes && (
+                    <p className="text-[11px] font-bold text-amber-700 mt-1">The AI is busy, so the notes are empty. You can write them or send without one.</p>
+                  )}
+                </div>
+
+                <div className="space-y-2.5">
+                  {plan.jobs.map((job) => (
+                    <div key={job.id} className={`rounded-xl border bg-white p-3 space-y-2 ${job.included ? 'border-slate-200' : 'border-slate-200 opacity-50'}`}>
+                      <label className="flex items-start gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={job.included}
+                          disabled={plan.phase === 'running'}
+                          onChange={(e) => updatePlanJob(job.id, { included: e.target.checked })}
+                          className="mt-0.5 h-3.5 w-3.5 accent-[#3B00FF]"
+                        />
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-xs font-black text-slate-900 leading-snug">{job.title}</span>
+                          <span className="block text-[11px] font-bold text-slate-500">{job.company} • {job.location}</span>
+                        </span>
+                        {job.match !== null && job.match !== undefined && (
+                          <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md shrink-0">
+                            {job.match}% match
+                          </span>
+                        )}
+                      </label>
+                      {job.included && job.questions?.length > 0 && (
+                        <div className="rounded-lg border border-amber-200 bg-amber-50/60 p-2.5 space-y-2">
+                          <p className="text-[11px] font-black text-amber-800">
+                            The employer asks {job.questions.length} question(s). Please answer them yourself.
+                          </p>
+                          {job.questions.map((q) => (
+                            <div key={q.id} className="space-y-1">
+                              <p className="text-[11px] font-bold text-slate-700">{q.text}</p>
+                              {q.type === 'YES_NO' ? (
+                                <div className="flex gap-1.5">
+                                  {[['YES', 'Yes'], ['NO', 'No']].map(([value, label]) => (
+                                    <button
+                                      key={value}
+                                      type="button"
+                                      disabled={plan.phase === 'running'}
+                                      aria-pressed={job.answers?.[q.id] === value}
+                                      onClick={() => setAnswer(job.id, q.id, value)}
+                                      className={`flex-1 rounded-lg border py-1.5 text-[11px] font-black cursor-pointer transition-colors ${
+                                        job.answers?.[q.id] === value
+                                          ? 'border-[#3B00FF] bg-indigo-50 text-[#3B00FF]'
+                                          : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300'
+                                      }`}
+                                    >
+                                      {label}
+                                    </button>
+                                  ))}
+                                </div>
+                              ) : (
+                                <input
+                                  type={q.type === 'NUMBER' ? 'number' : 'text'}
+                                  min={q.type === 'NUMBER' ? 0 : undefined}
+                                  step="any"
+                                  maxLength={500}
+                                  disabled={plan.phase === 'running'}
+                                  value={job.answers?.[q.id] || ''}
+                                  onChange={(e) => setAnswer(job.id, q.id, e.target.value)}
+                                  aria-label={q.text}
+                                  className="w-full rounded-lg border border-slate-200 bg-white p-2 text-[11px] font-medium text-slate-800 focus:border-[#3B00FF] focus:outline-none"
+                                />
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                      {job.included && (
+                        <textarea
+                          rows={3}
+                          maxLength={600}
+                          value={job.note}
+                          disabled={plan.phase === 'running'}
+                          onChange={(e) => updatePlanJob(job.id, { note: e.target.value })}
+                          placeholder="Note to the recruiter (optional)"
+                          className="w-full rounded-lg border border-slate-200 bg-white p-2 text-[11px] font-medium text-slate-800 focus:border-[#3B00FF] focus:outline-none placeholder-slate-400"
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+
+                {plan.aiNotes && plan.phase === 'review' && (
+                  <p className="text-[11px] font-medium text-slate-500">
+                    Notes are written by Nexiv from your resume. Please check that they are true before you approve.
+                  </p>
+                )}
+
+                {plan.phase === 'review' && unansweredCount(plan) > 0 && (
+                  <p className="text-[11px] font-bold text-amber-700">
+                    Answer {unansweredCount(plan)} more question(s), or untick that job, to continue.
+                  </p>
+                )}
+
+                {plan.phase === 'review' ? (
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setPlan(null)}
+                      className="flex-1 rounded-xl border border-slate-300 bg-white py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!plan.jobs.some(j => j.included) || unansweredCount(plan) > 0}
+                      onClick={runPlan}
+                      className="flex-1 rounded-xl bg-[#3B00FF] py-1.5 text-xs font-black text-white hover:bg-indigo-700 shadow-xs disabled:opacity-40"
+                    >
+                      Approve and apply to {plan.jobs.filter(j => j.included).length}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between gap-2 pt-1">
+                    <span className="flex items-center gap-1.5 text-xs font-bold text-slate-700">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-[#3B00FF]" />
+                      Applying {Math.min(plan.done + 1, plan.jobs.filter(j => j.included).length)} of {plan.jobs.filter(j => j.included).length}...
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => { stopRef.current = true; }}
+                      className="rounded-xl border border-red-300 bg-white px-3 py-1.5 text-xs font-bold text-red-600 hover:bg-red-50"
+                    >
+                      Stop
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
             <div ref={messagesEndRef} />
           </div>
 
@@ -587,15 +926,16 @@ export default function CandidateAICopilot() {
               </button>
               <input
                 type="text"
-                placeholder="Ask Nexiv to find or apply for jobs..."
+                placeholder={interview ? 'Type your answer...' : 'Ask Nexiv to find or apply for jobs...'}
+                maxLength={interview ? 1500 : undefined}
                 value={inputMessage}
-                disabled={isTyping || isUploadingResume}
+                disabled={isTyping || isUploadingResume || plan?.phase === 'running'}
                 onChange={(e) => setInputMessage(e.target.value)}
                 className="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-800 placeholder:text-slate-400 focus:border-[#3B00FF] focus:bg-white focus:outline-none transition-colors"
               />
               <button
                 type="submit"
-                disabled={!inputMessage.trim() || isTyping || isUploadingResume}
+                disabled={!inputMessage.trim() || isTyping || isUploadingResume || plan?.phase === 'running'}
                 aria-label="Send message"
                 className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#3B00FF] text-white hover:bg-indigo-700 disabled:opacity-40 transition-colors shrink-0 cursor-pointer shadow-xs"
               >

@@ -6,7 +6,8 @@ import ProfileCompletionRequiredModal from '../../components/candidate/jobs/Prof
 import CustomDropdown from '../../components/shared/CustomDropdown';
 import { getCandidateJobDetails, applyCandidateJob } from '../../services/candidate/candidateJobsService';
 import { getCandidateResumes } from '../../services/candidate/candidateApplicationsService';
-import { ArrowLeft, MoreVertical, FileText, ExternalLink, ArrowRight, AlertCircle, CheckCircle2, Upload } from 'lucide-react';
+import { draftFitNote } from '../../services/candidate/candidateAiCopilotService';
+import { Sparkles, Loader2, ArrowLeft, MoreVertical, FileText, ExternalLink, ArrowRight, AlertCircle, CheckCircle2, Upload } from 'lucide-react';
 
 export default function CandidateQuickApplyPage() {
   const { jobId } = useParams();
@@ -19,6 +20,8 @@ export default function CandidateQuickApplyPage() {
   const [currentCtc, setCurrentCtc] = useState('');
   const [noticePeriod, setNoticePeriod] = useState('');
   const [candidateNote, setCandidateNote] = useState('');
+  // The Nexiv draft: the text it replaced, so the candidate can undo, and any problem getting one.
+  const [draftState, setDraftState] = useState({ loading: false, error: '', previous: null });
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -70,6 +73,23 @@ export default function CandidateQuickApplyPage() {
     loadData();
     return () => { isMounted = false; };
   }, [jobId, urlResumeId]);
+
+  const handleWriteDraft = async () => {
+    if (!job || draftState.loading) return;
+    setDraftState({ loading: true, error: '', previous: null });
+    try {
+      const note = await draftFitNote(job.id, selectedResumeId);
+      setDraftState({ loading: false, error: '', previous: candidateNote });
+      setCandidateNote(note);
+    } catch (err) {
+      setDraftState({ loading: false, error: err.message || "I couldn't write a draft. Please try again.", previous: null });
+    }
+  };
+
+  const handleUndoDraft = () => {
+    setCandidateNote(draftState.previous || '');
+    setDraftState({ loading: false, error: '', previous: null });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -342,16 +362,40 @@ export default function CandidateQuickApplyPage() {
                 <label htmlFor="fit_note" className="text-xs font-black text-slate-700">
                   Why are you a good fit for this role?
                 </label>
-                <span className="text-[11px] font-bold text-slate-400">(Optional)</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-bold text-slate-400">(Optional)</span>
+                  <button
+                    type="button"
+                    onClick={handleWriteDraft}
+                    disabled={draftState.loading || isSubmitting}
+                    className="flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-bold text-[#3B00FF] hover:bg-indigo-50 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {draftState.loading
+                      ? <Loader2 className="h-3 w-3 animate-spin" />
+                      : <Sparkles className="h-3 w-3" />}
+                    {draftState.loading ? 'Writing...' : 'Write a draft'}
+                  </button>
+                </div>
               </div>
               <textarea
                 id="fit_note"
                 rows={4}
                 value={candidateNote}
-                onChange={(e) => setCandidateNote(e.target.value)}
+                onChange={(e) => { setCandidateNote(e.target.value); if (draftState.previous !== null) setDraftState({ loading: false, error: '', previous: null }); }}
                 placeholder="Write a short note..."
                 className="w-full rounded-xl border border-slate-200 bg-white p-3.5 text-xs font-medium text-slate-800 focus:border-[#3B00FF] focus:outline-none placeholder-slate-400"
               />
+              {draftState.error && (
+                <p className="text-[11px] font-bold text-red-600">{draftState.error}</p>
+              )}
+              {draftState.previous !== null && (
+                <p className="text-[11px] font-medium text-slate-500">
+                  Written by Nexiv from your resume. Please read it and fix anything that is not true before you apply.{' '}
+                  <button type="button" onClick={handleUndoDraft} className="font-bold text-[#3B00FF] hover:underline cursor-pointer">
+                    Undo
+                  </button>
+                </p>
+              )}
             </div>
           </div>
 
