@@ -293,7 +293,7 @@ export async function loginWithGoogle({ token, expectedRole, rememberMe = true }
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({ token, expected_role: expectedRole || '' }),
         signal: controller.signal,
       });
     } finally {

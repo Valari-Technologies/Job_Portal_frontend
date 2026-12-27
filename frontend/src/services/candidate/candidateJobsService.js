@@ -194,7 +194,6 @@ export function normalizeJobRecord(raw, appliedJobIds = null) {
     applicationDeadline: deadlineDateStr,
     isDeadlinePassed,
     isExpired,
-    isFeatured: Boolean(raw.is_featured),
     match: normalizeMatch(raw.match),
     status: isExpired ? 'EXPIRED' : (raw.status || 'PUBLISHED'),
     skills: skillsList,

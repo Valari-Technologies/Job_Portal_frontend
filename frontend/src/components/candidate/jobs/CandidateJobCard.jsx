@@ -107,7 +107,6 @@ export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
 
             <div className="space-y-0.5 min-w-0 flex-1">
               <h3 className="text-base font-black text-slate-900 leading-snug group-hover:text-[#3B00FF] transition-colors truncate">
-                {job.isFeatured && <span className="mr-1.5 inline-block align-middle px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-black border border-amber-200">Featured</span>}
                 {job.title}
               </h3>
               <button
@@ -237,7 +236,6 @@ export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
 
             <div className="space-y-0.5 min-w-0 flex-1">
               <h3 className="text-sm font-black text-slate-900 leading-snug group-hover:text-[#3B00FF] transition-colors truncate">
-                {job.isFeatured && <span className="mr-1.5 inline-block align-middle px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 text-[10px] font-black border border-amber-200">Featured</span>}
                 {job.title}
               </h3>
               <button
