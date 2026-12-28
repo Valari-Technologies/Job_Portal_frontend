@@ -46,6 +46,24 @@ import {
   Target
 } from 'lucide-react';
 
+const RESUME_EXTENSIONS = ['.pdf', '.doc', '.docx'];
+const RESUME_MAX_BYTES = 10 * 1024 * 1024;
+
+// Why a chosen or dropped file cannot be used as a resume, or '' when it can.
+function getResumeFileProblem(file) {
+  const name = String(file?.name || '').toLowerCase();
+  if (!RESUME_EXTENSIONS.some(ext => name.endsWith(ext))) {
+    return 'Only PDF, DOC or DOCX files can be uploaded as a resume.';
+  }
+  if (file.size > RESUME_MAX_BYTES) {
+    return 'This file is larger than 10MB. Please choose a smaller resume.';
+  }
+  if (file.size === 0) {
+    return 'This file is empty. Please choose another resume.';
+  }
+  return '';
+}
+
 export default function CandidateResumePage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -101,6 +119,7 @@ export default function CandidateResumePage() {
   const [isUploading, setIsUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [uploadError, setUploadError] = useState(null);
+  const uploadNameTypedRef = useRef(false);
   const fileInputRef = useRef(null);
 
   // Edit Structured Resume Modal State
@@ -115,6 +134,22 @@ export default function CandidateResumePage() {
     setToastMessage(msg);
     setTimeout(() => setToastMessage(''), 3500);
   };
+
+  // Escape closes whichever modal is open, but not while it is busy saving, deleting or uploading.
+  useEffect(() => {
+    const handleModalEscape = (e) => {
+      if (e.key !== 'Escape') return;
+      if (isEditModalOpen) {
+        if (!isSavingEdit) setIsEditModalOpen(false);
+      } else if (isUploadModalOpen) {
+        if (!isUploading) setIsUploadModalOpen(false);
+      } else if (resumeToDelete) {
+        if (!isDeletingResume) setResumeToDelete(null);
+      }
+    };
+    document.addEventListener('keydown', handleModalEscape);
+    return () => document.removeEventListener('keydown', handleModalEscape);
+  }, [isEditModalOpen, isSavingEdit, isUploadModalOpen, isUploading, resumeToDelete, isDeletingResume]);
 
   // Close dropdowns on outside click or Escape
   useEffect(() => {
@@ -660,11 +695,16 @@ export default function CandidateResumePage() {
   // Action: File Upload Selection / Drag Drop
   const handleFileChange = (file) => {
     if (!file) return;
+    const problem = getResumeFileProblem(file);
+    if (problem) {
+      setUploadError(problem);
+      return;
+    }
     setUploadError(null);
     setSelectedUploadFile(file);
-    if (!uploadDisplayName) {
-      const defaultName = file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' ');
-      setUploadDisplayName(defaultName);
+    // A name the candidate typed stays; otherwise the name follows the file they picked.
+    if (!uploadNameTypedRef.current) {
+      setUploadDisplayName(file.name.replace(/\.[^/.]+$/, '').replace(/_/g, ' '));
     }
   };
 
@@ -690,8 +730,9 @@ export default function CandidateResumePage() {
     // Immediately clear previous preview & AI analysis during upload
     setAnalysis(null);
 
+    let progressTimer = null;
     try {
-      const progressTimer = setInterval(() => {
+      progressTimer = setInterval(() => {
         setUploadProgress(prev => (prev < 85 ? prev + 25 : prev));
       }, 80);
 
@@ -703,10 +744,17 @@ export default function CandidateResumePage() {
         displayName: uploadDisplayName,
         setAsDefault: setAsDefaultUpload,
         candidateName: candidateDisplayName,
-        contactInfo: profile?.email ? `${profile.email}${profile?.phone ? ` • ${profile.phone}` : ''} • Tamil Nadu, India` : undefined
+        contactInfo: profile?.email ? `${profile.email}${profile?.phone ? ` • ${profile.phone}` : ''}` : undefined
       });
 
       clearInterval(progressTimer);
+      progressTimer = null;
+
+      if (!res?.success) {
+        setUploadProgress(0);
+        setUploadError(res?.message || 'Upload failed. Please try again.');
+        return;
+      }
       setUploadProgress(100);
 
       if (res.success) {
@@ -746,8 +794,10 @@ export default function CandidateResumePage() {
       }
     } catch (err) {
       console.error('Upload failed:', err);
+      setUploadProgress(0);
       setUploadError(err.message || 'Upload failed. Please check file format and retry.');
     } finally {
+      if (progressTimer) clearInterval(progressTimer);
       setIsUploading(false);
     }
   };
@@ -1035,6 +1085,7 @@ export default function CandidateResumePage() {
                     onClick={() => {
                       setUploadError(null);
                       setSelectedUploadFile(null);
+                      uploadNameTypedRef.current = false;
                       setIsUploadModalOpen(true);
                     }}
                     className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer"
@@ -1782,7 +1833,10 @@ export default function CandidateResumePage() {
                 <input
                   type="file"
                   ref={fileInputRef}
-                  onChange={(e) => e.target.files?.[0] && handleFileChange(e.target.files[0])}
+                  onChange={(e) => {
+                    if (e.target.files?.[0]) handleFileChange(e.target.files[0]);
+                    e.target.value = '';
+                  }}
                   accept=".pdf,.docx,.doc"
                   className="hidden"
                 />
@@ -1812,7 +1866,7 @@ export default function CandidateResumePage() {
                       <p className="text-sm font-black text-slate-900">Drag & drop your resume file here</p>
                       <p className="text-xs font-semibold text-slate-500">or click to browse local files</p>
                     </div>
-                    <p className="text-[11px] text-slate-400 font-medium">Supported formats: PDF, DOCX (Max 5MB)</p>
+                    <p className="text-[11px] text-slate-400 font-medium">Supported formats: PDF, DOC, DOCX (Max 10MB)</p>
                   </div>
                 )}
               </div>
@@ -1826,7 +1880,10 @@ export default function CandidateResumePage() {
                   type="text"
                   placeholder="e.g. Senior Designer Base Resume 2026"
                   value={uploadDisplayName}
-                  onChange={(e) => setUploadDisplayName(e.target.value)}
+                  onChange={(e) => {
+                    uploadNameTypedRef.current = e.target.value !== '';
+                    setUploadDisplayName(e.target.value);
+                  }}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#3B00FF] bg-white"
                 />
               </div>

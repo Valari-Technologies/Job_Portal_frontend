@@ -40,6 +40,52 @@ import {
 
 const WELCOME_SECONDS = 10;
 
+const LINK_PATTERN = /^(https?:\/\/)?[^\s/?#]+\.[^\s]{2,}$/i;
+const PHONE_PATTERN = /^(\+?91|0)?[6-9]\d{9}$/;
+
+const filled = (value) => String(value ?? '').trim() !== '';
+
+// The first thing wrong with a form, in words the candidate can act on. '' means it can be saved.
+function personalProblem(form, savedPhone) {
+  if (!filled(form.fullName)) return 'Full name is required.';
+  const phone = String(form.phone || '').replace(/[\s\-()]/g, '');
+  if (phone && phone !== String(savedPhone || '').replace(/[\s\-()]/g, '') && !PHONE_PATTERN.test(phone)) {
+    return 'Enter a valid 10-digit mobile number, for example 9876543210 or +91 9876543210.';
+  }
+  return '';
+}
+
+function experienceProblem(rows) {
+  for (const [i, row] of rows.entries()) {
+    const any = [row.roleTitle, row.companyName, row.period, row.location, row.description].some(filled);
+    if (!any) return `Experience ${i + 1} is empty. Fill it in or remove it.`;
+    if (!filled(row.roleTitle)) return `Experience ${i + 1}: enter the role title.`;
+    if (!filled(row.companyName)) return `Experience ${i + 1}: enter the company name.`;
+  }
+  return '';
+}
+
+function educationProblem(education, certifications) {
+  for (const [i, row] of education.entries()) {
+    if (![row.degree, row.institution, row.period].some(filled)) return `Education ${i + 1} is empty. Fill it in or remove it.`;
+    if (!filled(row.degree)) return `Education ${i + 1}: enter the degree or qualification.`;
+    if (!filled(row.institution)) return `Education ${i + 1}: enter the institution.`;
+  }
+  for (const [i, row] of certifications.entries()) {
+    if (![row.title, row.issuedYear].some(filled)) return `Certification ${i + 1} is empty. Fill it in or remove it.`;
+    if (!filled(row.title)) return `Certification ${i + 1}: enter the certification title.`;
+  }
+  return '';
+}
+
+function linksProblem(links) {
+  for (const [key, label] of [['github', 'GitHub'], ['linkedin', 'LinkedIn'], ['portfolio', 'Portfolio']]) {
+    const value = String(links[key] || '').trim();
+    if (value && !LINK_PATTERN.test(value)) return `The ${label} link is not a valid web address, for example https://example.com.`;
+  }
+  return '';
+}
+
 export default function CandidateProfilePage() {
   const navigate = useNavigate();
   // Set when the candidate has just finished choosing their field. Shown for a few seconds, then it hides itself.
@@ -97,6 +143,7 @@ export default function CandidateProfilePage() {
   });
 
   const [isSaving, setIsSaving] = useState(false);
+  const [formError, setFormError] = useState('');
   const [toastMessage, setToastMessage] = useState('');
 
   const triggerToast = (msg) => {
@@ -188,8 +235,27 @@ export default function CandidateProfilePage() {
   const handleOpenEditModal = (tab = 'personal') => {
     if (profile) initEditForms(profile);
     setActiveEditTab(tab);
+    setFormError('');
     setIsEditModalOpen(true);
   };
+
+  const closeEditModal = () => {
+    setFormError('');
+    setIsEditModalOpen(false);
+  };
+
+  // Escape closes the edit window, but not while a save is in progress.
+  useEffect(() => {
+    if (!isEditModalOpen) return undefined;
+    const handleEscape = (e) => {
+      if (e.key === 'Escape' && !isSaving && !showCropModal) {
+        setFormError('');
+        setIsEditModalOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [isEditModalOpen, isSaving, showCropModal]);
 
   // Takes the candidate to the place where a missing section or a tip is fixed.
   const openSection = (key) => {
@@ -293,6 +359,9 @@ export default function CandidateProfilePage() {
 
   // Save Personal Details Form
   const handleSavePersonal = async () => {
+    const problem = personalProblem(personalForm, profile?.phone);
+    if (problem) { setFormError(problem); return; }
+    setFormError('');
     setIsSaving(true);
     try {
       const locParts = [];
@@ -311,10 +380,12 @@ export default function CandidateProfilePage() {
         setProfile(res.profile);
         refreshProfile(); // Sync name and info globally across Candidate pages
         triggerToast('Personal details updated!');
+      } else {
+        setFormError(res.message || 'Could not update personal details. Please try again.');
       }
     } catch (err) {
       console.error('Error saving profile:', err);
-      triggerToast('Failed to update personal details.');
+      setFormError('Could not update personal details. Please check your connection and try again.');
     } finally {
       setIsSaving(false);
     }
@@ -322,6 +393,7 @@ export default function CandidateProfilePage() {
 
   // Save Skills Form
   const handleSaveSkills = async () => {
+    setFormError('');
     setIsSaving(true);
     try {
       const langs = skillsForm.languagesStr.split(',').map(s => s.trim()).filter(Boolean);
@@ -332,10 +404,12 @@ export default function CandidateProfilePage() {
         setProfile(res.profile);
         refreshProfile();
         triggerToast('Skills & Technologies updated!');
+      } else {
+        setFormError(res.message || 'Could not update skills. Please try again.');
       }
     } catch (err) {
       console.error('Error saving skills:', err);
-      triggerToast('Failed to update skills.');
+      setFormError('Could not update skills. Please check your connection and try again.');
     } finally {
       setIsSaving(false);
     }
@@ -343,6 +417,9 @@ export default function CandidateProfilePage() {
 
   // Save Experience Form
   const handleSaveExperience = async () => {
+    const problem = experienceProblem(experiencesForm);
+    if (problem) { setFormError(problem); return; }
+    setFormError('');
     setIsSaving(true);
     try {
       const res = await updateCandidateExperience(experiencesForm);
@@ -350,10 +427,12 @@ export default function CandidateProfilePage() {
         setProfile(res.profile);
         refreshProfile();
         triggerToast('Experience timeline updated!');
+      } else {
+        setFormError(res.message || 'Could not update experience. Please try again.');
       }
     } catch (err) {
       console.error('Error saving experience:', err);
-      triggerToast('Failed to update experience.');
+      setFormError('Could not update experience. Please check your connection and try again.');
     } finally {
       setIsSaving(false);
     }
@@ -361,19 +440,27 @@ export default function CandidateProfilePage() {
 
   // Save Education & Certifications
   const handleSaveEduCert = async () => {
+    const problem = educationProblem(educationForm, certificationsForm);
+    if (problem) { setFormError(problem); return; }
+    setFormError('');
     setIsSaving(true);
     try {
-      await Promise.all([
+      const results = await Promise.all([
         updateCandidateEducation(educationForm),
         updateCandidateCertifications(certificationsForm)
       ]);
+      const failed = results.find((r) => !r?.success);
+      if (failed) {
+        setFormError(failed.message || 'Could not update education or certifications. Please try again.');
+        return;
+      }
       const updated = await getCandidateProfile();
       setProfile(updated);
       refreshProfile();
       triggerToast('Education & Certifications updated!');
     } catch (err) {
       console.error('Error saving education/certifications:', err);
-      triggerToast('Failed to update education or certifications.');
+      setFormError('Could not update education or certifications. Please check your connection and try again.');
     } finally {
       setIsSaving(false);
     }
@@ -381,6 +468,9 @@ export default function CandidateProfilePage() {
 
   // Save Links & Preferences
   const handleSaveLinks = async () => {
+    const problem = linksProblem(linksForm);
+    if (problem) { setFormError(problem); return; }
+    setFormError('');
     setIsSaving(true);
     try {
       const res = await updateCandidateLinks(linksForm);
@@ -388,10 +478,12 @@ export default function CandidateProfilePage() {
         setProfile(res.profile);
         refreshProfile();
         triggerToast('Portfolio links & preferences updated!');
+      } else {
+        setFormError(res.message || 'Could not update links. Please try again.');
       }
     } catch (err) {
       console.error('Error saving links:', err);
-      triggerToast('Failed to update links.');
+      setFormError('Could not update links. Please check your connection and try again.');
     } finally {
       setIsSaving(false);
     }
@@ -551,9 +643,11 @@ export default function CandidateProfilePage() {
               <div className="bg-white border border-slate-200 p-6 sm:p-8 rounded-3xl text-center shadow-2xs space-y-3 font-sans relative">
                 
                 {/* Photo Avatar with Camera trigger */}
-                <div 
+                <button
+                  type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="relative h-28 w-28 rounded-full border-2 border-black shadow-sm mx-auto overflow-hidden bg-white flex items-center justify-center group cursor-pointer"
+                  aria-label="Change profile picture"
+                  className="relative h-28 w-28 rounded-full border-2 border-black shadow-sm mx-auto overflow-hidden bg-white flex items-center justify-center group cursor-pointer p-0 focus:outline-none focus-visible:ring-4 focus-visible:ring-[#3B00FF]/40"
                   title="Click to change profile picture"
                 >
                   {activeAvatar ? (
@@ -565,11 +659,11 @@ export default function CandidateProfilePage() {
                   )}
 
                   {/* Hover Camera Overlay */}
-                  <div className="absolute inset-0 bg-slate-900/40 text-white opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-[10px] font-bold gap-1">
+                  <span className="absolute inset-0 bg-slate-900/40 text-white opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity flex flex-col items-center justify-center text-[10px] font-bold gap-1">
                     <Camera className="h-5 w-5" />
                     <span>Change</span>
-                  </div>
-                </div>
+                  </span>
+                </button>
 
                 <input
                   type="file"
@@ -955,7 +1049,7 @@ export default function CandidateProfilePage() {
                 </h3>
                 <button
                   type="button"
-                  onClick={() => setIsEditModalOpen(false)}
+                  onClick={closeEditModal}
                   className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 cursor-pointer"
                 >
                   <X className="h-5 w-5" />
@@ -974,7 +1068,7 @@ export default function CandidateProfilePage() {
                   <button
                     key={tab.id}
                     type="button"
-                    onClick={() => setActiveEditTab(tab.id)}
+                    onClick={() => { setActiveEditTab(tab.id); setFormError(''); }}
                     className={`px-4 py-2 rounded-xl text-xs font-extrabold transition-all whitespace-nowrap cursor-pointer ${
                       activeEditTab === tab.id
                         ? 'bg-[#3B00FF] text-white shadow-xs'
@@ -985,6 +1079,12 @@ export default function CandidateProfilePage() {
                   </button>
                 ))}
               </div>
+
+              {formError && (
+                <div role="alert" className="p-3 rounded-xl border bg-rose-50 border-rose-200 text-rose-800 text-xs font-bold">
+                  {formError}
+                </div>
+              )}
 
               {/* TAB 1: PERSONAL INFO */}
               {activeEditTab === 'personal' && (
@@ -1040,7 +1140,7 @@ export default function CandidateProfilePage() {
                   <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-150">
                     <button
                       type="button"
-                      onClick={() => setIsEditModalOpen(false)}
+                      onClick={closeEditModal}
                       className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
                     >
                       Cancel
@@ -1089,7 +1189,7 @@ export default function CandidateProfilePage() {
                   <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-150">
                     <button
                       type="button"
-                      onClick={() => setIsEditModalOpen(false)}
+                      onClick={closeEditModal}
                       className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
                     >
                       Cancel
@@ -1209,7 +1309,7 @@ export default function CandidateProfilePage() {
                   <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-150">
                     <button
                       type="button"
-                      onClick={() => setIsEditModalOpen(false)}
+                      onClick={closeEditModal}
                       className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
                     >
                       Cancel
@@ -1327,7 +1427,7 @@ export default function CandidateProfilePage() {
                   <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-150">
                     <button
                       type="button"
-                      onClick={() => setIsEditModalOpen(false)}
+                      onClick={closeEditModal}
                       className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
                     >
                       Cancel
@@ -1395,7 +1495,7 @@ export default function CandidateProfilePage() {
                   <div className="flex items-center justify-end gap-3 pt-3 border-t border-slate-150">
                     <button
                       type="button"
-                      onClick={() => setIsEditModalOpen(false)}
+                      onClick={closeEditModal}
                       className="px-4 py-2 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
                     >
                       Cancel

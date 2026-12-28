@@ -4,7 +4,7 @@ import {
   FileText, 
   Home, 
   FileCode, 
-  User 
+  CalendarDays 
 } from 'lucide-react';
 
 export default function CandidateBottomNavigation() {
@@ -75,18 +75,18 @@ export default function CandidateBottomNavigation() {
           <span>Resume</span>
         </Link>
 
-        {/* 5. Profile Link */}
+        {/* 5. Interviews Link (Profile is in the top-right menu) */}
         <Link
-          to="/candidate/profile"
-          aria-current={currentPath === '/candidate/profile' ? 'page' : undefined}
+          to="/candidate/interviews"
+          aria-current={currentPath.startsWith('/candidate/interviews') ? 'page' : undefined}
           className={`flex flex-col items-center justify-center gap-1 py-1 w-full min-h-[44px] rounded-xl text-[10px] font-extrabold transition-colors cursor-pointer ${
-            currentPath === '/candidate/profile'
+            currentPath.startsWith('/candidate/interviews')
               ? 'text-[#3B00FF]'
               : 'text-slate-500 hover:text-slate-900'
           }`}
         >
-          <User className="h-5 w-5 stroke-[2]" />
-          <span>Profile</span>
+          <CalendarDays className="h-5 w-5 stroke-[2]" />
+          <span>Interviews</span>
         </Link>
 
       </div>

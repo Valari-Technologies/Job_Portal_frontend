@@ -345,23 +345,6 @@ export async function revokeOtherSessions() {
 }
 
 /**
- * Request Data Archive Export
- */
-export async function requestCandidateDataArchive() {
-  const settings = getStoredPreferences();
-  settings.dataArchive = {
-    status: 'PROCESSING',
-    requestedAt: new Date().toISOString()
-  };
-  saveStoredPreferences(settings);
-  return {
-    success: true,
-    message: 'Data archive request submitted. You will receive a download link once ready.',
-    dataArchive: settings.dataArchive
-  };
-}
-
-/**
  * Request Account Deletion against Django DB
  */
 export async function requestAccountDeletion(payload) {

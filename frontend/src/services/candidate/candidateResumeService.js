@@ -56,7 +56,7 @@ function getDefaultBaseResume() {
     title: `${sanitizedName}_Resume.pdf`,
     fileName: `${sanitizedName}_Resume.pdf`,
     candidateName: name.toUpperCase(),
-    contactInfo: `Tamil Nadu, India • ${email}${phone ? ` • ${phone}` : ''}`,
+    contactInfo: `${email}${phone ? ` • ${phone}` : ''}`,
     isBase: true,
     isDefault: true,
     updatedAt: new Date().toISOString(),

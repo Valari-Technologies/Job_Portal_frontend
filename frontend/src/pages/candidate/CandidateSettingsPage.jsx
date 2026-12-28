@@ -9,7 +9,6 @@ import {
   updateCandidateGeneralSettings,
   changeCandidatePassword,
   revokeOtherSessions,
-  requestCandidateDataArchive,
   requestAccountDeletion
 } from '../../services/candidate/candidateSettingsService';
 import {
@@ -18,8 +17,6 @@ import {
   Laptop,
   Smartphone,
   Eye,
-  Share2,
-  Download,
   Sparkles,
   History,
   EyeOff,
@@ -36,6 +33,34 @@ import TwoFactorCard from '../../components/shared/TwoFactorCard';
 import JobAlertsCard from '../../components/candidate/settings/JobAlertsCard';
 import RecruiterVisibilityCard from '../../components/candidate/settings/RecruiterVisibilityCard';
 import { showConfirm } from '../../utils/dialog';
+
+const LINK_PATTERN = /^(https?:\/\/)?[^\s/?#]+\.[^\s]{2,}$/i;
+
+function passwordErrors(form) {
+  const errors = {};
+  if (!form.currentPassword) errors.currentPassword = 'Enter your current password.';
+  if (!form.newPassword) errors.newPassword = 'Enter a new password.';
+  else if (form.newPassword.length < 8) errors.newPassword = 'The new password must be at least 8 characters.';
+  else if (form.newPassword === form.currentPassword) errors.newPassword = 'The new password must be different from the current one.';
+  if (!form.confirmNewPassword) errors.confirmNewPassword = 'Confirm your new password.';
+  else if (form.newPassword && form.confirmNewPassword !== form.newPassword) errors.confirmNewPassword = 'The two passwords do not match.';
+  return errors;
+}
+
+function profileErrors(form) {
+  const errors = {};
+  if (!String(form.firstName || '').trim()) errors.firstName = 'First name is required.';
+  for (const [key, label] of [['linkedin', 'LinkedIn'], ['portfolio', 'Portfolio']]) {
+    const value = String(form[key] || '').trim();
+    if (value && !LINK_PATTERN.test(value)) errors[key] = `Enter a valid ${label} web address, for example https://example.com.`;
+  }
+  return errors;
+}
+
+function FieldError({ id, message }) {
+  if (!message) return null;
+  return <p id={id} role="alert" className="text-[11px] font-bold text-rose-600">{message}</p>;
+}
 
 export default function CandidateSettingsPage() {
   const navigate = useNavigate();
@@ -73,6 +98,8 @@ export default function CandidateSettingsPage() {
   const [showNewPass, setShowNewPass] = useState(false);
   const [showConfirmPass, setShowConfirmPass] = useState(false);
   const [isUpdatingPassword, setIsUpdatingPassword] = useState(false);
+  const [passwordFieldErrors, setPasswordFieldErrors] = useState({});
+  const [profileFieldErrors, setProfileFieldErrors] = useState({});
 
   // Danger Zone Deletion Modal State
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
@@ -149,12 +176,66 @@ export default function CandidateSettingsPage() {
     setProfileForm(prev => {
       const updated = typeof updater === 'function' ? updater(prev) : updater;
       setIsDirty(true);
+      setProfileFieldErrors({});
       return updated;
     });
   };
 
+  // Leaving with unsaved profile edits: the browser warns on close/refresh, and links inside the app ask first.
+  useEffect(() => {
+    if (!isDirty) return undefined;
+    const warnOnUnload = (e) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    const askBeforeLeaving = async (e) => {
+      const link = e.target.closest?.('a[href]');
+      if (!link || link.target === '_blank' || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey) return;
+      const url = new URL(link.href, window.location.href);
+      if (url.origin !== window.location.origin) return;
+      if (url.pathname + url.search === window.location.pathname + window.location.search) return;
+      e.preventDefault();
+      e.stopPropagation();
+      const leave = await showConfirm('You have unsaved changes. Leave without saving?', {
+        title: 'Unsaved changes', confirmLabel: 'Leave', danger: true,
+      });
+      if (leave) {
+        setIsDirty(false);
+        navigate(url.pathname + url.search + url.hash);
+      }
+    };
+    window.addEventListener('beforeunload', warnOnUnload);
+    document.addEventListener('click', askBeforeLeaving, true);
+    return () => {
+      window.removeEventListener('beforeunload', warnOnUnload);
+      document.removeEventListener('click', askBeforeLeaving, true);
+    };
+  }, [isDirty, navigate]);
+
+  // Buttons that move to another page ask first when there are unsaved edits.
+  const goTo = async (path) => {
+    if (isDirty && !await showConfirm('You have unsaved changes. Leave without saving?', {
+      title: 'Unsaved changes', confirmLabel: 'Leave', danger: true,
+    })) return;
+    setIsDirty(false);
+    navigate(path);
+  };
+
+  // Escape closes the delete window, but not while the request is being sent.
+  useEffect(() => {
+    if (!deleteModalOpen) return undefined;
+    const handleEscape = (e) => {
+      if (e.key === 'Escape' && !isSubmittingDelete) setDeleteModalOpen(false);
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [deleteModalOpen, isSubmittingDelete]);
+
   // Action: Save General Settings & Profile Summary
   const handleSaveGeneralSettings = async () => {
+    const problems = profileErrors(profileForm);
+    setProfileFieldErrors(problems);
+    if (Object.keys(problems).length) return;
     setIsSavingGeneral(true);
     try {
       const fullNameCombined = `${profileForm.firstName} ${profileForm.lastName}`.trim();
@@ -197,18 +278,22 @@ export default function CandidateSettingsPage() {
   // Action: Change Password
   const handleUpdatePassword = async (e) => {
     e.preventDefault();
+    const problems = passwordErrors(passwordForm);
+    setPasswordFieldErrors(problems);
+    if (Object.keys(problems).length) return;
     setIsUpdatingPassword(true);
     try {
       const res = await changeCandidatePassword(passwordForm);
       if (res.success) {
         triggerToast(res.message);
+        setPasswordFieldErrors({});
         setPasswordForm({ currentPassword: '', newPassword: '', confirmNewPassword: '' });
       } else {
-        triggerToast(res.message);
+        setPasswordFieldErrors({ form: res.message || 'Failed to update password.' });
       }
     } catch (err) {
       console.error('Error changing password:', err);
-      triggerToast('Failed to update password.');
+      setPasswordFieldErrors({ form: 'Failed to update password. Please try again.' });
     } finally {
       setIsUpdatingPassword(false);
     }
@@ -226,19 +311,6 @@ export default function CandidateSettingsPage() {
     } catch (err) {
       console.error('Error revoking sessions:', err);
       triggerToast('Failed to revoke sessions.');
-    }
-  };
-
-  // Action: Request Data Archive
-  const handleRequestDataArchive = async () => {
-    try {
-      const res = await requestCandidateDataArchive();
-      if (res.success) {
-        setSettings(prev => ({ ...prev, dataArchive: res.dataArchive }));
-        triggerToast(res.message);
-      }
-    } catch (err) {
-      console.error('Error requesting data archive:', err);
     }
   };
 
@@ -287,7 +359,7 @@ export default function CandidateSettingsPage() {
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={() => navigate('/candidate/dashboard')}
+              onClick={() => goTo('/candidate/dashboard')}
               aria-label="Go back to dashboard"
               className="p-1.5 text-slate-700 hover:text-[#3B00FF] rounded-xl hover:bg-indigo-50 transition-colors cursor-pointer"
             >
@@ -426,8 +498,10 @@ export default function CandidateSettingsPage() {
                         firstName: e.target.value,
                         fullName: `${e.target.value} ${prev.lastName}`
                       }))}
+                      aria-invalid={Boolean(profileFieldErrors.firstName)}
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#3B00FF]"
                     />
+                    <FieldError message={profileFieldErrors.firstName} />
                   </div>
 
                   <div className="space-y-1">
@@ -490,9 +564,11 @@ export default function CandidateSettingsPage() {
                           type="text"
                           value={profileForm.linkedin}
                           onChange={(e) => handleFormChange(prev => ({ ...prev, linkedin: e.target.value }))}
+                          aria-invalid={Boolean(profileFieldErrors.linkedin)}
                           className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#3B00FF]"
                         />
                       </div>
+                      <FieldError message={profileFieldErrors.linkedin} />
                     </div>
 
                     <div className="space-y-1">
@@ -503,9 +579,11 @@ export default function CandidateSettingsPage() {
                           type="text"
                           value={profileForm.portfolio}
                           onChange={(e) => handleFormChange(prev => ({ ...prev, portfolio: e.target.value }))}
+                          aria-invalid={Boolean(profileFieldErrors.portfolio)}
                           className="w-full pl-9 pr-3.5 py-2.5 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#3B00FF]"
                         />
                       </div>
+                      <FieldError message={profileFieldErrors.portfolio} />
                     </div>
                   </div>
                 </div>
@@ -539,17 +617,22 @@ export default function CandidateSettingsPage() {
                           autoComplete="current-password"
                           placeholder="Enter current password"
                           value={passwordForm.currentPassword}
-                          onChange={(e) => setPasswordForm({ ...passwordForm, currentPassword: e.target.value })}
+                          onChange={(e) => { setPasswordForm({ ...passwordForm, currentPassword: e.target.value }); setPasswordFieldErrors({}); }}
+                          aria-invalid={Boolean(passwordFieldErrors.currentPassword)}
+                          aria-describedby={passwordFieldErrors.currentPassword ? 'err-currentPassword' : undefined}
                           className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#3B00FF]"
                         />
                         <button
                           type="button"
                           onClick={() => setShowCurrentPass(!showCurrentPass)}
+                          aria-label={showCurrentPass ? 'Hide current password' : 'Show current password'}
+                          aria-pressed={showCurrentPass}
                           className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 cursor-pointer"
                         >
                           {showCurrentPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                       </div>
+                      <FieldError id="err-currentPassword" message={passwordFieldErrors.currentPassword} />
                     </div>
 
                     <div className="space-y-1">
@@ -560,17 +643,22 @@ export default function CandidateSettingsPage() {
                           autoComplete="new-password"
                           placeholder="Enter new password"
                           value={passwordForm.newPassword}
-                          onChange={(e) => setPasswordForm({ ...passwordForm, newPassword: e.target.value })}
+                          onChange={(e) => { setPasswordForm({ ...passwordForm, newPassword: e.target.value }); setPasswordFieldErrors({}); }}
+                          aria-invalid={Boolean(passwordFieldErrors.newPassword)}
+                          aria-describedby={passwordFieldErrors.newPassword ? 'err-newPassword' : undefined}
                           className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#3B00FF]"
                         />
                         <button
                           type="button"
                           onClick={() => setShowNewPass(!showNewPass)}
+                          aria-label={showNewPass ? 'Hide new password' : 'Show new password'}
+                          aria-pressed={showNewPass}
                           className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 cursor-pointer"
                         >
                           {showNewPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                       </div>
+                      <FieldError id="err-newPassword" message={passwordFieldErrors.newPassword} />
                     </div>
 
                     <div className="space-y-1">
@@ -581,18 +669,29 @@ export default function CandidateSettingsPage() {
                           autoComplete="new-password"
                           placeholder="Confirm new password"
                           value={passwordForm.confirmNewPassword}
-                          onChange={(e) => setPasswordForm({ ...passwordForm, confirmNewPassword: e.target.value })}
+                          onChange={(e) => { setPasswordForm({ ...passwordForm, confirmNewPassword: e.target.value }); setPasswordFieldErrors({}); }}
+                          aria-invalid={Boolean(passwordFieldErrors.confirmNewPassword)}
+                          aria-describedby={passwordFieldErrors.confirmNewPassword ? 'err-confirmNewPassword' : undefined}
                           className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-slate-200 bg-slate-50/50 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#3B00FF]"
                         />
                         <button
                           type="button"
                           onClick={() => setShowConfirmPass(!showConfirmPass)}
+                          aria-label={showConfirmPass ? 'Hide confirm password' : 'Show confirm password'}
+                          aria-pressed={showConfirmPass}
                           className="absolute right-3 top-3 text-slate-400 hover:text-slate-600 cursor-pointer"
                         >
                           {showConfirmPass ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                         </button>
                       </div>
+                      <FieldError id="err-confirmNewPassword" message={passwordFieldErrors.confirmNewPassword} />
                     </div>
+
+                    {passwordFieldErrors.form && (
+                      <p role="alert" className="p-3 rounded-xl border bg-rose-50 border-rose-200 text-rose-800 text-xs font-bold">
+                        {passwordFieldErrors.form}
+                      </p>
+                    )}
 
                     <div className="pt-2">
                       <button
@@ -767,7 +866,7 @@ export default function CandidateSettingsPage() {
                   <div className="flex items-center gap-3 pt-2">
                     <button
                       type="button"
-                      onClick={() => navigate('/candidate/resume')}
+                      onClick={() => goTo('/candidate/resume')}
                       className="px-5 py-2.5 rounded-xl bg-[#3B00FF] hover:bg-[#3000D6] text-white text-xs font-black flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
                     >
                       <Sparkles className="h-3.5 w-3.5" />
@@ -776,7 +875,7 @@ export default function CandidateSettingsPage() {
 
                     <button
                       type="button"
-                      onClick={() => navigate('/candidate/resume')}
+                      onClick={() => goTo('/candidate/resume')}
                       className="px-5 py-2.5 rounded-xl border border-[#3B00FF] text-[#3B00FF] hover:bg-purple-50 text-xs font-black flex items-center justify-center cursor-pointer"
                     >
                       Upload New
@@ -797,7 +896,7 @@ export default function CandidateSettingsPage() {
                   </div>
                   <button
                     type="button"
-                    onClick={() => navigate('/candidate/resume')}
+                    onClick={() => goTo('/candidate/resume')}
                     className="px-5 py-2.5 rounded-xl bg-[#3B00FF] hover:bg-[#3000D6] text-white text-xs font-black inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs mx-auto"
                   >
                     <FileText className="h-3.5 w-3.5" />
@@ -812,7 +911,10 @@ export default function CandidateSettingsPage() {
 
         {/* ================= ACCOUNT DELETION MODAL ================= */}
         {deleteModalOpen && (
-          <div className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4">
+          <div
+            onMouseDown={(e) => { if (e.target === e.currentTarget && !isSubmittingDelete) setDeleteModalOpen(false); }}
+            className="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs flex items-center justify-center p-4"
+          >
             <div className="bg-white rounded-3xl max-w-md w-full p-6 space-y-5 shadow-2xl animate-scaleUp border border-slate-100 font-sans">
               
               <div className="flex items-center justify-between border-b border-slate-150 pb-3">
