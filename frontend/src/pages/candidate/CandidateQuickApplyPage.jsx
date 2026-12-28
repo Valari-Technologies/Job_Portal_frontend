@@ -82,7 +82,7 @@ export default function CandidateQuickApplyPage() {
       setDraftState({ loading: false, error: '', previous: candidateNote });
       setCandidateNote(note);
     } catch (err) {
-      setDraftState({ loading: false, error: err.message || "I couldn't write a draft. Please try again.", previous: null });
+      setDraftState({ loading: false, error: err.message || "I couldn't write the note. Please try again.", previous: null });
     }
   };
 
@@ -373,7 +373,7 @@ export default function CandidateQuickApplyPage() {
                     {draftState.loading
                       ? <Loader2 className="h-3 w-3 animate-spin" />
                       : <Sparkles className="h-3 w-3" />}
-                    {draftState.loading ? 'Writing...' : 'Write a draft'}
+                    {draftState.loading ? 'Writing...' : 'Write with AI'}
                   </button>
                 </div>
               </div>

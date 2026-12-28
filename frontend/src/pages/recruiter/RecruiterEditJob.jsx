@@ -46,6 +46,12 @@ export default function RecruiterEditJob() {
             </p>
           </div>
         )}
+        {current?.success && current.data.rejection_reason && (
+          <div className="p-4 rounded-xl border bg-rose-50 border-rose-200 text-rose-900 text-xs font-bold space-y-1">
+            <p className="font-black">Why this job was rejected</p>
+            <p className="font-semibold">{current.data.rejection_reason}</p>
+          </div>
+        )}
         {current?.success && (
           <JobWizardProvider key={jobId} initialDetails={current.data.form}>
             <JobDetailsForm editJobId={jobId} editNeedsReview={Boolean(current.data.edit_needs_review)} />

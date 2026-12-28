@@ -117,7 +117,9 @@ export function normalizeMatch(raw) {
     score: typeof raw.score === 'number' ? raw.score : null,
     status: raw.status || 'OK',
     matched: Array.isArray(raw.matched_skills) ? raw.matched_skills : [],
-    missing: Array.isArray(raw.missing_skills) ? raw.missing_skills : []
+    missing: Array.isArray(raw.missing_skills) ? raw.missing_skills : [],
+    resumeId: raw.resume_id != null ? String(raw.resume_id) : null,
+    resumeName: raw.resume_name || ''
   };
 }
 
@@ -571,8 +573,10 @@ export async function getJobFilterOptions() {
  */
 // countView: true only for the job page itself, so the recruiter's view count is not
 // inflated by the apply page or other screens that load the same job.
-export async function getCandidateJobDetails(jobId, { countView = false } = {}) {
-  const url = `${API_BASE_URL}/accounts/candidate/jobs/${jobId}/${countView ? '?view=1' : ''}`;
+// resumeId: score this resume of the candidate instead of the default one.
+export async function getCandidateJobDetails(jobId, { countView = false, resumeId = null } = {}) {
+  const query = [countView ? 'view=1' : '', resumeId ? `resume_id=${encodeURIComponent(resumeId)}` : ''].filter(Boolean).join('&');
+  const url = `${API_BASE_URL}/accounts/candidate/jobs/${jobId}/${query ? `?${query}` : ''}`;
   const [, appliedJobIds, response] = await Promise.all([
     loadCompanyLogos(),
     getCandidateAppliedJobIds(),

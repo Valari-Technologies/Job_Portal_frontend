@@ -1,10 +1,11 @@
 import { Link } from 'react-router-dom';
 import { Zap, CheckCircle2, AlertCircle, FileText } from 'lucide-react';
+import CustomDropdown from '../../shared/CustomDropdown';
 
 // "Your resume fits this job": the same score the recruiter sees, with the skills
 // the resume names and the ones it does not. Hidden for visitors and for jobs with
 // no skills listed, as there is nothing fair to compare.
-export default function JobResumeMatch({ match }) {
+export default function JobResumeMatch({ match, resumes = [], onSelectResume }) {
   if (!match || match.status === 'NO_JOB_SKILLS') return null;
 
   const shell = 'rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-4';
@@ -15,16 +16,32 @@ export default function JobResumeMatch({ match }) {
       </div>
       <div>
         <h3 className="text-base font-black text-slate-900">Your resume vs this job</h3>
-        <p className="text-[11px] font-semibold text-slate-400">Based on your default resume</p>
+        <p className="text-[11px] font-semibold text-slate-400">
+          {match.resumeName ? `Based on: ${match.resumeName}` : 'Based on your default resume'}
+        </p>
       </div>
     </div>
   );
+
+  // With more than one saved resume, the candidate chooses which one is compared.
+  const picker = resumes.length > 1 && onSelectResume ? (
+    <div className="space-y-1.5">
+      <span className="text-[11px] font-black text-slate-400 uppercase tracking-wider">Compare with resume</span>
+      <CustomDropdown
+        value={match.resumeId || ''}
+        size="sm"
+        onChange={(e) => onSelectResume(e.target.value)}
+        options={resumes.map((r) => ({ value: String(r.id), label: `${r.fileName}${r.isPrimary ? ' (default)' : ''}` }))}
+      />
+    </div>
+  ) : null;
 
   if (match.status === 'NO_RESUME' || match.status === 'UNREADABLE') {
     const noResume = match.status === 'NO_RESUME';
     return (
       <div className={shell}>
         {heading}
+        {picker}
         <div className="flex items-start gap-3 p-4 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-semibold text-slate-600">
           <FileText className="h-5 w-5 text-slate-400 shrink-0 mt-0.5" />
           <div className="space-y-2">
@@ -49,6 +66,7 @@ export default function JobResumeMatch({ match }) {
   return (
     <div className={shell}>
       {heading}
+      {picker}
       <div className="flex items-end gap-3">
         <span className={`text-4xl font-black leading-none ${tone}`}>{match.score}%</span>
         <span className="text-xs font-black text-slate-500 pb-1">{verdict}</span>

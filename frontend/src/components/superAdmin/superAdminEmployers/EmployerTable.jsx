@@ -98,16 +98,16 @@ export default function EmployerTable({
   }
 
   return (
-    <div className="w-full bg-white rounded-2xl border border-slate-150 overflow-hidden shadow-2xs font-sans min-h-[380px]">
+    <div className="w-full bg-white rounded-2xl border border-slate-150 overflow-hidden shadow-2xs font-sans">
       <div className="overflow-x-auto scroll-smooth">
-        <table className="w-full min-w-[760px] text-left border-collapse">
+        <table className="w-full min-w-[600px] text-left border-collapse">
           <thead>
             <tr className="border-b border-slate-100 bg-slate-50/70 text-xs font-black text-slate-500 uppercase tracking-wider sticky top-0 z-10">
               <th className="px-4 sm:px-5 py-3">Employer</th>
-              <th className="px-3 sm:px-4 py-3">Location</th>
-              <th className="px-3 sm:px-4 py-3">Verification</th>
-              <th className="px-3 sm:px-4 py-3">Trust level</th>
-              <th className="px-3 sm:px-4 py-3">Designation</th>
+              <th className="px-2.5 sm:px-3 py-3">Location</th>
+              <th className="px-2.5 sm:px-3 py-3">Verification</th>
+              <th className="px-2.5 sm:px-3 py-3">Trust level</th>
+              <th className="px-2.5 sm:px-3 py-3">Designation</th>
               <th className="px-4 sm:px-5 py-3 text-right">Actions</th>
             </tr>
           </thead>
@@ -139,10 +139,10 @@ export default function EmployerTable({
                       </div>
                     </div>
                   </td>
-                  <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-xs font-semibold text-slate-600 max-w-[160px] truncate">
+                  <td className="px-2.5 sm:px-3 py-2.5 sm:py-3 text-xs font-semibold text-slate-600 max-w-[160px] truncate">
                     {locationState}
                   </td>
-                  <td className="px-3 sm:px-4 py-2.5 sm:py-3">
+                  <td className="px-2.5 sm:px-3 py-2.5 sm:py-3">
                     <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[9px] font-extrabold uppercase ${
                       emp.verification_status === 'APPROVED' 
                         ? 'bg-emerald-50 border border-emerald-200 text-emerald-700' 
@@ -153,7 +153,7 @@ export default function EmployerTable({
                       {emp.verification_status || 'PENDING'}
                     </span>
                   </td>
-                  <td className="px-3 sm:px-4 py-2.5 sm:py-3" onClick={(e) => e.stopPropagation()}>
+                  <td className="px-2.5 sm:px-3 py-2.5 sm:py-3" onClick={(e) => e.stopPropagation()}>
                     <select
                       value={normalizedTrust}
                       onChange={(e) => onUpdateTrustLevel && onUpdateTrustLevel(emp.id, e.target.value)}
@@ -171,7 +171,7 @@ export default function EmployerTable({
                       <option value="TRUSTED">TRUSTED</option>
                     </select>
                   </td>
-                  <td className="px-3 sm:px-4 py-2.5 sm:py-3 text-xs font-medium text-slate-600">
+                  <td className="px-2.5 sm:px-3 py-2.5 sm:py-3 text-xs font-medium text-slate-600">
                     {emp.designation || 'Not specified'}
                   </td>
                   <td className="px-4 py-2.5 sm:py-3 text-right whitespace-nowrap w-16">

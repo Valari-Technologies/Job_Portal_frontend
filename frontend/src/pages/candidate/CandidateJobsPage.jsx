@@ -256,7 +256,7 @@ export default function CandidateJobsPage() {
 
   return (
     <CandidateLayout>
-      <div className="space-y-6 sm:space-y-8 animate-fadeIn font-sans pb-8">
+      <div className="space-y-4 sm:space-y-5 animate-fadeIn font-sans pb-4">
         
         {/* Mobile Compact Header with Back Arrow & "Find Your Dream Job" (Visible on sm:hidden) */}
         <div className="sm:hidden">

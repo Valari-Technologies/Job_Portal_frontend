@@ -278,9 +278,9 @@ export default function SuperAdminEmployers({ onToast = () => {} }) {
       />
 
       {/* Main Layout Content */}
-      <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-3 items-stretch">
+      <div className="grid grid-cols-1 gap-4 sm:gap-5 lg:grid-cols-3 items-start">
         {/* Table column */}
-        <div className="lg:col-span-2 flex flex-col justify-between gap-3.5">
+        <div className="lg:col-span-2 flex flex-col gap-3.5">
           {isLoading ? (
             <div className="w-full bg-white rounded-2xl border border-slate-150 p-12 text-center">
               <div className="inline-block h-8 w-8 animate-spin rounded-full border-4 border-solid border-teal-600 border-r-transparent align-[-0.125em]"></div>
@@ -305,8 +305,8 @@ export default function SuperAdminEmployers({ onToast = () => {} }) {
           />
         </div>
 
-        {/* Right side analytics column - Perfectly aligned to finish with table pagination */}
-        <div className="flex flex-col gap-3.5 h-full">
+        {/* Right side analytics column */}
+        <div className="flex flex-col gap-3.5">
           {/* Employer signals */}
           <div className="flex-1 rounded-2xl border border-slate-150 bg-white p-4 sm:p-5 shadow-2xs flex flex-col justify-between">
             <h3 className="text-base font-extrabold text-slate-900 mb-2">Employer signals</h3>

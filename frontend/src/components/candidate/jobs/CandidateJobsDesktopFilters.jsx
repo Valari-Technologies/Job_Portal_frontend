@@ -53,7 +53,7 @@ export default function CandidateJobsDesktopFilters({
   );
 
   return (
-    <div className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 shadow-2xs font-sans space-y-4">
+    <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs font-sans space-y-3">
       {/* Top Header Row */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2 text-slate-800">

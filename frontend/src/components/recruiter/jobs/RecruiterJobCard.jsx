@@ -57,6 +57,12 @@ export default function RecruiterJobCard({ job, onJobChanged }) {
 
         <h3 className="text-lg font-bold text-slate-900 tracking-tight">{job.title}</h3>
 
+        {job.status === 'REJECTED' && job.rejection_reason && (
+          <p className="text-xs font-semibold text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">
+            <span className="font-black">Rejected: </span>{job.rejection_reason}
+          </p>
+        )}
+
         <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-600">
           <div className="flex items-center gap-1.5">
             <MapPin className="h-3.5 w-3.5 text-slate-400" />

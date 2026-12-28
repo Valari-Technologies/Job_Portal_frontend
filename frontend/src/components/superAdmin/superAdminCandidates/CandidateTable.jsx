@@ -111,7 +111,7 @@ export default function CandidateTable({
   }
 
   return (
-    <div className="w-full bg-white rounded-2xl border border-slate-150 overflow-hidden shadow-2xs font-sans min-h-[380px]">
+    <div className="w-full bg-white rounded-2xl border border-slate-150 overflow-hidden shadow-2xs font-sans">
       <div className="overflow-x-auto scroll-smooth">
         <table className="w-full min-w-[760px] text-left border-collapse">
           <thead>

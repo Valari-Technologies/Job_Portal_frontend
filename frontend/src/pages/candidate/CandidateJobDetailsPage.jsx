@@ -45,6 +45,8 @@ export default function CandidateJobDetailsPage() {
   const [currentProfileCompletion, setCurrentProfileCompletion] = useState(40);
   const [applyConcerns, setApplyConcerns] = useState([]);
   const [relatedFor, setRelatedFor] = useState({ jobId: null, similar: [], companyJobs: [] });
+  // The candidate's saved resumes, so the match (and the application) can use any of them.
+  const [resumeChoices, setResumeChoices] = useState([]);
 
   useEffect(() => {
     let isMounted = true;
@@ -53,7 +55,8 @@ export default function CandidateJobDetailsPage() {
       setIsLoading(true);
       setError(null);
       try {
-        const data = await getCandidateJobDetails(jobId, { countView: true });
+        const chosen = searchParams.get('resumeId') || sessionStorage.getItem('active_apply_resume_id');
+        const data = await getCandidateJobDetails(jobId, { countView: true, resumeId: chosen });
         if (isMounted) {
           if (!data) {
             setError('This job posting is no longer available or was removed.');
@@ -70,7 +73,24 @@ export default function CandidateJobDetailsPage() {
     }
     loadJob();
     return () => { isMounted = false; };
+    // Reloads only when the job changes, not when the resume picker changes the URL.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [jobId]);
+
+  useEffect(() => {
+    let isMounted = true;
+    getCandidateResumes()
+      .then((list) => { if (isMounted) setResumeChoices((list || []).filter((r) => !r.isLocal)); })
+      .catch(() => {});
+    return () => { isMounted = false; };
+  }, []);
+
+  // Pick another resume: score that one, and use it when applying.
+  const handleSelectResume = async (resumeId) => {
+    sessionStorage.setItem('active_apply_resume_id', String(resumeId));
+    const data = await getCandidateJobDetails(jobId, { resumeId });
+    if (data) setJob((prev) => (prev ? { ...prev, match: data.match } : prev));
+  };
 
   useEffect(() => {
     let isMounted = true;
@@ -414,7 +434,7 @@ export default function CandidateJobDetailsPage() {
         </div>
 
         {/* How the candidate's own resume fits this job */}
-        {!job.isExpired && job.status !== 'PENDING_REVIEW' && <JobResumeMatch match={job.match} />}
+        {!job.isExpired && job.status !== 'PENDING_REVIEW' && <JobResumeMatch match={job.match} resumes={resumeChoices} onSelectResume={handleSelectResume} />}
 
         {/* Detailed Sections */}
         <div className="rounded-3xl border border-slate-200 bg-white p-6 sm:p-8 shadow-xs space-y-6">

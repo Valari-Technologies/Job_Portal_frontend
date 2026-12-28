@@ -214,6 +214,14 @@ export function JobReviewQueue({
                         <span className="text-xs font-black text-slate-400">#{j.id}</span>
                         <h4 className="text-base font-black text-slate-900">{j.title}</h4>
                         {getStatusBadge(j.status, j.application_deadline || j.deadline)}
+                        {j.auto_published && (
+                          <span
+                            title="This employer is trusted, so the job went live without review"
+                            className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-violet-50 text-violet-700 border border-violet-200"
+                          >
+                            Auto-published (trusted)
+                          </span>
+                        )}
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-600">
