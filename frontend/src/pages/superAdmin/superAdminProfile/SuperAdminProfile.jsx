@@ -5,6 +5,7 @@ import SuperAdminCropModal from '../../../components/superAdmin/profile/SuperAdm
 import SuperAdminLocationModal from '../../../components/superAdmin/common/SuperAdminLocationModal';
 import { normalizeLocationWithCountry } from '../../../data/indiaLocations';
 import { showAlert, showConfirm } from '../../../utils/dialog';
+import { getPhoneProblem } from '../../../utils/validators';
 import { 
   User, 
   ShieldCheck, 
@@ -97,7 +98,7 @@ export default function SuperAdminProfile() {
       errors.full_name = 'Full name must be at least 2 characters';
     }
 
-    if (formData.mobile_number && !/^[+]*[(]{0,1}[0-9]{1,4}[)]{0,1}[-\s./0-9]*$/.test(formData.mobile_number.trim())) {
+    if (formData.mobile_number && getPhoneProblem(formData.mobile_number)) {
       errors.mobile_number = 'Please enter a valid phone number';
     }
 
@@ -168,6 +169,7 @@ export default function SuperAdminProfile() {
       setTimeout(() => setSaveSuccessMsg(null), 4000);
     } catch (err) {
       console.error('Failed to update photo:', err);
+      showAlert(err?.message || 'Could not update your profile photo. Please try again.');
     } finally {
       if (selectedCropImage) {
         URL.revokeObjectURL(selectedCropImage);
@@ -186,6 +188,7 @@ export default function SuperAdminProfile() {
         setTimeout(() => setSaveSuccessMsg(null), 4000);
       } catch (err) {
         console.error('Failed to remove photo:', err);
+        showAlert(err?.message || 'Could not remove your profile photo. Please try again.');
       }
     }
   };

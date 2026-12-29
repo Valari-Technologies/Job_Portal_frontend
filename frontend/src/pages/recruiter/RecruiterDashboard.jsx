@@ -26,6 +26,7 @@ import { updateApplicationStatusService, getRecruiterApplicationsData } from '..
 import { useRecruiterUser } from '../../context/RecruiterUserContext';
 import RecruiterGetStarted from '../../components/recruiter/common/RecruiterGetStarted';
 import RecruiterVerificationBanner from '../../components/recruiter/common/RecruiterVerificationBanner';
+import { onActivateKey } from '../../utils/a11y';
 
 export default function RecruiterDashboard() {
   const { profile } = useRecruiterUser();
@@ -279,7 +280,7 @@ export default function RecruiterDashboard() {
             ) : (
               <div className="divide-y divide-slate-100 space-y-2 pt-1">
                 {data.recent_applications.map((item, idx) => (
-                  <div 
+                  <div role="button" tabIndex={0} onKeyDown={onActivateKey} 
                     key={idx} 
                     onClick={() => handleReviewApplicant(item)}
                     className="flex items-center justify-between p-2 rounded-xl hover:bg-slate-50/80 transition-colors cursor-pointer group"

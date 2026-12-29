@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { getPasswordProblem } from '../../utils/passwordPolicy';
 import { useNavigate, Link } from 'react-router-dom';
 import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
 import useResumeScore, { describeScore } from '../../components/candidate/resume/useResumeScore';
@@ -31,6 +32,7 @@ import {
 } from 'lucide-react';
 import TwoFactorCard from '../../components/shared/TwoFactorCard';
 import JobAlertsCard from '../../components/candidate/settings/JobAlertsCard';
+import JobInterestsCard from '../../components/candidate/settings/JobInterestsCard';
 import RecruiterVisibilityCard from '../../components/candidate/settings/RecruiterVisibilityCard';
 import { showConfirm } from '../../utils/dialog';
 
@@ -40,7 +42,7 @@ function passwordErrors(form) {
   const errors = {};
   if (!form.currentPassword) errors.currentPassword = 'Enter your current password.';
   if (!form.newPassword) errors.newPassword = 'Enter a new password.';
-  else if (form.newPassword.length < 8) errors.newPassword = 'The new password must be at least 8 characters.';
+  else if (getPasswordProblem(form.newPassword)) errors.newPassword = getPasswordProblem(form.newPassword);
   else if (form.newPassword === form.currentPassword) errors.newPassword = 'The new password must be different from the current one.';
   if (!form.confirmNewPassword) errors.confirmNewPassword = 'Confirm your new password.';
   else if (form.newPassword && form.confirmNewPassword !== form.newPassword) errors.confirmNewPassword = 'The two passwords do not match.';
@@ -746,6 +748,14 @@ export default function CandidateSettingsPage() {
                 </div>
 
               </div>
+            </div>
+
+            {/* ================= JOB INTERESTS ================= */}
+            <div className="space-y-4">
+              <h2 className="text-xl font-black text-slate-900 tracking-tight border-b border-slate-200 pb-3">
+                Job Interests
+              </h2>
+              <JobInterestsCard />
             </div>
 
             {/* ================= SECTION 3: NOTIFICATION PREFERENCES (Image 2) ================= */}

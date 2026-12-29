@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useLocation } from 'react-router-dom';
 import JobReviewQueue from '../../../components/superAdmin/superAdminJobReview/JobReviewQueue';
 import JobReviewDetails from '../../../components/superAdmin/superAdminJobReview/JobReviewDetails';
+import useEscapeKey from '../../../utils/useEscapeKey';
 import {
   fetchJobReviewsService,
   reviewJobDecisionService
@@ -27,6 +28,7 @@ export default function SuperAdminJobReview() {
     message: '',
     action: null,
   });
+  useEscapeKey(confirmModal.isOpen, () => setConfirmModal((prev) => ({ ...prev, isOpen: false })));
 
   const handleBackToQueue = useCallback(() => {
     setSelectedJob(null);

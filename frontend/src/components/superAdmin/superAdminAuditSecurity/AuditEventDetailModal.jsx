@@ -1,7 +1,9 @@
 import React from 'react';
 import { X, ShieldCheck, ShieldAlert, Clock, User, Target, Info, Globe } from 'lucide-react';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function AuditEventDetailModal({ event, onClose }) {
+  useEscapeKey(true, onClose);
   if (!event) return null;
 
   const isSuccess = event.outcome === 'SUCCESS' || event.outcome === 'APPROVED';

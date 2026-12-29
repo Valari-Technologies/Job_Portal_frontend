@@ -1,6 +1,7 @@
 import { Eye, Trash2 } from 'lucide-react';
 import Avatar from '../../shared/Avatar';
 import TableActionMenu from '../../shared/TableActionMenu';
+import { onActivateKey } from '../../../utils/a11y';
 
 function EmployerActionMenu({ employer, onSelectEmployer, onDeleteEmployer }) {
   return (
@@ -119,7 +120,7 @@ export default function EmployerTable({
               const companyInitial = emp.company_name ? emp.company_name.charAt(0).toUpperCase() : (emp.full_name ? emp.full_name.charAt(0).toUpperCase() : 'E');
               
               return (
-                <tr 
+                <tr tabIndex={0} onKeyDown={onActivateKey} 
                   key={emp.id} 
                   onClick={() => onSelectEmployer && onSelectEmployer(emp)}
                   className={`hover:bg-slate-50/80 transition-colors cursor-pointer ${

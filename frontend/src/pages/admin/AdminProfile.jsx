@@ -7,10 +7,12 @@ import ImageCropModal from '../../components/shared/ImageCropModal';
 
 import { getAuthenticatedUser } from '../../services/auth/adminAuthService';
 import { showConfirm } from '../../utils/dialog';
+import useEscapeKey from '../../utils/useEscapeKey';
 
 export default function AdminProfile() {
   const [loading, setLoading] = useState(true);
   const [showEmailRequestModal, setShowEmailRequestModal] = useState(false);
+  useEscapeKey(showEmailRequestModal, () => setShowEmailRequestModal(false));
   const [requestedNewEmail, setRequestedNewEmail] = useState('');
   const [emailRequestReason, setEmailRequestReason] = useState('');
   const [isSubmittingEmailRequest, setIsSubmittingEmailRequest] = useState(false);

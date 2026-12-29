@@ -8,6 +8,9 @@ import EmployerSidePanel from '../../../components/superAdmin/superAdminEmployer
 import SuperAdminPagination from '../../../components/superAdmin/common/SuperAdminPagination';
 import DeletionRequests from '../../../components/superAdmin/superAdminEmployers/DeletionRequests';
 import { downloadCsv } from '../../../utils/exportCsv';
+import { showAlert } from '../../../utils/dialog';
+import useEscapeKey from '../../../utils/useEscapeKey';
+import { onActivateKey } from '../../../utils/a11y';
 
 export default function SuperAdminEmployers({ onToast = () => {} }) {
   const navigate = useNavigate();
@@ -29,6 +32,7 @@ export default function SuperAdminEmployers({ onToast = () => {} }) {
   // Delete employer target
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  useEscapeKey(Boolean(deleteTarget) && !isDeleting, () => setDeleteTarget(null));
 
   // Side Drawer details trigger
   const [panelOpen, setPanelOpen] = useState(false);
@@ -72,6 +76,7 @@ export default function SuperAdminEmployers({ onToast = () => {} }) {
       setSelectedEmployer((prev) => data.find((e) => e.id === prev?.id) || data[0] || null);
     } catch (err) {
       console.error("Failed to fetch employers:", err);
+      if (requestId === requestIdRef.current) showAlert("Could not load the employers list. Please check your connection and try again.");
     } finally {
       if (requestId === requestIdRef.current) {
         setIsLoading(false);
@@ -312,7 +317,7 @@ export default function SuperAdminEmployers({ onToast = () => {} }) {
             <h3 className="text-base font-extrabold text-slate-900 mb-2">Employer signals</h3>
             <div className="space-y-2.5 flex-1 flex flex-col justify-around">
               {/* Row verification - Navigate to dedicated verification queue */}
-              <div 
+              <div role="button" tabIndex={0} onKeyDown={onActivateKey} 
                 onClick={() => navigate('/super-admin/employer-verification')}
                 className="flex items-center justify-between cursor-pointer py-1.5 px-2 -mx-2 rounded-xl hover:bg-orange-50/60 transition-colors group"
                 title="Open Employer Verification Queue"
@@ -339,7 +344,7 @@ export default function SuperAdminEmployers({ onToast = () => {} }) {
               </div>
 
               {/* Row job approval - Navigate to dedicated job review queue */}
-              <div 
+              <div role="button" tabIndex={0} onKeyDown={onActivateKey} 
                 onClick={() => navigate('/super-admin/job-review')}
                 className="flex items-center justify-between cursor-pointer py-1.5 px-2 -mx-2 rounded-xl hover:bg-blue-50/60 transition-colors group"
                 title="Open Job Review Queue"
@@ -364,7 +369,7 @@ export default function SuperAdminEmployers({ onToast = () => {} }) {
               </div>
 
               {/* Row trusted - Quick Filter table by Trusted Employers */}
-              <div 
+              <div role="button" tabIndex={0} onKeyDown={onActivateKey} 
                 onClick={() => setTrustLevel((prev) => prev === 'Trusted employer' ? 'All' : 'Trusted employer')}
                 className={`flex items-center justify-between cursor-pointer py-1.5 px-2 -mx-2 rounded-xl transition-all group ${
                   trustLevel === 'Trusted employer' 

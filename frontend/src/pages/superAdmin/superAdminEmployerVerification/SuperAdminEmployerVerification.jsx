@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams, useLocation } from 'react-router-dom';
 import EmployerVerificationQueue from '../../../components/superAdmin/superAdminEmployerVerification/EmployerVerificationQueue';
 import EmployerVerificationReview from '../../../components/superAdmin/superAdminEmployerVerification/EmployerVerificationReview';
+import useEscapeKey from '../../../utils/useEscapeKey';
 import {
   fetchEmployerVerificationsService,
   verifyEmployerDecisionService
@@ -27,6 +28,7 @@ export default function SuperAdminEmployerVerification({ onToast }) {
     message: '',
     action: null,
   });
+  useEscapeKey(confirmModal.isOpen, () => setConfirmModal((prev) => ({ ...prev, isOpen: false })));
 
   const handleBackToQueue = useCallback(() => {
     setSelectedRequest(null);

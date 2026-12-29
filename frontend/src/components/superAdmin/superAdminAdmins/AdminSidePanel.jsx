@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { X, CheckCircle2, Ban, ShieldCheck, Mail } from 'lucide-react';
 import Avatar from '../../shared/Avatar';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function AdminSidePanel({
   isOpen,
@@ -12,6 +13,7 @@ export default function AdminSidePanel({
   isUpdating = false,
   isUpdatingEmail = false,
 }) {
+  useEscapeKey(isOpen && !isUpdating && !isUpdatingEmail, onClose);
   const [selectedStatus, setSelectedStatus] = useState(() =>
     String(admin?.status || admin?.account_status || 'ACTIVE').toUpperCase()
   );

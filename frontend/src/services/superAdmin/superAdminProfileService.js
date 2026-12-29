@@ -13,6 +13,7 @@
  */
 
 import { fetchWithAuth, getAuthenticatedUser } from '../auth/adminAuthService';
+import { getPasswordProblem } from '../../utils/passwordPolicy';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 const PROFILE_STORAGE_KEY = 'statejobz_super_admin_profile';
@@ -319,8 +320,8 @@ export async function changeSuperAdminPassword({ currentPassword, newPassword, c
     throw new Error('Current password and new password are required.');
   }
 
-  if (newPassword.length < 8) {
-    throw new Error('New password must be at least 8 characters long.');
+  if (getPasswordProblem(newPassword)) {
+    throw new Error(getPasswordProblem(newPassword));
   }
 
   const response = await fetchWithAuth(`${API_BASE_URL}/accounts/change-password/`, {

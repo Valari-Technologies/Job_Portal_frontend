@@ -156,8 +156,16 @@ export default function CompanyInformationStep({ formState, setFormState, errors
             value={formState.website || ''}
             onChange={(e) => handleChange('website', e.target.value)}
             placeholder="https://www.company.com"
-            className="w-full rounded-lg border border-slate-200 px-3.5 py-2.5 text-[14px] font-medium text-slate-800 placeholder-slate-400 focus:border-[#4A1DDF] focus:ring-1 focus:ring-[#4A1DDF] focus:outline-none min-h-[46px]"
+            className={`w-full rounded-lg border px-3.5 py-2.5 text-[14px] font-medium text-slate-800 placeholder-slate-400 focus:border-[#4A1DDF] focus:ring-1 focus:ring-[#4A1DDF] focus:outline-none min-h-[46px] ${
+              errors.website ? 'border-red-300 ring-1 ring-red-300' : 'border-slate-200'
+            }`}
           />
+          {errors.website && (
+            <div className="flex items-center gap-1 text-[12px] text-red-500 font-medium min-h-[16px]">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+              <span>{errors.website}</span>
+            </div>
+          )}
         </div>
 
         {/* LinkedIn Profile Link (Optional) */}

@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
+import { getPasswordProblem } from '../../../utils/passwordPolicy';
 import { useNavigate } from 'react-router-dom';
 import { Upload, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { createEmployerService } from '../../../services/superAdmin/superAdminService';
 import CascadingLocationSelector from '../../shared/CascadingLocationSelector';
+import { getPhoneProblem } from '../../../utils/validators';
 
 
 function fileToDataUrl(file) {
@@ -87,13 +89,10 @@ export default function AddEmployerForm() {
       }
     }
 
-    const passwordComplexityRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>]).{8,}$/;
     if (!formState.password) {
       newErrors.password = 'Password is required.';
-    } else if (formState.password.length < 8) {
-      newErrors.password = 'Password must be at least 8 characters long.';
-    } else if (!passwordComplexityRegex.test(formState.password)) {
-      newErrors.password = 'Password must contain at least 1 uppercase letter, 1 lowercase letter, 1 number, and 1 special symbol (e.g. Abc@1234).';
+    } else if (getPasswordProblem(formState.password)) {
+      newErrors.password = getPasswordProblem(formState.password);
     }
 
     if (!formState.confirmPassword) {
@@ -118,6 +117,8 @@ export default function AddEmployerForm() {
 
     if (!formState.companyPhone.trim()) {
       newErrors.companyPhone = 'Company Phone is required.';
+    } else if (getPhoneProblem(formState.companyPhone)) {
+      newErrors.companyPhone = getPhoneProblem(formState.companyPhone);
     }
 
     const trimmedCompanyEmail = formState.companyEmail.trim();

@@ -4,6 +4,7 @@ import { Bell, CheckCheck, FileText, Calendar, CreditCard, Briefcase, Building2,
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import { useRecruiterUser } from '../../context/RecruiterUserContext';
 import { formatNotificationDate } from '../../utils/dateDisplay';
+import { onActivateKey } from '../../utils/a11y';
 
 function getCategoryLabel(item) {
   const raw = item?.reference_type || item?.notification_type || 'general';
@@ -212,7 +213,7 @@ function RecruiterNotificationsContent() {
           /* Notification Items List */
           <div className="divide-y divide-slate-100">
             {filteredNotifications.map((item) => (
-              <div
+              <div role="button" tabIndex={0} onKeyDown={onActivateKey}
                 key={item.id}
                 onClick={() => handleNotificationClick(item)}
                 className={`p-4 sm:p-5 flex items-start gap-4 hover:bg-indigo-50/40 transition-colors cursor-pointer relative ${

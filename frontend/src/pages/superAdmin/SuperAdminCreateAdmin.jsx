@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { getPasswordProblem } from '../../utils/passwordPolicy';
 import { useNavigate } from 'react-router-dom';
 import { AlertCircle } from 'lucide-react';
 import { createAdminService } from '../../services/superAdmin/superAdminService';
@@ -32,6 +33,8 @@ export default function SuperAdminCreateAdmin() {
 
     if (!formState.password) {
       newErrors.password = "Password is required.";
+    } else if (getPasswordProblem(formState.password)) {
+      newErrors.password = getPasswordProblem(formState.password);
     }
 
     if (!formState.confirmPassword) {

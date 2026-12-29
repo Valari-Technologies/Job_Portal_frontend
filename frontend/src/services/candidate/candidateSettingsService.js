@@ -16,6 +16,7 @@
 import { authenticatedFetch, getAuthenticatedUser, setAuthItem } from '../auth/adminAuthService';
 import { getCandidateProfile, updateCandidateProfile } from './candidateProfileService';
 import { getCandidateResumes } from './candidateResumeService';
+import { getPasswordProblem } from '../../utils/passwordPolicy';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
 
@@ -284,8 +285,8 @@ export async function changeCandidatePassword(payload) {
   if (!currentPassword) {
     return { success: false, message: 'Please enter your current password.' };
   }
-  if (!newPassword || newPassword.length < 8) {
-    return { success: false, message: 'New password must be at least 8 characters long.' };
+  if (!newPassword || getPasswordProblem(newPassword)) {
+    return { success: false, message: getPasswordProblem(newPassword) || 'Enter a new password.' };
   }
   if (newPassword !== confirmNewPassword) {
     return { success: false, message: 'New password and confirmation do not match.' };

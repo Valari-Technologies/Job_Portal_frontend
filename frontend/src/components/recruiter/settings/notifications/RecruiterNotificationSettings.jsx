@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import useUnsavedChangesGuard from '../../../../utils/useUnsavedChangesGuard';
 import NotificationPreferenceRow from './NotificationPreferenceRow';
 
 const DEFAULTS = {
@@ -27,6 +28,7 @@ export default function RecruiterNotificationSettings({ serverSnapshot, onSave }
 
   const server = fromServer(serverSnapshot);
   const isDirty = Object.keys(DEFAULTS).some((key) => prefs[key] !== server[key]);
+  useUnsavedChangesGuard(isDirty);
 
   const handleToggle = (key, val) => {
     setPrefs((prev) => ({ ...prev, [key]: val }));

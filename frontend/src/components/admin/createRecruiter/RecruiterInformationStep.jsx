@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { getPasswordProblem } from '../../../utils/passwordPolicy';
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';
 import ProfilePhotoUpload from './ProfilePhotoUpload';
 import CustomDropdown from '../../shared/CustomDropdown';
@@ -23,12 +24,7 @@ export default function RecruiterInformationStep({ formState, setFormState, erro
         }
       }
       if (name === 'password') {
-        const passwordComplexityRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>]).{8,}$/;
-        if (value.length < 8) {
-          err = "Password must be at least 8 characters long.";
-        } else if (!passwordComplexityRegex.test(value)) {
-          err = "Password must include uppercase, lowercase, number, and special character.";
-        }
+        err = getPasswordProblem(value);
       }
       if (name === 'confirmPassword') {
         if (value !== formState.password) {
@@ -123,6 +119,7 @@ export default function RecruiterInformationStep({ formState, setFormState, erro
               }`}
             />
             <button
+          aria-label={showPassword ? 'Hide password' : 'Show password'}
               type="button"
               onClick={() => setShowPassword(!showPassword)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
@@ -154,6 +151,7 @@ export default function RecruiterInformationStep({ formState, setFormState, erro
               }`}
             />
             <button
+          aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
               type="button"
               onClick={() => setShowConfirmPassword(!showConfirmPassword)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"

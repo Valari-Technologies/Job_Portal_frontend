@@ -5,6 +5,7 @@ import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import { useRecruiterUser } from '../../context/RecruiterUserContext';
 import ImageCropModal from '../../components/recruiter/profile/ImageCropModal';
 import { showAlert, showConfirm } from '../../utils/dialog';
+import { getPhoneProblem } from '../../utils/validators';
 
 export default function RecruiterProfile() {
   return (
@@ -107,6 +108,7 @@ function RecruiterProfileContent() {
           : { type: 'error', text: 'Failed to remove photo. Please try again.' });
       } catch (err) {
         console.error("Failed to remove photo:", err);
+        setSaveMessage({ type: 'error', text: 'Failed to remove photo. Please try again.' });
       }
     }
   };
@@ -121,7 +123,7 @@ function RecruiterProfileContent() {
     if (!formData.fullName.trim()) {
       errors.fullName = "Full name is required.";
     }
-    if (formData.mobileNumber && !/^[+0-9\s-]{8,15}$/.test(formData.mobileNumber.trim())) {
+    if (formData.mobileNumber && getPhoneProblem(formData.mobileNumber)) {
       errors.mobileNumber = "Enter a valid mobile number.";
     }
 

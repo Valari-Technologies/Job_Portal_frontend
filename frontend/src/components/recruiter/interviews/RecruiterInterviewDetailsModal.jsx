@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { X, Calendar, Clock, Video, MapPin, Phone, CheckCircle2 } from 'lucide-react';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function RecruiterInterviewDetailsModal({ interview, onClose, onUpdateStatus }) {
+  useEscapeKey(true, onClose);
   const [resultNote, setResultNote] = useState(interview?.internal_notes || '');
   const [selectedResult, setSelectedResult] = useState(interview?.result || 'PENDING');
 

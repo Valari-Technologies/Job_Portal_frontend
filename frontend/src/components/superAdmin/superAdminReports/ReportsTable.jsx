@@ -1,4 +1,5 @@
 import React from 'react';
+import { onActivateKey } from '../../../utils/a11y';
 
 export default function ReportsTable({ 
   reports = [], 
@@ -86,7 +87,7 @@ export default function ReportsTable({
               reports.map((r) => {
                 const isSelected = selectedReport?.id === r.id;
                 return (
-                  <tr 
+                  <tr tabIndex={0} onKeyDown={onActivateKey} 
                     key={r.id} 
                     onClick={() => {
                       if (onSelectReport) onSelectReport(r);

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { fetchOffers, sendOffer, withdrawOffer } from '../../../services/engagementService';
 import { showConfirm } from '../../../utils/dialog';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 const FIELD = 'w-full rounded-xl border border-slate-200 p-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#3B00FF] bg-white';
 const STATUS_STYLE = {
@@ -19,6 +20,7 @@ const inr = (value) => `₹${Number(value).toLocaleString('en-IN')}`;
 
 // The recruiter sends a job offer; the candidate accepts or declines it.
 export default function OfferModal({ applicationId, candidateName, onClose, onChanged }) {
+  useEscapeKey(true, onClose);
   const [info, setInfo] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [form, setForm] = useState(EMPTY);

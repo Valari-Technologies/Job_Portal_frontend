@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import useUnsavedChangesGuard from '../../../../utils/useUnsavedChangesGuard';
 import RecruiterAvatarControl from './RecruiterAvatarControl';
 
 export default function RecruiterGeneralSettings({ serverSnapshot, onSave }) {
@@ -21,6 +22,8 @@ export default function RecruiterGeneralSettings({ serverSnapshot, onSave }) {
   const isDirty =
     draft.fullName !== (serverSnapshot?.full_name || '') ||
     draft.avatarUrl !== (serverSnapshot?.avatar_url || null);
+
+  useUnsavedChangesGuard(isDirty);
 
   const handleAvatarChange = (_file, previewUrl) => {
     setDraft((prev) => ({ ...prev, avatarUrl: previewUrl }));

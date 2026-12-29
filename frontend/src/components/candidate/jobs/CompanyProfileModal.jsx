@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { X, Building2, ShieldCheck, MapPin, Briefcase, Mail, Phone, Globe, ArrowRight } from 'lucide-react';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function CompanyProfileModal({
   isOpen,
@@ -10,6 +11,7 @@ export default function CompanyProfileModal({
   fallbackLocation = '',
   onViewJob = null
 }) {
+  useEscapeKey(isOpen, onClose);
   if (!isOpen) return null;
 
   const profile = companyProfile || {};

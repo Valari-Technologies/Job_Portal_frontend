@@ -1,5 +1,6 @@
 import { Building2, Mail, Phone, Globe, MapPin, Calendar, User, ShieldCheck, ShieldAlert } from 'lucide-react';
 import Avatar from '../../shared/Avatar';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function EmployerSidePanel({ 
   isOpen, 
@@ -10,6 +11,7 @@ export default function EmployerSidePanel({
   onUpdateTrustLevel,
   onUpdateAccountStatus 
 }) {
+  useEscapeKey(isOpen, onClose);
   if (!isOpen) return null;
 
   const emp = selectedEmployer;

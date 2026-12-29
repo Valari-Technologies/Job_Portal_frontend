@@ -2,6 +2,7 @@ import { useState, useEffect, Fragment } from 'react';
 import { Edit2, Trash2, ChevronRight, ChevronDown, FolderTree, Layers } from 'lucide-react';
 import SuperAdminPagination from '../common/SuperAdminPagination';
 import TableActionMenu from '../../shared/TableActionMenu';
+import { onActivateKey } from '../../../utils/a11y';
 
 function ActionMenu({ item, onEdit, onDelete }) {
   return (
@@ -179,7 +180,7 @@ export default function CategoryHierarchy({
                   return (
                     <Fragment key={`parent-fragment-${parent.id}`}>
                       {/* Parent Row */}
-                      <tr 
+                      <tr tabIndex={0} onKeyDown={onActivateKey} 
                         onClick={() => {
                           if (onSelectCategory) onSelectCategory(parent);
                           if (hasChildren) toggleExpand(parent.id);
@@ -245,7 +246,7 @@ export default function CategoryHierarchy({
                       {isExpanded && subCategories.map((child) => {
                         const isChildSelected = selectedCategory?.id === child.id;
                         return (
-                          <tr 
+                          <tr tabIndex={0} onKeyDown={onActivateKey} 
                             key={`child-${child.id}`}
                             onClick={() => onSelectCategory && onSelectCategory(child)}
                             className={`cursor-pointer transition-colors hover:bg-teal-50/20 ${
@@ -295,7 +296,7 @@ export default function CategoryHierarchy({
                 {orphanChildren.map((child) => {
                   const isSelected = selectedCategory?.id === child.id;
                   return (
-                    <tr
+                    <tr tabIndex={0} onKeyDown={onActivateKey}
                       key={`orphan-${child.id}`}
                       onClick={() => onSelectCategory && onSelectCategory(child)}
                       className={`cursor-pointer transition-colors hover:bg-slate-50/80 ${

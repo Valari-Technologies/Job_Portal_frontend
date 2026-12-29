@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { Camera, AlertCircle } from 'lucide-react';
+import { onActivateKey } from '../../../utils/a11y';
 
 export default function ProfilePhotoUpload({ file, setFile, error, setError }) {
   const fileInputRef = useRef(null);
@@ -52,7 +53,7 @@ export default function ProfilePhotoUpload({ file, setFile, error, setError }) {
     <div className="space-y-1.5 font-sans">
       <label className="text-sm font-semibold text-slate-800">Profile Photo (Optional)</label>
       
-      <div 
+      <div role="button" tabIndex={0} onKeyDown={onActivateKey} 
         onDragOver={handleDragOver}
         onDrop={handleDrop}
         onClick={() => fileInputRef.current?.click()}

@@ -4,6 +4,7 @@ import CategoryHierarchy from '../../../components/superAdmin/superAdminCategori
 import CategoryDetailsPanel from '../../../components/superAdmin/superAdminCategories/CategoryDetailsPanel';
 import CategoryModal from '../../../components/superAdmin/superAdminCategories/CategoryModal';
 import { fetchCategories, updateCategoryStatus, deleteCategory } from '../../../services/superAdmin/categorySkillService';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function SuperAdminCategories({ onToast }) {
   const navigate = useNavigate();
@@ -33,6 +34,8 @@ export default function SuperAdminCategories({ onToast }) {
     actionType: null, // 'status' or 'delete'
     targetCategory: null,
   });
+  useEscapeKey(showDetailsModal, () => setShowDetailsModal(false));
+  useEscapeKey(confirmState.isOpen, () => setConfirmState((prev) => ({ ...prev, isOpen: false })));
 
   const loadCategoriesData = useCallback(async () => {
     setLoading(true);

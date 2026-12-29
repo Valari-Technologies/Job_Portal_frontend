@@ -1,9 +1,11 @@
 import { X, AlertCircle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 // Asked once, just before a first application: the employer scores the resume and the
 // skills, so say plainly what is missing and let the candidate choose.
 export default function ApplyReadinessModal({ concerns, job, onClose, onApplyAnyway }) {
+  useEscapeKey(true, onClose);
   const navigate = useNavigate();
   if (!concerns || concerns.length === 0) return null;
 

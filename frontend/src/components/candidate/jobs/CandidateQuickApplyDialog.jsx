@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { X, Zap, CheckCircle2, AlertCircle } from 'lucide-react';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function CandidateQuickApplyDialog({
   isOpen,
@@ -7,6 +8,7 @@ export default function CandidateQuickApplyDialog({
   job,
   onConfirmApply
 }) {
+  useEscapeKey(isOpen, onClose);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState(null);
 

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { getPasswordProblem } from '../../../utils/passwordPolicy';
 import { useNavigate } from 'react-router-dom';
 import { Upload, Eye, EyeOff, AlertCircle, Mail } from 'lucide-react';
 import { createCandidateService } from '../../../services/superAdmin/superAdminService';
@@ -99,8 +100,8 @@ export default function AddCandidateForm() {
     if (!formState.sendSetupEmail) {
       if (!formState.password) {
         newErrors.password = 'Password is required.';
-      } else if (formState.password.length < 8) {
-        newErrors.password = 'Password must be at least 8 characters long.';
+      } else if (getPasswordProblem(formState.password)) {
+        newErrors.password = getPasswordProblem(formState.password);
       }
 
       if (!formState.confirmPassword) {
@@ -359,7 +360,7 @@ export default function AddCandidateForm() {
                           setFormState(prev => ({ ...prev, password: e.target.value }));
                           if (errors.password) setErrors(prev => ({ ...prev, password: null }));
                         }}
-                        placeholder="Minimum 8 characters"
+                        placeholder="Create a strong password"
                         className={`w-full rounded-xl border px-3.5 py-2.5 pr-10 text-sm font-medium text-slate-800 focus:outline-none min-h-[44px] ${
                           errors.password 
                             ? 'border-red-300 focus:border-red-500 focus:ring-1 focus:ring-red-500' 

@@ -4,6 +4,7 @@ import { Upload, ArrowLeft, CheckCircle } from 'lucide-react';
 import { updateCompanyProfileService, companyProfileMissing } from '../../../services/recruiter/recruiterCompanyService';
 import { fetchRecruiterJobsFromApi } from '../../../services/recruiter/recruiterJobsService';
 import CandidateLocationSelector from '../../candidate/profile/CandidateLocationSelector';
+import { showAlert } from '../../../utils/dialog';
 
 function fileToDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -43,6 +44,7 @@ export default function CompanyProfileEditForm({ initialData = {} }) {
         setLogoPreview(dataUrl);
       } catch (err) {
         console.error("Error reading logo file:", err);
+        showAlert("Could not read that image. Please choose another logo file.");
       }
     }
   };

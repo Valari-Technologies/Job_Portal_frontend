@@ -22,6 +22,7 @@ import {
   generateResumePdfBlob
 } from '../../services/candidate/candidateResumeService';
 import { API_BASE_URL } from '../../services/auth/adminAuthService';
+import { onActivateKey } from '../../utils/a11y';
 import {
   ArrowLeft,
   Sparkles,
@@ -311,9 +312,12 @@ export default function CandidateResumePage() {
         setAnalysis(res.analysis);
         setCurrentBatch(0);
         setActiveSuggestionIndex(0);
+      } else {
+        triggerToast(res.message || 'Could not analyze this resume. Please try again.');
       }
     } catch (err) {
       console.error('Error re-analyzing selected resume:', err);
+      triggerToast('Could not analyze this resume. Please try again.');
     } finally {
       setIsAnalyzing(false);
     }
@@ -620,9 +624,12 @@ export default function CandidateResumePage() {
       if (res.success) {
         setAnalysis(res.updatedAnalysis);
         triggerToast('Suggestion dismissed.');
+      } else {
+        triggerToast(res.message || 'Could not dismiss this suggestion. Please try again.');
       }
     } catch (err) {
       console.error('Error rejecting suggestion:', err);
+      triggerToast('Could not dismiss this suggestion. Please try again.');
     }
   };
 
@@ -634,9 +641,12 @@ export default function CandidateResumePage() {
       if (res.success) {
         setAnalysis(res.updatedAnalysis);
         triggerToast('Suggestion reset.');
+      } else {
+        triggerToast(res.message || 'Could not reset this suggestion. Please try again.');
       }
     } catch (err) {
       console.error('Error undoing suggestion:', err);
+      triggerToast('Could not reset this suggestion. Please try again.');
     }
   };
 
@@ -1044,7 +1054,7 @@ export default function CandidateResumePage() {
                         {resumes.map((r) => {
                           const isSelected = currentResume?.id === r.id || currentResume?.versionId === r.versionId;
                           return (
-                            <div
+                            <div role="button" tabIndex={0} onKeyDown={onActivateKey}
                               key={r.id || r.versionId}
                               onClick={() => handleSelectVersion(r)}
                               className={`flex items-center justify-between p-2.5 rounded-xl text-xs cursor-pointer transition-colors group ${
@@ -1817,7 +1827,7 @@ export default function CandidateResumePage() {
               </div>
 
               {/* Drag and Drop Zone */}
-              <div
+              <div role="button" tabIndex={0} onKeyDown={onActivateKey}
                 onDragOver={(e) => { e.preventDefault(); setIsDragOver(true); }}
                 onDragLeave={() => setIsDragOver(false)}
                 onDrop={handleDrop}

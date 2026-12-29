@@ -1,3 +1,4 @@
+import { onActivateKey } from '../../../utils/a11y';
 export default function OverviewMetricCard({ title, value, subtitle, icon, color = 'teal', onClick }) {
   // Icon colors mapping
   const colorMap = {
@@ -26,7 +27,7 @@ export default function OverviewMetricCard({ title, value, subtitle, icon, color
   const selectedColor = colorMap[color] || colorMap.teal;
 
   return (
-    <div
+    <div role="button" tabIndex={0} onKeyDown={onActivateKey}
       onClick={onClick}
       className={`rounded-2xl border border-slate-200 bg-white p-6 shadow-xs transition-all duration-200 hover:shadow-md hover:border-slate-300 ${onClick ? 'cursor-pointer' : ''}`}
     >

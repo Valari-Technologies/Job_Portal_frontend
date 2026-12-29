@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Bell, CheckCheck, Briefcase, FileText, Calendar, UserCheck, Building2, ChevronRight, RefreshCw, X, Clock } from 'lucide-react';
+import { onActivateKey } from '../../utils/a11y';
 import {
   getAdminNotifications,
   markAdminNotificationAsRead,
@@ -173,7 +174,7 @@ export default function AdminNotifications() {
             </div>
           ) : (
             results.map((notif) => (
-              <div
+              <div role="button" tabIndex={0} onKeyDown={onActivateKey}
                 key={notif.id}
                 onClick={() => handleOpenNotification(notif)}
                 className={`p-4 sm:p-5 flex items-start gap-4 hover:bg-indigo-50/40 transition-colors cursor-pointer ${

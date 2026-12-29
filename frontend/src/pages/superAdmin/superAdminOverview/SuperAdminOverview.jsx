@@ -11,6 +11,7 @@ import {
   RecentActivityCard
 } from '../../../components/superAdmin/superAdminOverview/OverviewPanels';
 import SuperAdminSidePanel from '../../../components/superAdmin/common/SuperAdminSidePanel';
+import useEscapeKey from '../../../utils/useEscapeKey';
 import {
   getOverviewMetrics,
   getApplicationsRegistrationTrend,
@@ -51,6 +52,7 @@ export default function SuperAdminOverview({ globalDetailsRecord, setGlobalDetai
 
   // Districts modal state
   const [districtsModalOpen, setDistrictsModalOpen] = useState(false);
+  useEscapeKey(districtsModalOpen, () => setDistrictsModalOpen(false));
 
   // Synchronize global details updates (e.g. from header search result clicks)
   useEffect(() => {

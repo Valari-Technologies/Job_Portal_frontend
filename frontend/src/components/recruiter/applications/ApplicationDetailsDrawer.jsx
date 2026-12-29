@@ -15,10 +15,12 @@ import ChatModal from '../../shared/ChatModal';
 import InterviewSlotsModal from './InterviewSlotsModal';
 import OfferModal from './OfferModal';
 import CandidateInterviewFeedbackCard from '../candidates/details/CandidateInterviewFeedbackCard';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 const OFFER_LABEL = { PENDING: 'Pending', ACCEPTED: 'Accepted', DECLINED: 'Declined', WITHDRAWN: 'Withdrawn', EXPIRED: 'Expired' };
 
 export default function ApplicationDetailsDrawer({ application, onClose, onUpdateStatus, onNoteAdded, startWithSchedule = false, unreadCount = 0, onMessagesRead, onOfferChanged, onFeedbackChanged }) {
+  useEscapeKey(true, onClose);
   const [isSlotsModalOpen, setIsSlotsModalOpen] = useState(false);
   const [isOfferOpen, setIsOfferOpen] = useState(false);
   const [internalNote, setInternalNote] = useState('');

@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { getPasswordProblem } from '../../utils/passwordPolicy';
+import { getPhoneProblem } from '../../utils/validators';
 import { 
   Eye, 
   EyeOff, 
@@ -130,6 +132,14 @@ export default function AdminSettings() {
   // Save General Preferences
   const handleSaveGeneral = async (e) => {
     e.preventDefault();
+    if (!generalForm.full_name || generalForm.full_name.trim().length < 2) {
+      showError('Enter your full name (at least 2 characters).');
+      return;
+    }
+    if (generalForm.phone_number && getPhoneProblem(generalForm.phone_number)) {
+      showError('Enter a valid phone number.');
+      return;
+    }
     setIsSaving(true);
     setErrorMsg(null);
     try {
@@ -183,8 +193,12 @@ export default function AdminSettings() {
       showError('Please enter your new password.');
       return;
     }
-    if (passwordForm.newPassword.length < 8) {
-      showError('New password must be at least 8 characters long.');
+    if (getPasswordProblem(passwordForm.newPassword)) {
+      showError(getPasswordProblem(passwordForm.newPassword));
+      return;
+    }
+    if (passwordForm.newPassword === passwordForm.currentPassword) {
+      showError('New password cannot be the same as your current password.');
       return;
     }
     if (passwordForm.newPassword !== passwordForm.confirmNewPassword) {
@@ -556,7 +570,7 @@ export default function AdminSettings() {
                         minLength={8}
                         value={passwordForm.newPassword}
                         onChange={(e) => setPasswordForm((prev) => ({ ...prev, newPassword: e.target.value }))}
-                        placeholder="Enter new password (at least 8 characters)"
+                        placeholder="Enter new password"
                         className="w-full rounded-xl border border-slate-200 pl-4 pr-11 py-2.5 text-sm font-bold text-slate-800 focus:border-[#4A1DDF] focus:outline-none transition-all"
                       />
                       <button
@@ -569,7 +583,7 @@ export default function AdminSettings() {
                       </button>
                     </div>
                     <span className="text-[11px] font-semibold text-slate-400">
-                      Password must be at least 8 characters long and cannot match your current password.
+                      Use 8+ characters with an uppercase letter, a lowercase letter, a number and a special character. It cannot match your current password.
                     </span>
                   </div>
 

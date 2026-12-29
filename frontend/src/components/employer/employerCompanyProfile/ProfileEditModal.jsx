@@ -1,6 +1,7 @@
 import { X, Globe, Mail, Phone, User, MapPin } from 'lucide-react';
 import { INDIA_STATES, getDistrictsForState } from '../../../data/indiaLocations';
 import CustomDropdown from '../../shared/CustomDropdown';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function ProfileEditModal({
   isEditing,
@@ -34,6 +35,7 @@ export default function ProfileEditModal({
   setFormDesc,
   formErrors,
 }) {
+  useEscapeKey(isEditing, () => setIsEditing(false));
   const availableDistricts = formState ? getDistrictsForState(formState) : [];
   if (!isEditing) return null;
 
@@ -104,6 +106,9 @@ export default function ProfileEditModal({
                 placeholder="https://example.com"
                 className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-805 focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
+              {formErrors.website && (
+                <p className="text-xs font-bold text-red-500 mt-1">{formErrors.website}</p>
+              )}
             </div>
 
             {/* Email */}
@@ -137,6 +142,9 @@ export default function ProfileEditModal({
                 placeholder="e.g. +91 44 4203 8200"
                 className="w-full border border-slate-200 rounded-xl px-4 py-2.5 text-sm font-bold text-slate-805 focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
+              {formErrors.phone && (
+                <p className="text-xs font-bold text-red-500 mt-1">{formErrors.phone}</p>
+              )}
             </div>
 
             {/* Contact person */}

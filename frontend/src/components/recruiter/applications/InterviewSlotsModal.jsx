@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { fetchOfferedSlots, offerSlots, cancelSlots } from '../../../services/engagementService';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 const FIELD = 'w-full rounded-xl border border-slate-200 p-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#3B00FF] bg-white';
 const MAX_SLOTS = 5;
@@ -9,6 +10,7 @@ const todayInIndia = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ko
 
 // The recruiter offers a few times; the candidate picks one.
 export default function InterviewSlotsModal({ applicationId, candidateName, onClose }) {
+  useEscapeKey(true, onClose);
   const [offered, setOffered] = useState([]);
   const [rows, setRows] = useState([{ date: '', time: '' }, { date: '', time: '' }]);
   const [type, setType] = useState('ONLINE');

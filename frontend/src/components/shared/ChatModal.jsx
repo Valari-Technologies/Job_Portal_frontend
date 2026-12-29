@@ -2,11 +2,13 @@ import { useState, useEffect, useRef } from 'react';
 import { Send, X } from 'lucide-react';
 import SavedReplies from './SavedReplies';
 import { fetchThread, sendThreadMessage } from '../../services/engagementService';
+import useEscapeKey from '../../utils/useEscapeKey';
 
 const REFRESH_MS = 10000;
 
 // The conversation on one application, for either side ('recruiter' or 'candidate').
 export default function ChatModal({ side, applicationId, title, subtitle, onClose, onRead }) {
+  useEscapeKey(true, onClose);
   const [messages, setMessages] = useState(null);
   const [text, setText] = useState('');
   const [error, setError] = useState('');

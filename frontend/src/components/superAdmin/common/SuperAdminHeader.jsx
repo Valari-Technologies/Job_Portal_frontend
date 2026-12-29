@@ -6,6 +6,7 @@ import { normalizeLocationWithCountry } from '../../../data/indiaLocations';
 import { useSignOut } from '../../../context/SignOutContext';
 import { useSuperAdminUser } from '../../../context/SuperAdminUserContext';
 import { searchAdminRecordsService } from '../../../services/superAdmin/superAdminService';
+import { onActivateKey } from '../../../utils/a11y';
 
 export default function SuperAdminHeader({ 
   sidebarOpen, 
@@ -224,7 +225,7 @@ export default function SuperAdminHeader({
               <div className="absolute left-0 z-20 mt-2 w-full rounded-2xl border border-slate-150 bg-white p-2 shadow-xl">
                 <div className="max-h-60 overflow-y-auto">
                   {searchResults.map((res, i) => (
-                    <div 
+                    <div role="button" tabIndex={0} onKeyDown={onActivateKey} 
                       key={i}
                       onClick={() => handleResultClick(res)}
                       className="flex items-center justify-between rounded-xl px-3 py-2 cursor-pointer hover:bg-slate-50 transition-colors"
@@ -328,7 +329,7 @@ export default function SuperAdminHeader({
               <div className="max-h-80 overflow-y-auto divide-y divide-slate-100">
                 {notifications.length > 0 ? (
                   notifications.slice(0, 5).map(n => (
-                    <div 
+                    <div role="button" tabIndex={0} onKeyDown={onActivateKey} 
                       key={n.id} 
                       onClick={() => handleNotificationClick(n)}
                       className={`flex flex-col px-4.5 py-3.5 cursor-pointer hover:bg-slate-50 transition-colors ${!n.is_read ? 'bg-teal-50/20' : ''}`}

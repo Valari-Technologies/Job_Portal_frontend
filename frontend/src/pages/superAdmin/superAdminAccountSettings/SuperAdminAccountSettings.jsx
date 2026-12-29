@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { getPasswordProblem } from '../../../utils/passwordPolicy';
 import { useSuperAdminUser } from '../../../context/SuperAdminUserContext';
 import { changeSuperAdminPassword, revokeOtherSessions } from '../../../services/superAdmin/superAdminProfileService';
 import { 
@@ -112,16 +113,12 @@ export default function SuperAdminAccountSettings() {
       setPasswordError('New password and confirmation password do not match.');
       return;
     }
-    if (passwordForm.newPassword.length < 8) {
-      setPasswordError('Password must be at least 8 characters long.');
+    if (getPasswordProblem(passwordForm.newPassword)) {
+      setPasswordError(getPasswordProblem(passwordForm.newPassword));
       return;
     }
-    if (!/[A-Z]/.test(passwordForm.newPassword)) {
-      setPasswordError('Password must contain at least one uppercase letter.');
-      return;
-    }
-    if (!/[0-9!@#$%^&*(),.?":{}|<>]/.test(passwordForm.newPassword)) {
-      setPasswordError('Password must contain at least one number or special character.');
+    if (passwordForm.newPassword === passwordForm.currentPassword) {
+      setPasswordError('New password cannot be the same as your current password.');
       return;
     }
 
@@ -369,6 +366,7 @@ export default function SuperAdminAccountSettings() {
                     className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-3.5 pr-10 text-xs font-semibold text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                   />
                   <button
+          aria-label={showCurrentPw ? 'Hide current password' : 'Show current password'}
                     type="button"
                     onClick={() => setShowCurrentPw(!showCurrentPw)}
                     className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 cursor-pointer"
@@ -390,6 +388,7 @@ export default function SuperAdminAccountSettings() {
                     className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-3.5 pr-10 text-xs font-semibold text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                   />
                   <button
+          aria-label={showNewPw ? 'Hide new password' : 'Show new password'}
                     type="button"
                     onClick={() => setShowNewPw(!showNewPw)}
                     className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 cursor-pointer"
@@ -411,6 +410,7 @@ export default function SuperAdminAccountSettings() {
                     className="w-full rounded-xl border border-slate-200 bg-white py-2.5 pl-3.5 pr-10 text-xs font-semibold text-slate-800 focus:border-teal-500 focus:outline-none focus:ring-2 focus:ring-teal-500/20"
                   />
                   <button
+          aria-label={showConfirmPw ? 'Hide confirm password' : 'Show confirm password'}
                     type="button"
                     onClick={() => setShowConfirmPw(!showConfirmPw)}
                     className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 hover:text-slate-600 cursor-pointer"
@@ -433,8 +433,16 @@ export default function SuperAdminAccountSettings() {
                     <span>At least one uppercase letter</span>
                   </li>
                   <li className="flex items-center gap-2">
+                    <span className={`h-1.5 w-1.5 rounded-full ${/[a-z]/.test(passwordForm.newPassword) ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                    <span>At least one lowercase letter</span>
+                  </li>
+                  <li className="flex items-center gap-2">
                     <span className={`h-1.5 w-1.5 rounded-full ${/[0-9]/.test(passwordForm.newPassword) ? 'bg-emerald-500' : 'bg-slate-300'}`} />
-                    <span>At least one number or special character</span>
+                    <span>At least one number</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <span className={`h-1.5 w-1.5 rounded-full ${/[!@#$%^&*(),.?":{}|<>]/.test(passwordForm.newPassword) ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+                    <span>At least one special character (! @ # $ % ...)</span>
                   </li>
                 </ul>
               </div>

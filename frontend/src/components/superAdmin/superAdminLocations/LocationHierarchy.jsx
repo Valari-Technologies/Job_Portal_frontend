@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import SuperAdminPagination from '../common/SuperAdminPagination';
+import { onActivateKey } from '../../../utils/a11y';
 
 export default function LocationHierarchy({ 
   locations = [], 
@@ -219,7 +220,7 @@ export default function LocationHierarchy({
                 const nextLabel = getNextChildLabel(loc.location_type);
 
                 return (
-                  <tr 
+                  <tr tabIndex={0} onKeyDown={onActivateKey} 
                     key={loc.id} 
                     onClick={() => handleRowClick(loc)}
                     className={`cursor-pointer transition-colors hover:bg-slate-50/80 ${

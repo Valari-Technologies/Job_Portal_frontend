@@ -1,3 +1,4 @@
+import { onActivateKey } from '../../../utils/a11y';
 export default function NotificationsTable({ 
   notifications = [], 
   selectedNotification, 
@@ -38,7 +39,7 @@ export default function NotificationsTable({
               </tr>
             ) : (
               notifications.map((n) => (
-                <tr 
+                <tr tabIndex={0} onKeyDown={onActivateKey} 
                   key={n.id} 
                   onClick={() => onSelectNotification && onSelectNotification(n)}
                   className={`cursor-pointer hover:bg-slate-50/50 ${selectedNotification?.id === n.id ? 'bg-teal-50/20' : ''}`}

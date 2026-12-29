@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { getPasswordProblem } from '../../utils/passwordPolicy';
 import { useNavigate } from 'react-router-dom';
 import CreateRecruiterStepper from '../../components/admin/createRecruiter/CreateRecruiterStepper';
 import RecruiterInformationStep from '../../components/admin/createRecruiter/RecruiterInformationStep';
 import CompanyInformationStep from '../../components/admin/createRecruiter/CompanyInformationStep';
 import ReviewRecruiterStep from '../../components/admin/createRecruiter/ReviewRecruiterStep';
 import { createEmployerService } from '../../services/superAdmin/superAdminService';
+import { getMobileProblem, getPhoneProblem, getWebsiteProblem } from '../../utils/validators';
 
 export default function AdminCreateRecruiter() {
   const navigate = useNavigate();
@@ -66,8 +68,8 @@ export default function AdminCreateRecruiter() {
     }
     if (!formState.password || !formState.password.trim()) {
       newErrors.password = "Password is required.";
-    } else if (formState.password.length < 8) {
-      newErrors.password = "Password must be at least 8 characters long.";
+    } else if (getPasswordProblem(formState.password)) {
+      newErrors.password = getPasswordProblem(formState.password);
     }
     if (!formState.confirmPassword || !formState.confirmPassword.trim()) {
       newErrors.confirmPassword = "Confirm Password is required.";
@@ -76,6 +78,8 @@ export default function AdminCreateRecruiter() {
     }
     if (!formState.phone || !formState.phone.trim()) {
       newErrors.phone = "Phone Number is required.";
+    } else if (getMobileProblem(formState.phone)) {
+      newErrors.phone = getMobileProblem(formState.phone);
     }
     
     setErrors(prev => ({ ...prev, ...newErrors }));
@@ -105,6 +109,13 @@ export default function AdminCreateRecruiter() {
       if (!emailRegex.test(formState.companyEmail.trim())) {
         newErrors.companyEmail = "Invalid email format.";
       }
+    }
+
+    if (formState.companyPhone && formState.companyPhone.trim() && getPhoneProblem(formState.companyPhone)) {
+      newErrors.companyPhone = getPhoneProblem(formState.companyPhone);
+    }
+    if (getWebsiteProblem(formState.website)) {
+      newErrors.website = getWebsiteProblem(formState.website);
     }
 
     setErrors(prev => ({ ...prev, ...newErrors }));

@@ -157,6 +157,11 @@ export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
         {/* Chips Row */}
         <div className="flex flex-wrap items-center gap-2">
           <MatchBadge match={job.match} />
+          {job.interestMatch && (
+            <span className="px-2.5 py-1 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100 text-[10px] font-black">
+              {job.interestMatch === 'specialization' ? 'Matches your interests' : 'In your industry'}
+            </span>
+          )}
           {job.workMode && (
             <span className="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-600 text-[10px] font-extrabold">
               {job.workMode}
@@ -276,6 +281,11 @@ export default function CandidateJobCard({ job, onToggleSave, onQuickApply }) {
             {formatSalary()}
           </p>
           <MatchBadge match={job.match} size="sm" />
+          {job.interestMatch && (
+            <span className="inline-block px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-100 text-[9px] font-black">
+              {job.interestMatch === 'specialization' ? 'Matches your interests' : 'In your industry'}
+            </span>
+          )}
         </div>
 
         {/* Chips & Quick Apply Row */}

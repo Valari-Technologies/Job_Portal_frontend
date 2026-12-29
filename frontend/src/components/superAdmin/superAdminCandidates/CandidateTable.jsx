@@ -1,6 +1,7 @@
 import { Eye, Trash2, CheckCircle2, Ban } from 'lucide-react';
 import Avatar from '../../shared/Avatar';
 import TableActionMenu from '../../shared/TableActionMenu';
+import { onActivateKey } from '../../../utils/a11y';
 
 function CandidateActionMenu({ candidate, onSelectCandidate, onTriggerAction }) {
   const isInactiveOrSuspended = ['INACTIVE', 'SUSPENDED'].includes(
@@ -136,7 +137,7 @@ export default function CandidateTable({
               const statusStr = (c.status || 'ACTIVE').toUpperCase();
 
               return (
-                <tr 
+                <tr tabIndex={0} onKeyDown={onActivateKey} 
                   key={c.id} 
                   onClick={() => onSelectCandidate && onSelectCandidate(c)}
                   className={`hover:bg-slate-50/80 transition-colors cursor-pointer ${

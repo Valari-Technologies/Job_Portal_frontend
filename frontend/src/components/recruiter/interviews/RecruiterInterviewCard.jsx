@@ -1,4 +1,5 @@
 import { Video, Phone, MapPin, UserCheck, CheckCircle2, ClipboardCheck } from 'lucide-react';
+import { onActivateKey } from '../../../utils/a11y';
 
 export default function RecruiterInterviewCard({
   interview,
@@ -79,7 +80,7 @@ export default function RecruiterInterviewCard({
   };
 
   return (
-    <div 
+    <div role="button" tabIndex={0} onKeyDown={onActivateKey} 
       onClick={() => onClickDetails(interview)}
       className={`rounded-2xl border p-5 shadow-xs transition-colors cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
         isSelected

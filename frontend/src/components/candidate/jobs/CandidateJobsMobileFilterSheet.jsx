@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, Check } from 'lucide-react';
 import { getJobFilterOptions, getDepartmentsForIndustry } from '../../../services/candidate/candidateJobsService';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function CandidateJobsMobileFilterSheet({
   isOpen,
@@ -9,6 +10,7 @@ export default function CandidateJobsMobileFilterSheet({
   onApplyFilters,
   onClearFilters
 }) {
+  useEscapeKey(isOpen, onClose);
   const [localFilters, setLocalFilters] = useState(filters);
   const [options, setOptions] = useState({
     industries: [],

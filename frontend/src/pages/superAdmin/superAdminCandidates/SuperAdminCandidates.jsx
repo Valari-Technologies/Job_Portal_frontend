@@ -10,6 +10,8 @@ import CandidateTable from '../../../components/superAdmin/superAdminCandidates/
 import CandidateSidePanel from '../../../components/superAdmin/superAdminCandidates/CandidateSidePanel';
 import SuperAdminPagination from '../../../components/superAdmin/common/SuperAdminPagination';
 import { downloadCsv } from '../../../utils/exportCsv';
+import { showAlert } from '../../../utils/dialog';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function SuperAdminCandidates({ onToast }) {
   const navigate = useNavigate();
@@ -30,6 +32,7 @@ export default function SuperAdminCandidates({ onToast }) {
   const requestIdRef = useRef(0);
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  useEscapeKey(Boolean(deleteTarget) && !isDeleting, () => setDeleteTarget(null));
 
   const loadCandidates = useCallback(async () => {
     const requestId = ++requestIdRef.current;
@@ -47,6 +50,7 @@ export default function SuperAdminCandidates({ onToast }) {
       }
     } catch (err) {
       console.error("Failed to fetch candidates:", err);
+      if (requestId === requestIdRef.current) showAlert("Could not load the candidates list. Please check your connection and try again.");
     } finally {
       if (requestId === requestIdRef.current) {
         setIsLoading(false);

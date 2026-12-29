@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import LocationHierarchy from '../../../components/superAdmin/superAdminLocations/LocationHierarchy';
 import LocationDetailsPanel from '../../../components/superAdmin/superAdminLocations/LocationDetailsPanel';
 import { fetchLocations } from '../../../services/superAdmin/locationService';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function SuperAdminLocations() {
   const navigate = useNavigate();
@@ -12,6 +13,7 @@ export default function SuperAdminLocations() {
   const [selectedLocation, setSelectedLocation] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+  useEscapeKey(showDetailsModal, () => setShowDetailsModal(false));
 
   const loadLocations = async () => {
     setLoading(true);

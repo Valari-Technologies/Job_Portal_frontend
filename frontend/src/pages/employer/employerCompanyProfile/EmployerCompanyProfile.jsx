@@ -4,6 +4,7 @@ import EmployerLayout from '../../../components/employer/common/EmployerLayout';
 import ProfileStatusCard from '../../../components/employer/employerCompanyProfile/ProfileStatusCard';
 import ProfileInfoCards from '../../../components/employer/employerCompanyProfile/ProfileInfoCards';
 import ProfileEditModal from '../../../components/employer/employerCompanyProfile/ProfileEditModal';
+import { getEmailProblem, getPhoneProblem, getWebsiteProblem } from '../../../utils/validators';
 
 // Future Django API:
 // GET /api/employer/company-profile/
@@ -39,6 +40,9 @@ export default function EmployerCompanyProfile() {
     const errors = {};
     if (!formName) errors.name = 'Company name is required';
     if (!formEmail) errors.email = 'Company email is required';
+    else if (getEmailProblem(formEmail)) errors.email = getEmailProblem(formEmail);
+    if (formPhone && getPhoneProblem(formPhone)) errors.phone = getPhoneProblem(formPhone);
+    if (getWebsiteProblem(formWebsite)) errors.website = getWebsiteProblem(formWebsite);
 
     if (Object.keys(errors).length > 0) {
       setFormErrors(errors);

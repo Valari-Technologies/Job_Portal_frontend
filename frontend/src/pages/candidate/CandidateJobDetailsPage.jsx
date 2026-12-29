@@ -30,6 +30,7 @@ import {
   CalendarDays
 } from 'lucide-react';
 import { formatExperience } from '../../utils/jobDisplay';
+import { showAlert } from '../../utils/dialog';
 
 export default function CandidateJobDetailsPage() {
   const { jobId } = useParams();
@@ -109,6 +110,7 @@ export default function CandidateJobDetailsPage() {
       setJob(prev => ({ ...prev, isSaved: res.isSaved }));
     } catch (err) {
       console.error('Failed to save job:', err);
+      showAlert(err?.message || 'Could not update your saved jobs. Please try again.');
     } finally {
       setIsSaving(false);
     }
@@ -158,9 +160,12 @@ export default function CandidateJobDetailsPage() {
       }
       if (res && res.success) {
         setJob(prev => ({ ...prev, hasApplied: true }));
+      } else if (res && res.message) {
+        showAlert(res.message);
       }
     } catch (err) {
       console.error('Failed to apply:', err);
+      showAlert(err?.message || 'Could not submit your application. Please try again.');
     } finally {
       setIsApplying(false);
     }

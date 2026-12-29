@@ -2,6 +2,8 @@ import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useSuperAdminUser } from '../../../context/SuperAdminUserContext';
 import { sendBroadcastNotificationService } from '../../../services/superAdmin/superAdminNotificationsService';
+import useEscapeKey from '../../../utils/useEscapeKey';
+import { onActivateKey } from '../../../utils/a11y';
 import { 
   Bell, 
   CheckCheck, 
@@ -54,6 +56,9 @@ export default function SuperAdminNotifications() {
 
   // Clear All confirmation state
   const [showClearConfirmModal, setShowClearConfirmModal] = useState(false);
+  useEscapeKey(Boolean(selectedNotification), () => setSelectedNotification(null));
+  useEscapeKey(showBroadcastModal, () => setShowBroadcastModal(false));
+  useEscapeKey(showClearConfirmModal && !isDeleting, () => setShowClearConfirmModal(false));
   const [isDeleting, setIsDeleting] = useState(false);
 
   const handleSendBroadcast = async (e) => {
@@ -398,7 +403,7 @@ export default function SuperAdminNotifications() {
         /* Notifications List */
         <div className="rounded-3xl border border-slate-200 bg-white shadow-xs divide-y divide-slate-150 overflow-hidden">
           {filteredNotifications.map((item) => (
-            <div
+            <div role="button" tabIndex={0} onKeyDown={onActivateKey}
               key={item.id}
               onClick={() => handleOpenDetails(item)}
               className={`p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-colors cursor-pointer ${

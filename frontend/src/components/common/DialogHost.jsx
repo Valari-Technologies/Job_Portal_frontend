@@ -68,7 +68,7 @@ export default function DialogHost() {
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 font-sans animate-fadeIn">
       <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs" onClick={cancel} />
       <div
-        role="dialog"
+        role="dialog" data-dialog-host
         aria-modal="true"
         aria-labelledby="app-dialog-title"
         data-app-dialog={current.kind}

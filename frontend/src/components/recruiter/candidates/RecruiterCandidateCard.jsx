@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MapPin, Briefcase, ArrowRight, MoreVertical } from 'lucide-react';
 import ApplicationStatusBadge from '../applications/ApplicationStatusBadge';
+import { onActivateKey } from '../../../utils/a11y';
 
 export default function RecruiterCandidateCard({ candidateItem }) {
   const navigate = useNavigate();
@@ -36,7 +37,7 @@ export default function RecruiterCandidateCard({ candidateItem }) {
   };
 
   return (
-    <div 
+    <div role="button" tabIndex={0} onKeyDown={onActivateKey} 
       onClick={handleCardClick}
       className="bg-white rounded-2xl border border-slate-150 p-5 space-y-4 shadow-xs hover:border-indigo-200 transition-colors cursor-pointer flex flex-col justify-between group"
     >

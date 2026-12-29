@@ -1,5 +1,6 @@
 import { X, Sparkles, ArrowRight, UserCheck } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function ProfileCompletionRequiredModal({
   isOpen,
@@ -8,6 +9,7 @@ export default function ProfileCompletionRequiredModal({
   currentCompletion = 40,
   requiredCompletion = 70
 }) {
+  useEscapeKey(isOpen, onClose);
   const navigate = useNavigate();
 
   if (!isOpen) return null;

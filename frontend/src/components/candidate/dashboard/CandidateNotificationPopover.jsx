@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useCandidateUser } from '../../../context/CandidateUserContext';
 import { Bell, CheckCheck, X, ChevronRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { onActivateKey } from '../../../utils/a11y';
 
 export default function CandidateNotificationPopover({ isOpen, onClose }) {
   const navigate = useNavigate();
@@ -87,7 +88,7 @@ export default function CandidateNotificationPopover({ isOpen, onClose }) {
           </div>
         ) : (
           notifications.map((item) => (
-            <div
+            <div role="button" tabIndex={0} onKeyDown={onActivateKey}
               key={item.id}
               onClick={() => handleOpenDetails(item)}
               className={`p-3 rounded-xl transition-all border cursor-pointer ${

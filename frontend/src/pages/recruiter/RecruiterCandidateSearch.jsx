@@ -9,6 +9,7 @@ import {
 import SavedReplies from '../../components/shared/SavedReplies';
 import { getRecruiterJobsData, fetchRecruiterJobsFromApi } from '../../services/recruiter/recruiterJobsService';
 import { showConfirm, showPrompt } from '../../utils/dialog';
+import useEscapeKey from '../../utils/useEscapeKey';
 
 const FIELD = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:border-[#3B00FF] focus:bg-white focus:outline-none min-h-[38px]';
 const EMPTY = { q: '', skills: '', location: '', min_exp: '', max_exp: '', max_salary: '', contacted: false, pool: '' };
@@ -43,6 +44,7 @@ function RecruiterCandidateSearchInner({ initialQ, suggestId }) {
   const [result, setResult] = useState(null);
   const [jobs, setJobs] = useState(() => liveJobs(getRecruiterJobsData()));
   const [target, setTarget] = useState(null);
+  useEscapeKey(Boolean(target), () => setTarget(null));
   const [message, setMessage] = useState('');
   const [jobId, setJobId] = useState('');
   const [contactError, setContactError] = useState('');

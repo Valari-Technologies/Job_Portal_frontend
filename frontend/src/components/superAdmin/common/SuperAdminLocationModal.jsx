@@ -3,6 +3,7 @@ import { MapPin, X, Check, Globe } from 'lucide-react';
 import CustomDropdown from '../../shared/CustomDropdown';
 import { fetchLocations } from '../../../services/superAdmin/locationService';
 import { formatLocationString, parseLocationString } from '../../../data/indiaLocations';
+import useEscapeKey from '../../../utils/useEscapeKey';
 import {
   getRecentAdminLocations,
   saveRecentAdminLocation
@@ -14,6 +15,7 @@ export default function SuperAdminLocationModal({
   currentLocation,
   onSaveLocation
 }) {
+  useEscapeKey(isOpen, onClose);
   const [selectedState, setSelectedState] = useState('All India');
   const [selectedDistrict, setSelectedDistrict] = useState('');
   const [statesList, setStatesList] = useState([]);

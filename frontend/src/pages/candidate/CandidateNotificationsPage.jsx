@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
 import { useCandidateUser } from '../../context/CandidateUserContext';
+import useEscapeKey from '../../utils/useEscapeKey';
+import { onActivateKey } from '../../utils/a11y';
 
 export default function CandidateNotificationsPage() {
   const navigate = useNavigate();
@@ -31,6 +33,7 @@ export default function CandidateNotificationsPage() {
 
   const [filter, setFilter] = useState('all'); // 'all' | 'unread'
   const [activeNotification, setActiveNotification] = useState(null);
+  useEscapeKey(Boolean(activeNotification), () => setActiveNotification(null));
 
   useEffect(() => {
     if (selectedId && notifications.length > 0) {
@@ -192,7 +195,7 @@ export default function CandidateNotificationsPage() {
               const target = getTargetAction(item);
               const isSelected = selectedId && String(selectedId) === String(item.id);
               return (
-                <div
+                <div role="button" tabIndex={0} onKeyDown={onActivateKey}
                   key={item.id}
                   onClick={() => handleOpenNotification(item)}
                   className={`p-5 rounded-2xl border transition-all cursor-pointer ${

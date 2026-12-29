@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import Avatar from '../../shared/Avatar';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function CandidateSidePanel({ 
   isOpen, 
@@ -8,6 +9,7 @@ export default function CandidateSidePanel({
   candidate,
   onActionSubmit
 }) {
+  useEscapeKey(isOpen, onClose);
   const [activeTab, setActiveTab] = useState('profile');
 
   if (!isOpen) return null;

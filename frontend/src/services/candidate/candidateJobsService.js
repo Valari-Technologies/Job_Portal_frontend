@@ -201,6 +201,7 @@ export function normalizeJobRecord(raw, appliedJobIds = null) {
     isDeadlinePassed,
     isExpired,
     match: normalizeMatch(raw.match),
+    interestMatch: raw.interest_match || null,
     status: isExpired ? 'EXPIRED' : (raw.status || 'PUBLISHED'),
     skills: skillsList,
     description: raw.description || '',
@@ -328,6 +329,7 @@ export async function getCandidateJobs(params = {}) {
 
   const query = new URLSearchParams();
   if (search) query.append('search', search);
+  query.append('tab', tab);
   if (industryId) query.append('industry', industryId);
   if (departmentId) query.append('department', departmentId);
   else if (category) query.append('category', category);
@@ -377,6 +379,13 @@ export async function getCandidateJobs(params = {}) {
   }));
   if (!location && targetDist) {
     jobs.sort((a, b) => Number(b.isLocationMatch) - Number(a.isLocationMatch));
+  }
+
+  // The candidate's own specializations first, then their industry, then every other job.
+  // Sorting is stable, so the home-district order above still applies inside each group.
+  if (tab === 'for-you') {
+    const rank = (j) => (j.interestMatch === 'specialization' ? 2 : j.interestMatch === 'industry' ? 1 : 0);
+    jobs = [...jobs].sort((a, b) => rank(b) - rank(a));
   }
 
   // "Nearby" is the home district only; "Recent" is newest first.

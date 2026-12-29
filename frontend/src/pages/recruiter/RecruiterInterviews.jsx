@@ -164,6 +164,7 @@ export default function RecruiterInterviews() {
       setSelectedInterview(null);
     } catch (err) {
       console.error("Failed to update interview", err);
+      showAlert("Could not update the interview. Please check your connection and try again.");
     }
   };
 

@@ -10,7 +10,7 @@ import ScreeningQuestionsEditor from './ScreeningQuestionsEditor';
 import { generateJobDraft } from '../../../../services/engagementService';
 import { checkRecruiterPlanStatus } from '../../../../services/recruiter/recruiterCommerceService';
 import { createJobDraftService, updateRecruiterJob } from '../../../../services/recruiter/recruiterJobsService';
-import { showConfirm } from '../../../../utils/dialog';
+import { showConfirm, showAlert } from '../../../../utils/dialog';
 
 export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
   const navigate = useNavigate();
@@ -81,6 +81,7 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
         }
       } catch (err) {
         console.error('Failed to load industries from Super Admin:', err);
+        showAlert('Could not load the industry list. Please refresh the page and try again.');
       } finally {
         if (isMounted) {
           setIsLoadingIndustries(false);
@@ -128,6 +129,7 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
         }
       } catch (err) {
         console.error('Failed to load subcategories for industry:', err);
+        showAlert('Could not load the specializations for this industry. Please select it again.');
       } finally {
         if (isMounted) {
           setIsLoadingSubcategories(false);

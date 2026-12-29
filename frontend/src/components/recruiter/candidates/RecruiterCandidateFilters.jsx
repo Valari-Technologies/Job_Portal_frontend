@@ -1,4 +1,5 @@
 import { X } from 'lucide-react';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function RecruiterCandidateFilters({ 
   isOpen, 
@@ -8,6 +9,7 @@ export default function RecruiterCandidateFilters({
   jobs = [], 
   statuses = [] 
 }) {
+  useEscapeKey(isOpen, onClose);
   if (!isOpen) return null;
 
   const handleReset = () => {

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, CheckCheck, FileText, Calendar, CreditCard, Briefcase, Building2, ChevronRight, X, Sparkles } from 'lucide-react';
 import { useRecruiterUser } from '../../../context/RecruiterUserContext';
 import { formatNotificationDate } from '../../../utils/dateDisplay';
+import { onActivateKey } from '../../../utils/a11y';
 
 export default function RecruiterNotificationPanel({ onClose, isMobile = false }) {
   const navigate = useNavigate();
@@ -165,7 +166,7 @@ export default function RecruiterNotificationPanel({ onClose, isMobile = false }
           </div>
         ) : (
           filteredNotifications.map((item) => (
-            <div
+            <div role="button" tabIndex={0} onKeyDown={onActivateKey}
               key={item.id}
               onClick={() => handleNotificationClick(item)}
               className={`p-3.5 flex items-start gap-3 hover:bg-indigo-50/40 transition-colors cursor-pointer relative ${

@@ -18,6 +18,7 @@ import { getCandidateJobs, toggleSavedCandidateJob, applyCandidateJob } from '..
 import { getCandidateResumes } from '../../services/candidate/candidateApplicationsService';
 import { useCandidateUser } from '../../context/CandidateUserContext';
 import { AlertCircle, RotateCcw, Sparkles, Briefcase, Bookmark } from 'lucide-react';
+import { showAlert } from '../../utils/dialog';
 
 export default function CandidateJobsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -195,6 +196,7 @@ export default function CandidateJobsPage() {
       }
     } catch (err) {
       console.error('Failed to toggle save job:', err);
+      showAlert(err?.message || 'Could not update your saved jobs. Please try again.');
     }
   };
 

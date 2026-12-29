@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 const inputClass = 'w-full rounded-xl border border-slate-200 bg-white p-3 text-xs font-medium text-slate-800 focus:border-[#3B00FF] focus:outline-none';
 
 export default function ScreeningModal({ questions, onSubmit, onCancel }) {
+  useEscapeKey(true, onCancel);
   const [answers, setAnswers] = useState({});
   const [error, setError] = useState('');
   const [isSending, setIsSending] = useState(false);

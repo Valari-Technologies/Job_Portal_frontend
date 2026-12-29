@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { getPasswordProblem } from '../../utils/passwordPolicy';
 import { useParams, useNavigate, Link, useSearchParams } from 'react-router-dom';
 import { Lock, Eye, EyeOff, CheckCircle, AlertCircle, ArrowLeft } from 'lucide-react';
 import logoJobz from '../../assets/logo-jobz.png';
@@ -28,8 +29,9 @@ export default function ResetPasswordPage() {
       return;
     }
 
-    if (password.length < 8) {
-      setError('Password must be at least 8 characters long.');
+    const passwordProblem = getPasswordProblem(password);
+    if (passwordProblem) {
+      setError(passwordProblem);
       return;
     }
 
@@ -136,7 +138,7 @@ export default function ResetPasswordPage() {
                 <input
                   id="password"
                   type={showPassword ? 'text' : 'password'}
-                  placeholder="Minimum 8 characters"
+                  placeholder="Create a strong password"
                   value={password}
                   onChange={(e) => {
                     setPassword(e.target.value);
@@ -145,6 +147,7 @@ export default function ResetPasswordPage() {
                   className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-4 pr-11 text-sm font-medium text-slate-900 focus:border-teal-500 focus:outline-none min-h-[44px]"
                 />
                 <button
+          aria-label={showPassword ? 'Hide password' : 'Show password'}
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"
@@ -172,6 +175,7 @@ export default function ResetPasswordPage() {
                   className="w-full rounded-xl border border-slate-200 bg-white py-3 pl-4 pr-11 text-sm font-medium text-slate-900 focus:border-teal-500 focus:outline-none min-h-[44px]"
                 />
                 <button
+          aria-label={showConfirmPassword ? 'Hide confirm password' : 'Show confirm password'}
                   type="button"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                   className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 focus:outline-none"

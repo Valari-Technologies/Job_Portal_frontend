@@ -2,8 +2,10 @@ import { useState, useEffect } from 'react';
 import { X } from 'lucide-react';
 import { createSkill, updateSkill, fetchAllCategoriesForSelect } from '../../../services/superAdmin/categorySkillService';
 import CustomDropdown from '../../shared/CustomDropdown';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function SkillModal({ isOpen, onClose, skillToEdit = null, onSuccess, onToast }) {
+  useEscapeKey(isOpen, onClose);
   const [name, setName] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [isActive, setIsActive] = useState('true');

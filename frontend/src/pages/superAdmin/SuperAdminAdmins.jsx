@@ -6,6 +6,7 @@ import SuperAdminPagination from '../../components/superAdmin/common/SuperAdminP
 import Avatar from '../../components/shared/Avatar';
 import TableActionMenu from '../../components/shared/TableActionMenu';
 import AdminSidePanel from '../../components/superAdmin/superAdminAdmins/AdminSidePanel';
+import { onActivateKey } from '../../utils/a11y';
 
 function AdminActionMenu({ admin, onViewDetails, onToggleStatus }) {
   const isSuspended = String(admin?.status || admin?.account_status || '').toUpperCase() === 'SUSPENDED';
@@ -273,7 +274,7 @@ export default function SuperAdminAdmins({ onToast }) {
                   const createdByName = adm.created_by?.name || adm.created_by?.email || 'System';
 
                   return (
-                    <tr
+                    <tr tabIndex={0} onKeyDown={onActivateKey}
                       key={adm.id || adm.email}
                       onClick={() => handleViewAdmin(adm)}
                       className="hover:bg-slate-50/60 transition-colors cursor-pointer"

@@ -5,6 +5,7 @@ import SkillDetailsPanel from '../../../components/superAdmin/superAdminSkills/S
 import SkillModal from '../../../components/superAdmin/superAdminSkills/SkillModal';
 import SuperAdminPagination from '../../../components/superAdmin/common/SuperAdminPagination';
 import { fetchSkills, updateSkillStatus, deleteSkill, fetchAllCategoriesForSelect } from '../../../services/superAdmin/categorySkillService';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function SuperAdminSkills({ onToast }) {
   const navigate = useNavigate();
@@ -46,6 +47,8 @@ export default function SuperAdminSkills({ onToast }) {
     actionType: null, // 'status' or 'delete'
     targetSkill: null,
   });
+  useEscapeKey(showDetailsModal, () => setShowDetailsModal(false));
+  useEscapeKey(confirmState.isOpen, () => setConfirmState((prev) => ({ ...prev, isOpen: false })));
 
   // Load category filter options once
   useEffect(() => {

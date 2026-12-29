@@ -1,5 +1,7 @@
 // Status color badges mapping
 import { showAlert } from '../../../utils/dialog';
+import useEscapeKey from '../../../utils/useEscapeKey';
+import { onActivateKey } from '../../../utils/a11y';
 const getBadgeStyles = (status) => {
   const mapping = {
     // Employer verification status
@@ -30,6 +32,7 @@ const getBadgeStyles = (status) => {
  * QueueDrawer component - slides out from the right showing all mock rows in that particular queue
  */
 export function QueueDrawer({ isOpen, onClose, title, items, onViewRecord }) {
+  useEscapeKey(isOpen, onClose);
   if (!isOpen) return null;
 
   return (
@@ -101,6 +104,7 @@ export function QueueDrawer({ isOpen, onClose, title, items, onViewRecord }) {
  * RecordDetailsDrawer component - slides out to show detailed fields for a specific database row
  */
 export function RecordDetailsDrawer({ isOpen, onClose, record }) {
+  useEscapeKey(isOpen, onClose);
   if (!isOpen || !record) return null;
 
   return (
@@ -231,7 +235,7 @@ export function ActionRequiredCard({ queues, onOpenQueue }) {
       <h3 className="text-xl font-bold text-slate-900 mb-6">Action required</h3>
       <div className="divide-y divide-slate-100">
         {items.map((item, idx) => (
-          <div 
+          <div role="button" tabIndex={0} onKeyDown={onActivateKey} 
             key={idx} 
             onClick={() => onOpenQueue(item.key, item.title)}
             className="group flex items-center justify-between py-4 first:pt-0 last:pb-0 cursor-pointer rounded-xl px-2 -mx-2 hover:bg-slate-50/70 transition-colors"
@@ -448,7 +452,7 @@ export function RecentActivityCard({ activities, onOpenRecord }) {
         <div className="space-y-2.5 max-h-[225px] overflow-y-auto pr-1">
           {activities.length > 0 ? (
             activities.map((act) => (
-              <div 
+              <div role="button" tabIndex={0} onKeyDown={onActivateKey} 
                 key={act.id} 
                 onClick={() => onOpenRecord({ type: act.type, title: act.message, details: act.details })}
                 className="flex items-center justify-between py-2 px-2 hover:bg-slate-50/70 cursor-pointer rounded-xl transition-colors border border-transparent hover:border-slate-200"

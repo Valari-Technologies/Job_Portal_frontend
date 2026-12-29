@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MoreVertical, MapPin, Phone, Mail, FileText, Briefcase } from 'lucide-react';
 import ApplicationStatusBadge from './ApplicationStatusBadge';
 import { movesFrom } from './kanbanRules';
+import { onActivateKey } from '../../../utils/a11y';
 
 export default function ApplicationCard({ application, onViewDetails, onUpdateStatus, isSelected = false, onToggleSelect, unreadCount = 0 }) {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -30,7 +31,7 @@ export default function ApplicationCard({ application, onViewDetails, onUpdateSt
   const skillsList = Array.isArray(candidate.skills) ? candidate.skills.slice(0, 3) : [];
 
   return (
-    <div 
+    <div role="button" tabIndex={0} onKeyDown={onActivateKey} 
       onClick={() => onViewDetails(application)}
       className={`bg-white rounded-3xl border p-5 space-y-4 shadow-2xs hover:border-[#3B00FF]/40 hover:shadow-md transition-all relative flex flex-col justify-between cursor-pointer group ${isSelected ? 'border-[#3B00FF]/60' : 'border-slate-200'}`}
     >

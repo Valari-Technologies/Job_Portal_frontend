@@ -1,5 +1,6 @@
 import { Briefcase } from 'lucide-react';
 import { columnLabel, movesFrom } from './kanbanRules';
+import { onActivateKey } from '../../../utils/a11y';
 
 export default function ApplicationKanbanCard({ application, onViewDetails, onMove, isDragging, onDragStart, onDragEnd }) {
   const candidate = application?.candidate || {};
@@ -8,7 +9,7 @@ export default function ApplicationKanbanCard({ application, onViewDetails, onMo
   const canDrag = moves.length > 0;
 
   return (
-    <div
+    <div role="button" tabIndex={0} onKeyDown={onActivateKey}
       draggable={canDrag}
       onDragStart={canDrag ? (e) => onDragStart(e, application) : undefined}
       onDragEnd={onDragEnd}

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { getPasswordProblem } from '../../utils/passwordPolicy';
 import { Eye, EyeOff, AlertCircle } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import logoJobz from '../../assets/logo-jobz.png';
@@ -60,8 +61,8 @@ export default function Signup() {
     } else if (name === 'password') {
       if (!value) {
         errorMsg = 'Password is required.';
-      } else if (value.length < 8) {
-        errorMsg = 'Password must be at least 8 characters.';
+      } else {
+        errorMsg = getPasswordProblem(value);
       }
     } else if (name === 'confirmPassword') {
       if (!value) {

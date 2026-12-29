@@ -1,11 +1,13 @@
 import { X, FileText, Upload } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function ResumeRequiredModal({
   isOpen,
   onClose,
   job
 }) {
+  useEscapeKey(isOpen, onClose);
   const navigate = useNavigate();
 
   if (!isOpen) return null;

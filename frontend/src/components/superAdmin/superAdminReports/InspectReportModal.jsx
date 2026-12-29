@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function InspectReportModal({
   report,
@@ -7,6 +8,7 @@ export default function InspectReportModal({
   onDecision,
   isSubmitting
 }) {
+  useEscapeKey(isOpen && !isSubmitting, onClose);
   const [activeTab, setActiveTab] = useState('overview'); // 'overview' | 'actions'
   const [jobAction, setJobAction] = useState('CLOSED');
   const [jobModNotes, setJobModNotes] = useState('');

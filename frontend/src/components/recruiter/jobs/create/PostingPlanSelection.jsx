@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Check, ArrowLeft, ArrowRight, Lock } from 'lucide-react';
 import { JobWizardContext } from './JobWizardContext.js';
 import { fetchPostingPlans } from '../../../../services/recruiter/recruiterPricingService';
+import { onActivateKey } from '../../../../utils/a11y';
 import {
   checkRecruiterPlanStatus,
   fetchCommerceSummaryService,
@@ -103,7 +104,7 @@ export default function PostingPlanSelection({ source }) {
           const isSelected = selectedPlan?.id === plan.id;
 
           return (
-            <div
+            <div role="button" tabIndex={0} onKeyDown={onActivateKey}
               key={plan.id}
               onClick={() => setSelectedPlan(plan)}
               className={`relative rounded-2xl p-6 flex flex-col justify-between transition-all cursor-pointer border ${

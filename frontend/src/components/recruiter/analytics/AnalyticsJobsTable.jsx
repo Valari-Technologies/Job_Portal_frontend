@@ -1,3 +1,4 @@
+import { onActivateKey } from '../../../utils/a11y';
 const STATUS_STYLES = {
   PUBLISHED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
   PENDING_REVIEW: 'bg-amber-50 text-amber-700 border-amber-200',
@@ -35,7 +36,7 @@ export default function AnalyticsJobsTable({ jobs, selectedJobId, onSelectJob })
               {jobs.map((job) => {
                 const isSelected = String(selectedJobId) === String(job.id);
                 return (
-                  <tr
+                  <tr tabIndex={0} onKeyDown={onActivateKey}
                     key={job.id}
                     onClick={() => onSelectJob(isSelected ? 'ALL' : String(job.id))}
                     className={`cursor-pointer transition-colors ${isSelected ? 'bg-indigo-50/60' : 'hover:bg-slate-50/80'}`}

@@ -1,5 +1,6 @@
 import { Edit2, Trash2, Wrench } from 'lucide-react';
 import TableActionMenu from '../../shared/TableActionMenu';
+import { onActivateKey } from '../../../utils/a11y';
 
 function ActionMenu({ item, onEdit, onDelete }) {
   return (
@@ -99,7 +100,7 @@ export default function SkillsTable({
               </tr>
             ) : (
               skills.map((s) => (
-                <tr 
+                <tr tabIndex={0} onKeyDown={onActivateKey} 
                   key={s.id} 
                   onClick={() => onSelectSkill && onSelectSkill(s)}
                   className={`cursor-pointer transition-colors hover:bg-slate-50/60 ${selectedSkill?.id === s.id ? 'bg-teal-50/30' : ''}`}

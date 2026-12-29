@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { getPasswordProblem } from '../../../../utils/passwordPolicy';
 import { Lock, Eye, EyeOff } from 'lucide-react';
 
 export default function RecruiterPasswordForm({ onUpdatePassword }) {
@@ -17,6 +18,14 @@ export default function RecruiterPasswordForm({ onUpdatePassword }) {
     e.preventDefault();
     if (!currentPassword || !newPassword || !confirmPassword) {
       setMessage({ type: 'error', text: 'Please fill in all password fields.' });
+      return;
+    }
+    if (getPasswordProblem(newPassword)) {
+      setMessage({ type: 'error', text: getPasswordProblem(newPassword) });
+      return;
+    }
+    if (newPassword === currentPassword) {
+      setMessage({ type: 'error', text: 'New password cannot be the same as your current password.' });
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -75,6 +84,7 @@ export default function RecruiterPasswordForm({ onUpdatePassword }) {
               className="w-full rounded-xl border border-slate-200 pl-3.5 pr-10 py-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
             />
             <button
+          aria-label={showCurrent ? 'Hide current password' : 'Show current password'}
               type="button"
               onClick={() => setShowCurrent(!showCurrent)}
               className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
@@ -99,6 +109,7 @@ export default function RecruiterPasswordForm({ onUpdatePassword }) {
                 className="w-full rounded-xl border border-slate-200 pl-3.5 pr-10 py-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
               />
               <button
+          aria-label={showNew ? 'Hide new password' : 'Show new password'}
                 type="button"
                 onClick={() => setShowNew(!showNew)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
@@ -121,6 +132,7 @@ export default function RecruiterPasswordForm({ onUpdatePassword }) {
                 className="w-full rounded-xl border border-slate-200 pl-3.5 pr-10 py-2.5 text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
               />
               <button
+          aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'}
                 type="button"
                 onClick={() => setShowConfirm(!showConfirm)}
                 className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1"
