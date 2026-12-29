@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import { fetchOfferedSlots, offerSlots, cancelSlots } from '../../../services/engagementService';
 import useEscapeKey from '../../../utils/useEscapeKey';
+import ScheduleModeToggle from './ScheduleModeToggle';
 
 const FIELD = 'w-full rounded-xl border border-slate-200 p-2.5 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#3B00FF] bg-white';
 const MAX_SLOTS = 5;
@@ -9,7 +10,7 @@ const MAX_SLOTS = 5;
 const todayInIndia = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata' }).format(new Date());
 
 // The recruiter offers a few times; the candidate picks one.
-export default function InterviewSlotsModal({ applicationId, candidateName, onClose }) {
+export default function InterviewSlotsModal({ applicationId, candidateName, onClose, onSwitchToFixed }) {
   useEscapeKey(true, onClose);
   const [offered, setOffered] = useState([]);
   const [rows, setRows] = useState([{ date: '', time: '' }, { date: '', time: '' }]);
@@ -72,13 +73,16 @@ export default function InterviewSlotsModal({ applicationId, candidateName, onCl
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-md p-4 sm:p-6 space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-start justify-between border-b border-slate-150 pb-3">
           <div>
-            <h3 className="text-base font-black text-slate-900">Offer Interview Times</h3>
-            <p className="text-xs font-bold text-slate-500">{candidateName} will pick one of them.</p>
+            <span className="text-[10px] font-black uppercase text-[#3B00FF] tracking-wider">Interview Setup</span>
+            <h3 className="text-base font-black text-slate-900">Schedule Interview</h3>
+            <p className="text-xs font-bold text-slate-500">{candidateName} will pick one of the times you offer.</p>
           </div>
           <button type="button" aria-label="Close" onClick={onClose} className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 cursor-pointer">
             <X className="h-5 w-5" />
           </button>
         </div>
+
+        {onSwitchToFixed && <ScheduleModeToggle mode="candidate" onChange={onSwitchToFixed} />}
 
         {offered.length > 0 && (
           <div className="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-3 space-y-2">

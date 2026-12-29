@@ -40,7 +40,7 @@ export default function JobAlertsCard() {
         </div>
         <div>
           <h3 className="text-base font-black text-slate-900">New Job Alerts</h3>
-          <p className="text-xs font-semibold text-slate-500">Get notified when a new job matches your skills and location.</p>
+          <p className="text-xs font-semibold text-slate-500">Get an alert when a job is posted in your chosen interest, plus a daily email with other jobs that fit your skills and location.</p>
         </div>
       </div>
 

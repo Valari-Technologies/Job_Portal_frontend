@@ -13,6 +13,8 @@ import {
 import ClockTimePicker from '../../shared/ClockTimePicker';
 import ChatModal from '../../shared/ChatModal';
 import InterviewSlotsModal from './InterviewSlotsModal';
+import ScheduleModeToggle from './ScheduleModeToggle';
+import SlotsWaitingNotice from './SlotsWaitingNotice';
 import OfferModal from './OfferModal';
 import CandidateInterviewFeedbackCard from '../candidates/details/CandidateInterviewFeedbackCard';
 import useEscapeKey from '../../../utils/useEscapeKey';
@@ -20,8 +22,8 @@ import useEscapeKey from '../../../utils/useEscapeKey';
 const OFFER_LABEL = { PENDING: 'Pending', ACCEPTED: 'Accepted', DECLINED: 'Declined', WITHDRAWN: 'Withdrawn', EXPIRED: 'Expired' };
 
 export default function ApplicationDetailsDrawer({ application, onClose, onUpdateStatus, onNoteAdded, startWithSchedule = false, unreadCount = 0, onMessagesRead, onOfferChanged, onFeedbackChanged }) {
-  useEscapeKey(true, onClose);
   const [isSlotsModalOpen, setIsSlotsModalOpen] = useState(false);
+  const [slotsVersion, setSlotsVersion] = useState(0);
   const [isOfferOpen, setIsOfferOpen] = useState(false);
   const [internalNote, setInternalNote] = useState('');
   const [notesList, setNotesList] = useState(application?.recruiter_notes || []);
@@ -33,6 +35,14 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
   const [isScheduleModalOpen, setIsScheduleModalOpen] = useState(startWithSchedule);
   const [isMessageModalOpen, setIsMessageModalOpen] = useState(false);
   const [isSelectConfirmOpen, setIsSelectConfirmOpen] = useState(false);
+
+  // Escape closes the window on top first; the drawer itself closes only when none is open.
+  const hasWindowOpen = isSlotsModalOpen || isOfferOpen || isPreviewResumeOpen || isScheduleModalOpen || isMessageModalOpen || isSelectConfirmOpen;
+  useEscapeKey(!hasWindowOpen, onClose);
+  useEscapeKey(isScheduleModalOpen && !isSlotsModalOpen, () => setIsScheduleModalOpen(false));
+  useEscapeKey(isSelectConfirmOpen, () => setIsSelectConfirmOpen(false));
+  useEscapeKey(isPreviewResumeOpen, () => setIsPreviewResumeOpen(false));
+  useEscapeKey(isMessageModalOpen, () => setIsMessageModalOpen(false));
 
   // Schedule Interview form state
   const [interviewType, setInterviewType] = useState('ONLINE');
@@ -410,16 +420,6 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
                   {application.offer ? `Offer: ${OFFER_LABEL[application.offer.status]}` : 'Send Offer'}
                 </button>
               )}
-              {['APPLIED', 'UNDER_REVIEW', 'SHORTLISTED'].includes(normalizedStatus) && (
-                <button
-                  type="button"
-                  onClick={() => setIsSlotsModalOpen(true)}
-                  className="w-full sm:w-auto justify-center inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-xs font-bold text-[#3B00FF] hover:bg-indigo-50/50 transition-colors shadow-2xs cursor-pointer"
-                >
-                  <Calendar className="h-3.5 w-3.5 text-[#3B00FF]" />
-                  Offer Time Slots
-                </button>
-              )}
             </div>
           </div>
 
@@ -455,6 +455,10 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
               })}
             </div>
           </div>
+
+          {['APPLIED', 'UNDER_REVIEW', 'SHORTLISTED'].includes(normalizedStatus) && (
+            <SlotsWaitingNotice applicationId={application.id} refreshKey={slotsVersion} />
+          )}
 
           {/* Hiring Decision & Action (தேர்வு நடவடிக்கை) */}
           <div className="space-y-3 bg-slate-50 rounded-2xl sm:rounded-3xl border border-slate-200 p-3.5 sm:p-5">
@@ -518,7 +522,7 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
                   <Calendar className="h-4 w-4 text-[#3B00FF] shrink-0" />
                   <span className="text-xs font-black">Schedule Interview</span>
                 </div>
-                <p className="text-[10px] font-bold text-slate-500 text-right sm:text-left">Set date, time & round</p>
+                <p className="text-[10px] font-bold text-slate-500 text-right sm:text-left">Fixed time, or let them pick</p>
               </button>
 
               {/* 4. Select / Offer */}
@@ -814,6 +818,11 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
               </button>
             </div>
 
+            <ScheduleModeToggle
+              mode="fixed"
+              onChange={() => { setIsScheduleModalOpen(false); setIsSlotsModalOpen(true); }}
+            />
+
             <form onSubmit={handleConfirmSchedule} className="space-y-4">
               <div>
                 <label className="text-xs font-bold text-slate-700 block mb-1">Interview Round Title</label>
@@ -969,7 +978,8 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
         <InterviewSlotsModal
           applicationId={application.id}
           candidateName={candidate.full_name || 'The candidate'}
-          onClose={() => setIsSlotsModalOpen(false)}
+          onClose={() => { setIsSlotsModalOpen(false); setSlotsVersion((v) => v + 1); }}
+          onSwitchToFixed={() => { setIsSlotsModalOpen(false); setSlotsVersion((v) => v + 1); setIsScheduleModalOpen(true); }}
         />
       )}
 

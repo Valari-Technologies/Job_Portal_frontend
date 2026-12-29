@@ -33,6 +33,8 @@ export const offerSlots = (applicationId, payload) =>
   post(`recruiter/applications/${applicationId}/slots/`, payload, 'Could not offer these times.');
 export const cancelSlots = (applicationId) =>
   call(`recruiter/applications/${applicationId}/slots/`, { method: 'DELETE' }, 'Could not cancel the times.');
+export const remindSlots = (applicationId) =>
+  post(`recruiter/applications/${applicationId}/slots/remind/`, undefined, 'Could not send the reminder.');
 export const fetchCandidateEngagement = () => call('candidate/engagement/');
 export const bookSlot = (slotId) => post(`candidate/interview-slots/${slotId}/book/`, {}, 'Could not book this time.');
 
