@@ -2,6 +2,9 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
 import useResumeScore, { describeScore } from '../../components/candidate/resume/useResumeScore';
+import PdfPagesViewer from '../../components/common/PdfPagesViewer';
+import canEmbedPdf from '../../utils/canEmbedPdf';
+import LoadingSpinner from '../../components/common/LoadingSpinner';
 import ResumeAtsCard from '../../components/candidate/resume/ResumeAtsCard';
 import { useCandidateUser } from '../../context/CandidateUserContext';
 import {
@@ -81,9 +84,7 @@ export default function CandidateResumePage() {
   // Resume Workspace State
   const [resumes, setResumes] = useState([]);
   const [currentResume, setCurrentResume] = useState(null);
-  const scoreState = useResumeScore(currentResume?.id);
-  const ats = describeScore(scoreState);
-
+  
   // Custom Dropdown Popover State
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef(null);
@@ -103,6 +104,12 @@ export default function CandidateResumePage() {
 
   // AI Analysis State
   const [analysis, setAnalysis] = useState(null);
+  // The score also reflects how well the resume fits the chosen job or role.
+  const scoreState = useResumeScore(currentResume?.id, {
+    jobId: targetJob?.id,
+    role: analysis?.jobTitle || targetJob?.title || '',
+  });
+  const ats = describeScore(scoreState);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [activeSuggestionIndex, setActiveSuggestionIndex] = useState(0);
   const [currentBatch, setCurrentBatch] = useState(0);
@@ -892,8 +899,6 @@ export default function CandidateResumePage() {
     }
   };
 
-  const firstName = profile?.firstName || 'Candidate';
-  const userAvatar = profile?.avatarUrl;
 
   const BATCH_SIZE = 5;
   const allSuggestions = analysis?.suggestions || [];
@@ -945,18 +950,6 @@ export default function CandidateResumePage() {
               Resume & Portfolio
             </h1>
           </div>
-
-          <button
-            type="button"
-            onClick={() => navigate('/candidate/profile')}
-            className="h-9 w-9 rounded-full bg-white border border-black overflow-hidden flex items-center justify-center shrink-0 cursor-pointer"
-          >
-            {userAvatar ? (
-              <img src={userAvatar} alt={firstName} className="h-full w-full object-cover" />
-            ) : (
-              <span className="text-xs font-black text-slate-900">{firstName.charAt(0)}</span>
-            )}
-          </button>
         </div>
 
         {/* --- DESKTOP TITLE HEADER (hidden sm:block) --- */}
@@ -1224,6 +1217,11 @@ export default function CandidateResumePage() {
                         className="w-full h-auto object-contain block"
                       />
                     </div>
+                  ) : !canEmbedPdf() ? (
+                    <PdfPagesViewer
+                      url={currentResume.fileUrl || currentResume.fileDataUrl || ''}
+                      title={currentResume.title || currentResume.fileName}
+                    />
                   ) : (
                     <div className="w-full aspect-[1/1.414] sm:aspect-auto sm:h-[820px] bg-white relative overflow-hidden">
                       <object
@@ -1324,8 +1322,8 @@ export default function CandidateResumePage() {
                 {currentResume && <ResumeAtsCard ats={ats} report={scoreState.report} />}
 
                 {isAnalyzing ? (
-                  <div className="bg-indigo-50/50 border border-indigo-100 p-6 rounded-2xl flex items-center justify-center gap-3 text-xs font-extrabold text-[#3B00FF]">
-                    <div className="h-5 w-5 border-2 border-[#3B00FF] border-t-transparent rounded-full animate-spin" />
+                  <div className="bg-indigo-50/50 border border-indigo-100 p-6 rounded-2xl flex flex-col sm:flex-row items-center justify-center gap-3 text-center text-xs font-extrabold text-[#3B00FF]">
+                    <LoadingSpinner className="h-7 w-7" />
                     <span>Analyzing target resume against job description...</span>
                   </div>
                 ) : !currentResume ? (

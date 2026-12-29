@@ -29,6 +29,20 @@ export default function ResumeAtsCard({ ats, report }) {
         </div>
       </div>
 
+      {report?.readable && report.job_match && (
+        <div className="rounded-xl bg-white border border-indigo-100 p-2.5 space-y-1">
+          <p className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
+            Resume quality {report.quality_score} · Job match {report.job_match.score}%
+          </p>
+          <p className="text-[11px] font-semibold text-slate-600 break-words">
+            Fit for {report.job_match.title}
+            {report.job_match.missing_skills?.length > 0 && (
+              <> — add: <span className="font-black text-slate-800">{report.job_match.missing_skills.slice(0, 5).join(', ')}</span></>
+            )}
+          </p>
+        </div>
+      )}
+
       {report?.readable ? (
         <div className="space-y-1.5">
           <p className="text-[10px] font-black text-slate-500 uppercase tracking-wider">How to improve</p>

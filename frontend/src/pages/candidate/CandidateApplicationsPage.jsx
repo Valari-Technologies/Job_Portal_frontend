@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
-import { useCandidateUser } from '../../context/CandidateUserContext';
 import { 
   getCandidateApplications, 
   getCandidateApplicationSummary,
@@ -31,7 +30,6 @@ const WITHDRAWABLE = ['APPLIED', 'UNDER_REVIEW', 'SHORTLISTED', 'INTERVIEW', 'SE
 
 export default function CandidateApplicationsPage() {
   const navigate = useNavigate();
-  const { profile } = useCandidateUser();
 
   const [activeTab, setActiveTab] = useState('all');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -246,8 +244,6 @@ export default function CandidateApplicationsPage() {
     });
   }, [applications, statusFilter, searchQuery]);
 
-  const firstName = profile?.firstName || 'Candidate';
-  const userAvatar = profile?.avatarUrl;
 
   return (
     <CandidateLayout>
@@ -268,18 +264,6 @@ export default function CandidateApplicationsPage() {
               My Applications
             </h1>
           </div>
-
-          <button
-            type="button"
-            onClick={() => navigate('/candidate/profile')}
-            className="h-9 w-9 rounded-full bg-white border border-black overflow-hidden flex items-center justify-center shrink-0 cursor-pointer"
-          >
-            {userAvatar ? (
-              <img src={userAvatar} alt={firstName} className="h-full w-full object-cover" />
-            ) : (
-              <span className="text-xs font-black text-slate-900">{firstName.charAt(0)}</span>
-            )}
-          </button>
         </div>
 
         {/* --- DESKTOP TITLE HEADER (Visible on sm: and up matching Desktop Reference Image 1) --- */}

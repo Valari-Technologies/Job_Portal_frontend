@@ -80,8 +80,15 @@ export const saveVisibility = (visible) =>
   call('candidate/visibility/', { method: 'PUT', body: { visible } }, 'Could not save your choice.');
 
 // ATS score of the candidate's own resume
-export const fetchResumeScore = (resumeId) =>
-  call(`candidate/resumes/score/${resumeId ? `?resume_id=${encodeURIComponent(resumeId)}` : ''}`, {}, 'Could not score your resume.');
+export const fetchResumeScore = (resumeId, target = {}) => {
+  const query = new URLSearchParams();
+  if (resumeId) query.set('resume_id', resumeId);
+  // A job from the site, or a role the candidate typed, to score the resume against.
+  if (target.jobId) query.set('job_id', target.jobId);
+  else if (target.role) query.set('role', target.role);
+  const text = query.toString();
+  return call(`candidate/resumes/score/${text ? `?${text}` : ''}`, {}, 'Could not score your resume.');
+};
 
 // Talent pool
 export const fetchTalentPool = () => call('recruiter/talent-folders/', {}, 'Could not load your folders.');

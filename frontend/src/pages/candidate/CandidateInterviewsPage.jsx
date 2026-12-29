@@ -1,7 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import CandidateLayout from '../../components/candidate/layout/CandidateLayout';
-import { useCandidateUser } from '../../context/CandidateUserContext';
 import {
   getCandidateInterviews,
   getInterviewJoinAccess,
@@ -52,7 +51,6 @@ const onOutside = (close) => (e) => { if (e.target === e.currentTarget) close();
 
 export default function CandidateInterviewsPage() {
   const navigate = useNavigate();
-  const { profile } = useCandidateUser();
 
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -332,8 +330,6 @@ export default function CandidateInterviewsPage() {
     if (notesDraft === getInterviewNotes(nextInterview?.id)) setNotesModalOpen(false);
   };
 
-  const firstName = profile?.firstName || 'Candidate';
-  const userAvatar = profile?.avatarUrl;
 
   return (
     <CandidateLayout>
@@ -364,18 +360,6 @@ export default function CandidateInterviewsPage() {
               My Interviews
             </h1>
           </div>
-
-          <button
-            type="button"
-            onClick={() => navigate('/candidate/profile')}
-            className="h-9 w-9 rounded-full bg-white border border-black overflow-hidden flex items-center justify-center shrink-0 cursor-pointer"
-          >
-            {userAvatar ? (
-              <img src={userAvatar} alt={firstName} className="h-full w-full object-cover" />
-            ) : (
-              <span className="text-xs font-black text-slate-900">{firstName.charAt(0)}</span>
-            )}
-          </button>
         </div>
 
         {/* --- DESKTOP TITLE HEADER (hidden sm:block matching screenshot reference) --- */}
