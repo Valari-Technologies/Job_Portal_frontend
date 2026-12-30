@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Eye, EyeOff, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { GoogleLogin } from '@react-oauth/google';
+import GoogleSignInButton from '../../components/auth/GoogleSignInButton';
 import logoJobz from '../../assets/logo-jobz.png';
 import { loginAdmin, loginWithGoogle, clearAllAuthTokens, takeSessionExpiredNotice, readLoginPrefill, clearLoginPrefillFromUrl } from '../../services/auth/adminAuthService';
 import { isCandidateOnboardingCompleted, syncOnboardingFromServer } from '../../services/candidate/candidateOnboardingService';
@@ -394,6 +394,7 @@ export default function Login() {
               <input
                 id="email"
                 type="email"
+                maxLength={254}
                 placeholder="Enter your email address"
                 value={email}
                 onBlur={() => handleBlur('email', email)}
@@ -422,6 +423,7 @@ export default function Login() {
               <input
                 id="password"
                 type={showPassword ? 'text' : 'password'}
+                maxLength={128}
                 placeholder="Enter your password"
                 value={password}
                 onBlur={() => handleBlur('password', password)}
@@ -499,19 +501,7 @@ export default function Login() {
         </div>
 
         {/* Google OAuth Button */}
-        <div className="flex justify-center w-full">
-          <div className="w-full max-w-full md:max-w-[340px] flex justify-center [&>div]:w-full [&>div>iframe]:w-full">
-            <GoogleLogin
-              onSuccess={handleGoogleSuccess}
-              onError={handleGoogleError}
-              theme="outline"
-              size="large"
-              text="continue_with"
-              shape="rectangular"
-              width="340"
-            />
-          </div>
-        </div>
+        <GoogleSignInButton onSuccess={handleGoogleSuccess} onError={handleGoogleError} maxWidth={340} />
 
         {/* Shared Footer Slot: Candidate Signup link vs HR reserved space */}
         <div className="mt-3.5 text-center text-xs font-bold leading-normal min-h-[18px]">

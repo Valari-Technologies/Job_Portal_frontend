@@ -14,7 +14,7 @@ export default function CandidateDetailsHeader({ candidateName, currentTitle, cu
       <div className="flex items-center gap-3">
         <button
           type="button"
-          onClick={() => navigate('/recruiter/candidates')}
+          onClick={() => navigate('/recruiter/applications')}
           className="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors"
         >
           <ArrowLeft className="h-4 w-4 text-slate-600" />

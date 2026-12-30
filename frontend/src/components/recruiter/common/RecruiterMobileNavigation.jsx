@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Briefcase, Plus, FileText, Users } from 'lucide-react';
+import { LayoutDashboard, Briefcase, Plus, FileText, Calendar } from 'lucide-react';
 
 export default function RecruiterMobileNavigation({ activeTab }) {
   const location = useLocation();
@@ -21,8 +21,8 @@ export default function RecruiterMobileNavigation({ activeTab }) {
     if (tabName === 'applications') {
       return currentPath.startsWith('/recruiter/applications');
     }
-    if (tabName === 'candidates') {
-      return currentPath.startsWith('/recruiter/candidates');
+    if (tabName === 'interviews') {
+      return currentPath.startsWith('/recruiter/interviews');
     }
     return currentPath === path;
   };
@@ -94,18 +94,18 @@ export default function RecruiterMobileNavigation({ activeTab }) {
         <span className="text-[10px] tracking-tight">Applications</span>
       </Link>
 
-      {/* 5. Candidates */}
+      {/* 5. Interviews (candidates are managed from Applications) */}
       <Link 
-        to="/recruiter/candidates" 
+        to="/recruiter/interviews" 
         className={`flex flex-col items-center justify-center flex-1 py-1 relative min-h-[44px] ${
-          isTabActive('candidates', '/recruiter/candidates') ? 'text-indigo-600 font-black' : 'text-slate-500 font-medium'
+          isTabActive('interviews', '/recruiter/interviews') ? 'text-indigo-600 font-black' : 'text-slate-500 font-medium'
         }`}
       >
-        {isTabActive('candidates', '/recruiter/candidates') && (
+        {isTabActive('interviews', '/recruiter/interviews') && (
           <span className="absolute top-0 w-8 h-0.5 bg-indigo-600 rounded-full" />
         )}
-        <Users className="h-5 w-5 mb-1" />
-        <span className="text-[10px] tracking-tight">Candidates</span>
+        <Calendar className="h-5 w-5 mb-1" />
+        <span className="text-[10px] tracking-tight">Interviews</span>
       </Link>
     </nav>
   );

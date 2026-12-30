@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, Eye, EyeOff, AlertCircle } from 'lucide-react';
-import { GoogleLogin } from '@react-oauth/google';
+import GoogleSignInButton from '../GoogleSignInButton';
 import logoJobz from '../../../assets/logo-jobz.png';
 import { loginAdmin, loginWithGoogle, clearAllAuthTokens, getAuthItem, takeSessionExpiredNotice, readLoginPrefill, clearLoginPrefillFromUrl } from '../../../services/auth/adminAuthService';
 
@@ -255,6 +255,7 @@ export default function AdminPortalLoginForm() {
               ref={emailInputRef}
               id="admin-email"
               type="email"
+              maxLength={254}
               name="email"
               value={email}
               onChange={(e) => handleEmailChange(e.target.value)}
@@ -293,6 +294,7 @@ export default function AdminPortalLoginForm() {
               ref={passwordInputRef}
               id="admin-password"
               type={showPassword ? 'text' : 'password'}
+              maxLength={128}
               name="password"
               autoComplete="current-password"
               value={password}
@@ -393,19 +395,7 @@ export default function AdminPortalLoginForm() {
         </div>
 
         {/* Google OAuth Button */}
-        <div className="flex justify-center w-full">
-          <div className="w-full flex justify-center [&>div]:w-full [&>div>iframe]:w-full">
-            <GoogleLogin
-              onSuccess={handleGoogleSuccess}
-              onError={handleGoogleError}
-              theme="outline"
-              size="large"
-              text="continue_with"
-              shape="rectangular"
-              width="380"
-            />
-          </div>
-        </div>
+        <GoogleSignInButton onSuccess={handleGoogleSuccess} onError={handleGoogleError} maxWidth={380} />
 
       </form>
     </div>

@@ -62,7 +62,6 @@ import RecruiterApplications from './pages/recruiter/RecruiterApplications';
 import RecruiterAnalytics from './pages/recruiter/RecruiterAnalytics';
 import RecruiterCandidateSearch from './pages/recruiter/RecruiterCandidateSearch';
 import RecruiterApplicationDetails from './pages/recruiter/RecruiterApplicationDetails';
-import RecruiterCandidates from './pages/recruiter/RecruiterCandidates';
 import RecruiterCandidateDetails from './pages/recruiter/RecruiterCandidateDetails';
 import RecruiterInterviews from './pages/recruiter/RecruiterInterviews';
 import RecruiterScheduleInterview from './pages/recruiter/RecruiterScheduleInterview';
@@ -314,7 +313,7 @@ export default function App() {
         <Route path="/recruiter/applications/:applicationId" element={<RecruiterApplicationDetails />} />
         <Route path="/recruiter/analytics" element={<RecruiterAnalytics />} />
         <Route path="/recruiter/candidate-search" element={<RecruiterCandidateSearch />} />
-        <Route path="/recruiter/candidates" element={<RecruiterCandidates />} />
+        <Route path="/recruiter/candidates" element={<Navigate to="/recruiter/applications" replace />} />
         <Route path="/recruiter/candidates/:candidateId/application/:applicationId" element={<RecruiterCandidateDetails />} />
         <Route path="/recruiter/interviews" element={<RecruiterInterviews />} />
         <Route path="/recruiter/interviews/schedule" element={<RecruiterScheduleInterview />} />
