@@ -1,4 +1,4 @@
-import { Download, LayoutGrid, Columns3 } from 'lucide-react';
+import { Download, LayoutGrid, Columns3, Search } from 'lucide-react';
 import CustomDropdown from '../../shared/CustomDropdown';
 
 const SORT_OPTIONS = [
@@ -27,7 +27,9 @@ export default function ApplicationFilters({
   sortBy,
   setSortBy,
   minMatch,
-  setMinMatch
+  setMinMatch,
+  searchText = '',
+  setSearchText
 }) {
   const statusOptions = [
     { value: 'ALL', label: 'All Statuses' },
@@ -46,6 +48,21 @@ export default function ApplicationFilters({
     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
       {/* Left: Filters */}
       <div className="flex flex-wrap items-center gap-3">
+        {/* Search the applicants on this page */}
+        {setSearchText && (
+          <div className="relative w-full sm:w-64">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500 pointer-events-none" />
+            <input
+              type="search"
+              aria-label="Search applicants"
+              placeholder="Search name, email or skill"
+              value={searchText}
+              onChange={(e) => setSearchText(e.target.value)}
+              className="w-full bg-white border border-slate-200 rounded-xl pl-9 pr-3 py-2.5 text-xs font-bold text-slate-900 placeholder-slate-400 focus:outline-none focus:border-[#3B00FF] transition-colors min-h-[44px]"
+            />
+          </div>
+        )}
+
         {/* Status Filter (the board already shows every stage) */}
         {viewMode !== 'board' && (
           <CustomDropdown

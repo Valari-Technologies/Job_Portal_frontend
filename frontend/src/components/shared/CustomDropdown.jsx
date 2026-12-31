@@ -250,7 +250,7 @@ export default function CustomDropdown({
       {/* Floating Popover Menu */}
       {isOpen && !disabled && (
         <div
-          className={`absolute left-0 z-[100] min-w-full w-max max-w-[320px] bg-white rounded-xl border border-slate-200/80 shadow-2xl shadow-slate-300/60 overflow-hidden py-1 animate-in fade-in-50 zoom-in-95 duration-150 ${
+          className={`absolute left-0 z-[100] min-w-full w-max max-w-[320px] bg-white rounded-xl border border-slate-200/80 shadow-2xl shadow-slate-300/60 overflow-hidden py-1 animate-scaleUp ${
             openUpward ? 'bottom-full mb-1.5' : 'top-full mt-1.5'
           } ${menuClassName}`}
         >

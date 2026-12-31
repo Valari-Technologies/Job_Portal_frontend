@@ -130,13 +130,16 @@ export default function RecruiterInterviewDetailsModal({ interview, onClose, onU
             </div>
 
             <div className="flex items-center justify-end gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => onUpdateStatus(interview.id, 'CANCELLED', 'PENDING', resultNote)}
-                className="px-4 py-2 rounded-xl border border-red-200 bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100 transition-colors cursor-pointer"
-              >
-                Cancel Interview
-              </button>
+              {/* A finished interview cannot be cancelled. */}
+              {!isPast && interview.status !== 'CANCELLED' && (
+                <button
+                  type="button"
+                  onClick={() => onUpdateStatus(interview.id, 'CANCELLED', 'PENDING', resultNote)}
+                  className="px-4 py-2 rounded-xl border border-red-200 bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100 transition-colors cursor-pointer"
+                >
+                  Cancel Interview
+                </button>
+              )}
               <button
                 type="submit"
                 className="px-5 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shadow-md shadow-indigo-600/20 hover:bg-indigo-700 transition-colors"

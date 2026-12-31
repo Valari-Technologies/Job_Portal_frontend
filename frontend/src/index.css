@@ -49,6 +49,7 @@
 
   /* Entrance animations the screens ask for (animate-fadeIn, animate-scaleUp, ...). Without
      these the classes did nothing and modals, menus and panels just appeared. */
+  --shadow-3xl: 0 35px 60px -15px rgb(0 0 0 / 0.3);
   --animate-fadeIn: fadeIn 0.2s ease-out backwards;
   --animate-scaleUp: scaleUp 0.2s ease-out backwards;
   --animate-slideDown: slideDown 0.25s ease-out backwards;
@@ -187,4 +188,9 @@
   .animate-fadeIn, .animate-scaleUp, .animate-slideDown, .animate-slideUp, .animate-slideRight, .animate-slideInRight {
     animation: none;
   }
+}
+
+/* Keeps the mobile bottom bar clear of the phone's home indicator. */
+@utility pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
 }

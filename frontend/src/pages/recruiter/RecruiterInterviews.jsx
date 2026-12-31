@@ -19,6 +19,17 @@ import {
   fetchRecruiterInterviewsFromApi
 } from '../../services/recruiter/recruiterInterviewsService';
 
+// A date as the person sees it on their own calendar (not UTC, which can be yesterday in India).
+const toLocalYmd = (dateObj) => {
+  if (!dateObj) return '';
+  const d = new Date(dateObj);
+  if (isNaN(d.getTime())) return '';
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
 export default function RecruiterInterviews() {
   const [data, setData] = useState(() => getRecruiterInterviewsData());
   const [selectedDate, setSelectedDate] = useState(null);
@@ -30,7 +41,7 @@ export default function RecruiterInterviews() {
   const [selectedIds, setSelectedIds] = useState([]);
   const [isBulkSubmitting, setIsBulkSubmitting] = useState(false);
   const [showBulkReschedule, setShowBulkReschedule] = useState(false);
-  const [bulkDate, setBulkDate] = useState(() => new Date().toISOString().split('T')[0]);
+  const [bulkDate, setBulkDate] = useState(() => toLocalYmd(new Date()));
   const [bulkTime, setBulkTime] = useState('10:00');
   const [bulkFeedback, setBulkFeedback] = useState(null);
 
@@ -48,16 +59,6 @@ export default function RecruiterInterviews() {
   const closeDetails = () => {
     setSelectedInterview(null);
     if (openId) setSearchParams({}, { replace: true });
-  };
-
-  const toLocalYmd = (dateObj) => {
-    if (!dateObj) return '';
-    const d = new Date(dateObj);
-    if (isNaN(d.getTime())) return '';
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
   };
 
   const selectedDateStr = toLocalYmd(selectedDate);
@@ -134,13 +135,17 @@ export default function RecruiterInterviews() {
       interviewIds: selectedIds,
       action: 'CANCEL'
     });
+    setIsBulkSubmitting(false);
+    if (!res.success) {
+      // Nothing was changed: keep the ticks so the recruiter can simply try again,
+      // and re-read the list from the server in case it changed elsewhere.
+      setBulkFeedback(res.message || 'Failed to cancel selected interviews.');
+      fetchRecruiterInterviewsFromApi().then((fresh) => { if (fresh && !fresh.loadFailed) setData(fresh); });
+      return;
+    }
     setData(getRecruiterInterviewsData());
     setSelectedIds([]);
     setShowBulkReschedule(false);
-    setIsBulkSubmitting(false);
-    if (!res.success) {
-      setBulkFeedback(res.message || 'Failed to cancel selected interviews.');
-    }
   };
 
   const handleBulkReschedule = async (e) => {
@@ -154,13 +159,17 @@ export default function RecruiterInterviews() {
       scheduledDate: bulkDate,
       scheduledTime: bulkTime
     });
+    setIsBulkSubmitting(false);
+    if (!res.success) {
+      // Nothing was changed: keep the ticks so the recruiter can simply try again,
+      // and re-read the list from the server in case it changed elsewhere.
+      setBulkFeedback(res.message || 'Failed to reschedule selected interviews.');
+      fetchRecruiterInterviewsFromApi().then((fresh) => { if (fresh && !fresh.loadFailed) setData(fresh); });
+      return;
+    }
     setData(getRecruiterInterviewsData());
     setSelectedIds([]);
     setShowBulkReschedule(false);
-    setIsBulkSubmitting(false);
-    if (!res.success) {
-      setBulkFeedback(res.message || 'Failed to reschedule selected interviews.');
-    }
   };
 
   const handleUpdateStatus = async (id, status, result, notes) => {
@@ -276,8 +285,14 @@ export default function RecruiterInterviews() {
           {/* Left Main Column: Date-Grouped Interviews or Empty State */}
           <div className="lg:col-span-2 space-y-6">
             {/* Upcoming & Past Sessions Sections */}
-            {upcomingInterviews.length === 0 && pastInterviews.length === 0 ? (
-              <RecruiterInterviewEmptyState />
+            {upcomingInterviews.length === 0 ? (
+              pastInterviews.length === 0
+                ? <RecruiterInterviewEmptyState />
+                : (
+                  <div className="rounded-2xl border border-slate-200 bg-white p-6 text-center text-xs font-bold text-slate-500">
+                    No upcoming interviews. Your past sessions are listed below.
+                  </div>
+                )
             ) : (
               <div className="space-y-6">
                 {upcomingInterviews.length > 0 && (
@@ -389,27 +404,6 @@ export default function RecruiterInterviews() {
                   </div>
                 )}
 
-                {pastInterviews.length > 0 && (
-                  <div className="space-y-4">
-                    <h2 className="text-sm font-black text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                      <span>Past & Completed Interviews</span>
-                      <span className="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700 text-xs font-black">
-                        {pastInterviews.length}
-                      </span>
-                    </h2>
-                    <div className="space-y-3">
-                      {pastInterviews.map((inv) => (
-                        <RecruiterInterviewCard
-                          key={inv.id}
-                          interview={inv}
-                          isPastSession={true}
-                          selectable={false}
-                          onClickDetails={(i) => setSelectedInterview(i)}
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
               </div>
             )}
           </div>

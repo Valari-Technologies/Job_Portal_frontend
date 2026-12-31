@@ -3,6 +3,7 @@ import RecruiterJobActions from './RecruiterJobActions';
 import { Calendar, MapPin, Building2, X } from 'lucide-react';
 import { isLocalOnlyJob } from '../../../services/recruiter/recruiterJobsService';
 import { formatExperience, formatSalaryRange } from '../../../utils/jobDisplay';
+import { effectiveJobStatus, statusText } from '../../../utils/jobStatus';
 
 export default function RecruiterJobCard({ job, onJobChanged }) {
   const [showModal, setShowModal] = useState(false);
@@ -12,16 +13,11 @@ export default function RecruiterJobCard({ job, onJobChanged }) {
     if (isLocalOnlyJob(job)) {
       return { badge: 'bg-slate-100 text-slate-700 border-slate-300', label: 'Not saved to server' };
     }
-    const todayStr = new Date().toLocaleDateString('en-CA');
-    const isDeadlinePassed = Boolean(deadline && String(deadline).split('T')[0] < todayStr);
-    const key = String(status || '').trim().toUpperCase().replace(/\s+/g, '_');
+    const key = effectiveJobStatus({ ...job, status, deadline });
 
     switch (key) {
       case 'PUBLISHED':
-      case 'ACTIVE':
-        return isDeadlinePassed
-          ? { badge: 'bg-amber-50 text-amber-800 border-amber-200', label: 'Expired' }
-          : { badge: 'bg-emerald-50 text-emerald-800 border-emerald-200', label: 'Published' };
+        return { badge: 'bg-emerald-50 text-emerald-800 border-emerald-200', label: 'Published' };
       case 'EXPIRED':
         return { badge: 'bg-amber-50 text-amber-800 border-amber-200', label: 'Expired' };
       case 'PENDING_REVIEW':
@@ -31,8 +27,10 @@ export default function RecruiterJobCard({ job, onJobChanged }) {
       case 'CLOSED':
         return { badge: 'bg-slate-100 text-slate-700 border-slate-300', label: 'Closed' };
       case 'DRAFT':
+        return { badge: 'bg-amber-50 text-amber-800 border-amber-200', label: 'Draft' };
       default:
-        return { badge: 'bg-amber-50 text-amber-800 border-amber-200', label: job.status || 'Draft' };
+        // A status this screen does not know: plain grey with a tidy label, never a raw code.
+        return { badge: 'bg-slate-100 text-slate-700 border-slate-300', label: statusText(key) };
     }
   };
 

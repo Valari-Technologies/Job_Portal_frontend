@@ -10,6 +10,7 @@ import usePageLoad, { assertLoaded } from '../../utils/usePageLoad';
 import PageLoading from '../../components/common/PageLoading';
 import PageError from '../../components/common/PageError';
 import { getRecruiterInterviewsData, fetchRecruiterInterviewsFromApi } from '../../services/recruiter/recruiterInterviewsService';
+import { jobMatchesStatusFilter } from '../../utils/jobStatus';
 
 export default function RecruiterJobs() {
   const location = useLocation();
@@ -61,9 +62,7 @@ export default function RecruiterJobs() {
       }
 
       if (statusTarget) {
-        const jobStatus = String(job.status || '').trim().toUpperCase().replace(/\s+/g, '_');
-        const jobLabel = String(job.status_label || '').trim().toUpperCase().replace(/\s+/g, '_');
-        if (jobStatus !== statusTarget && jobLabel !== statusTarget) return false;
+        if (!jobMatchesStatusFilter(job, statusTarget)) return false;
       }
 
       return true;

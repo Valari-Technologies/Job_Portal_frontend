@@ -37,6 +37,7 @@ export default function RecruiterApplications() {
   const [selectedJobId, setSelectedJobId] = useState('ALL');
   const [sortBy, setSortBy] = useState('newest');
   const [minMatch, setMinMatch] = useState(0);
+  const [searchText, setSearchText] = useState('');
   const [selectedApplication, setSelectedApplication] = useState(null);
   const [checkedIds, setCheckedIds] = useState([]);
   const [notice, setNotice] = useState(null);
@@ -104,6 +105,12 @@ export default function RecruiterApplications() {
     setScheduleOnOpen(false);
   };
 
+  // The top numbers are worked out by the server, so ask it again after a change.
+  const refreshMetrics = async () => {
+    const fresh = await fetchRecruiterApplicationsFromApi();
+    if (fresh && !fresh.loadFailed && fresh.metrics) setData((prev) => ({ ...prev, metrics: fresh.metrics }));
+  };
+
   const handleUpdateStatus = async (appId, rawStatus) => {
     const newStatus = rawStatus === 'VIEWED' ? 'UNDER_REVIEW' : rawStatus;
     const previousApps = data?.applications || [];
@@ -128,6 +135,7 @@ export default function RecruiterApplications() {
         setSelectedApplication(previousSelected);
         return false;
       }
+      refreshMetrics();
       return true;
     } catch (err) {
       console.error("Failed to update status", err);
@@ -157,6 +165,7 @@ export default function RecruiterApplications() {
   // The board shows every stage, so the status filter only applies to the list.
   const effectiveStatus = isBoard ? 'ALL' : selectedStatus;
 
+  const query = searchText.trim().toLowerCase();
   const filteredApplications = applications.filter(app => {
     if (effectiveStatus !== 'ALL' && app.status !== effectiveStatus) return false;
     if (selectedJobId !== 'ALL') {
@@ -165,6 +174,12 @@ export default function RecruiterApplications() {
     }
     // An applicant without a score cannot be said to reach a minimum.
     if (minMatch && !(app.match_score >= minMatch)) return false;
+    if (query) {
+      const c = app.candidate || {};
+      const haystack = [c.full_name, c.email, c.phone, c.headline, app.job?.title, ...(c.skills || [])]
+        .map((v) => String(v || '').toLowerCase()).join(' | ');
+      if (!query.split(/\s+/).every((word) => haystack.includes(word))) return false;
+    }
     return true;
   });
 
@@ -206,6 +221,7 @@ export default function RecruiterApplications() {
       ),
     }));
     setCheckedIds([]);
+    refreshMetrics();
     const done = `${res.updatedIds.length} applicant(s) ${label}.`;
     const skipped = res.skippedCount ? ` ${res.skippedCount} skipped because they are already ${stageName} or cannot be moved there.` : '';
     setNotice({ type: 'success', text: done + skipped });
@@ -230,7 +246,7 @@ export default function RecruiterApplications() {
     setIsExporting(true);
     setNotice(null);
     // With a match filter on, the file must hold only the applicants still listed.
-    const listed = minMatch ? filteredApplications.map(app => String(app.id)) : [];
+    const listed = (minMatch || query) ? filteredApplications.map(app => String(app.id)) : [];
     const ids = !isBoard && selectedIds.length ? selectedIds : listed;
     const res = await exportRecruiterApplicationsService({ status: effectiveStatus, jobId: selectedJobId, ids });
     setIsExporting(false);
@@ -285,6 +301,8 @@ export default function RecruiterApplications() {
           setSortBy={setSortBy}
           minMatch={minMatch}
           setMinMatch={setMinMatch}
+          searchText={searchText}
+          setSearchText={setSearchText}
         />
 
         {/* On the board there is nothing to tick, so only the notice shows. */}

@@ -118,7 +118,9 @@ export default function SuperAdminSkills({ onToast }) {
     setConfirmState({
       isOpen: true,
       title: 'Delete Skill',
-      message: `Are you sure you want to delete skill "${skill.name}"? Skills referenced by candidates or jobs cannot be deleted and must be deactivated instead.`,
+      message: (skill.jobs_count || skill.candidates_count)
+        ? `Delete skill "${skill.name}"? It is used by ${skill.jobs_count || 0} job(s) and ${skill.candidates_count || 0} candidate profile(s), and it will be removed from them. This cannot be undone. To keep it but hide it, deactivate it instead.`
+        : `Are you sure you want to delete skill "${skill.name}"?`,
       actionType: 'delete',
       targetSkill: skill,
     });

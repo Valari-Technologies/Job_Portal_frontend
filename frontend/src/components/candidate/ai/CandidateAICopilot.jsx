@@ -572,11 +572,11 @@ export default function CandidateAICopilot() {
                               </span>
                             )}
                             {job.resume_required === false ? (
-                              <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.2 rounded">
+                              <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-px rounded">
                                 ⚡ Resume Not Required
                               </span>
                             ) : (
-                              <span className="text-[9px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-0.2 rounded">
+                              <span className="text-[9px] font-bold text-slate-600 bg-slate-100 border border-slate-200 px-1.5 py-px rounded">
                                 📄 Resume Required
                               </span>
                             )}
