@@ -126,7 +126,7 @@ export default function SuperAdminAnalytics({ onToast }) {
   return (
     <div className="space-y-6 font-sans animate-fadeIn">
       {/* Header bar */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2.5 sm:gap-3">
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">Platform analytics</h1>
@@ -137,8 +137,8 @@ export default function SuperAdminAnalytics({ onToast }) {
         </div>
 
         {/* Toolbar controls */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto">
-          <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
+        <div className="flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-2.5 sm:gap-3 w-full sm:w-auto max-w-full">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
             {/* State filter */}
             <div className="w-full sm:w-44">
               <CustomDropdown

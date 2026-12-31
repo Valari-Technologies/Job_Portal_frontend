@@ -186,7 +186,7 @@ export default function SuperAdminAdmins({ onToast }) {
         </div>
       )}
       {/* Header bar */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-slate-900">Admins</h1>
         </div>
