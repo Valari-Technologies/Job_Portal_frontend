@@ -1,30 +1,36 @@
 import { useState } from 'react';
 import RecruiterJobActions from './RecruiterJobActions';
 import { Calendar, MapPin, Building2, X } from 'lucide-react';
+import { isLocalOnlyJob } from '../../../services/recruiter/recruiterJobsService';
 import { formatExperience, formatSalaryRange } from '../../../utils/jobDisplay';
 
 export default function RecruiterJobCard({ job, onJobChanged }) {
   const [showModal, setShowModal] = useState(false);
 
+  // The job's real status comes first. Only a live (Published) job past its deadline is "Expired".
   const getStatusStyle = (status, deadline) => {
-    const todayStr = new Date().toISOString().split('T')[0];
-    const isDeadlinePassed = Boolean(deadline && String(deadline).split('T')[0] < todayStr);
-
-    if (status === 'EXPIRED' || status === 'Expired' || isDeadlinePassed) {
-      return { badge: 'bg-amber-50 text-amber-800 border-amber-200', label: 'Expired' };
+    if (isLocalOnlyJob(job)) {
+      return { badge: 'bg-slate-100 text-slate-700 border-slate-300', label: 'Not saved to server' };
     }
+    const todayStr = new Date().toLocaleDateString('en-CA');
+    const isDeadlinePassed = Boolean(deadline && String(deadline).split('T')[0] < todayStr);
+    const key = String(status || '').trim().toUpperCase().replace(/\s+/g, '_');
 
-    switch (status) {
-      case 'Active':
-      case 'Published':
+    switch (key) {
       case 'PUBLISHED':
-        return { badge: 'bg-emerald-50 text-emerald-800 border-emerald-200', label: 'Published' };
+      case 'ACTIVE':
+        return isDeadlinePassed
+          ? { badge: 'bg-amber-50 text-amber-800 border-amber-200', label: 'Expired' }
+          : { badge: 'bg-emerald-50 text-emerald-800 border-emerald-200', label: 'Published' };
+      case 'EXPIRED':
+        return { badge: 'bg-amber-50 text-amber-800 border-amber-200', label: 'Expired' };
       case 'PENDING_REVIEW':
-      case 'Pending Review':
         return { badge: 'bg-blue-50 text-blue-800 border-blue-200', label: 'Pending Review' };
       case 'REJECTED':
-      case 'Rejected':
         return { badge: 'bg-rose-50 text-rose-800 border-rose-200', label: 'Rejected' };
+      case 'CLOSED':
+        return { badge: 'bg-slate-100 text-slate-700 border-slate-300', label: 'Closed' };
+      case 'DRAFT':
       default:
         return { badge: 'bg-amber-50 text-amber-800 border-amber-200', label: job.status || 'Draft' };
     }
@@ -56,6 +62,12 @@ export default function RecruiterJobCard({ job, onJobChanged }) {
         </div>
 
         <h3 className="text-lg font-bold text-slate-900 tracking-tight">{job.title}</h3>
+
+        {isLocalOnlyJob(job) && (
+          <p className="text-xs font-semibold text-slate-700 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            This job is saved only on this device, so applicants cannot see it. Open the menu to save it to the server or delete it.
+          </p>
+        )}
 
         {job.status === 'REJECTED' && job.rejection_reason && (
           <p className="text-xs font-semibold text-rose-800 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2">

@@ -1,25 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Search, Filter } from 'lucide-react';
 import { getAdminActivities } from '../../services/admin/adminActivityService';
+import PageError from '../../components/common/PageError';
+import PageLoading from '../../components/common/PageLoading';
+import usePageLoad, { assertLoaded } from '../../utils/usePageLoad';
 
 export default function AdminActivity() {
-  const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
+  const { status, retry } = usePageLoad(async () => {
+    setData(assertLoaded(await getAdminActivities()));
+  });
 
-  useEffect(() => {
-    getAdminActivities().then((res) => {
-      setData(res);
-      setLoading(false);
-    });
-  }, []);
-
-  if (loading || !data) {
-    return (
-      <div className="flex h-[300px] w-full items-center justify-center bg-slate-50 font-sans text-sm font-medium text-slate-600">
-        Loading Activity Logs...
-      </div>
-    );
-  }
+  if (status === 'loading' || (status === 'ready' && !data)) return <PageLoading label="Loading activity logs..." />;
+  if (status === 'error') return <PageError title="We couldn't load activity logs" onRetry={retry} />;
 
   const { results, pagination } = data;
   const hasData = results && results.length > 0;

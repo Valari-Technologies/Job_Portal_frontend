@@ -9,7 +9,8 @@ export function EmployerVerificationQueue({
   totalPages = 1,
   onPageChange,
   onRetry,
-  statusFilter = 'PENDING',
+  statusFilter = 'ALL',
+  newDots = {},
   onStatusFilterChange,
   searchQuery = '',
   onSearchChange,
@@ -38,11 +39,11 @@ export function EmployerVerificationQueue({
   };
 
   const statusTabs = [
+    { id: 'ALL', label: 'All Requests' },
     { id: 'PENDING', label: 'Pending Review' },
     { id: 'APPROVED', label: 'Approved' },
     { id: 'REJECTED', label: 'Rejected' },
     { id: 'SUSPENDED', label: 'Suspended' },
-    { id: 'ALL', label: 'All Requests' },
   ];
 
   return (
@@ -50,18 +51,22 @@ export function EmployerVerificationQueue({
       {/* Search & Filter Bar */}
       <div className="bg-white p-5 rounded-2xl border border-slate-150 shadow-2xs space-y-4">
         {/* Status Tabs */}
-        <div className="flex items-center space-x-2 border-b border-slate-100 pb-4 overflow-x-auto">
+        <div className="flex items-center space-x-2 border-b border-slate-100 pb-4 pt-2 -mt-2 px-1 -mx-1 overflow-x-auto">
           {statusTabs.map((tab) => (
             <button
               key={tab.id}
               onClick={() => onStatusFilterChange && onStatusFilterChange(tab.id)}
-              className={`px-4 py-2 text-xs font-bold rounded-xl transition-all whitespace-nowrap ${
+              className={`relative px-4 py-2 text-xs font-bold rounded-xl transition-all whitespace-nowrap ${
                 statusFilter === tab.id
                   ? 'bg-slate-900 text-white shadow-xs'
                   : 'bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               }`}
             >
               {tab.label}
+              {newDots[tab.id] && (
+                <span aria-hidden="true" className="absolute -top-1 -right-1 h-2.5 w-2.5 rounded-full bg-red-500 ring-2 ring-white" />
+              )}
+              {newDots[tab.id] && <span className="sr-only"> (new updates)</span>}
             </button>
           ))}
         </div>

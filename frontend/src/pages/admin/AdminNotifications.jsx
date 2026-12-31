@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Bell, CheckCheck, Briefcase, FileText, Calendar, UserCheck, Building2, ChevronRight, RefreshCw, X, Clock } from 'lucide-react';
 import { onActivateKey } from '../../utils/a11y';
+import PageError from '../../components/common/PageError';
 import {
   getAdminNotifications,
   markAdminNotificationAsRead,
@@ -24,6 +25,7 @@ function getCategoryLabel(notif) {
 
 export default function AdminNotifications() {
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [results, setResults] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
@@ -33,6 +35,11 @@ export default function AdminNotifications() {
   const loadNotifications = useCallback(async (tab = activeTab) => {
     setLoading(true);
     const res = await getAdminNotifications({ unread_only: tab === 'unread' });
+    setLoadFailed(Boolean(res.loadFailed));
+    if (res.loadFailed) {
+      setLoading(false);
+      return;
+    }
     setResults(res.results || []);
     setUnreadCount(res.unread_count || 0);
     setTotalCount(res.total_count ?? (res.results || []).length);
@@ -72,6 +79,10 @@ export default function AdminNotifications() {
       loadNotifications('unread');
     }
   };
+
+  if (loadFailed) {
+    return <PageError title="We couldn't load notifications" onRetry={() => loadNotifications(activeTab)} />;
+  }
 
   return (
     <div className="space-y-6 md:space-y-8 animate-fadeIn font-sans pb-8 max-w-5xl">

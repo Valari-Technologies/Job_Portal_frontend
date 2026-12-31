@@ -183,6 +183,7 @@ export async function fetchSkills(params = {}) {
     if (params.page) query.append('page', params.page);
     if (params.page_size) query.append('page_size', params.page_size);
     if (params.search) query.append('search', params.search);
+    if (params.sort) query.append('sort', params.sort);
     if (params.status && params.status !== 'all') query.append('status', params.status);
     if (params.category_id !== undefined && params.category_id !== null && params.category_id !== 'all') {
       query.append('category_id', params.category_id);
@@ -211,6 +212,32 @@ export async function fetchSkills(params = {}) {
       results: [],
       count: 0
     };
+  }
+}
+
+/** Every skill that matches, however many pages the server splits them into. */
+export async function fetchAllSkills(params = {}) {
+  const all = [];
+  for (let page = 1; page <= 100; page += 1) {
+    const res = await fetchSkills({ ...params, page, page_size: 100 });
+    if (!res.success) return res;
+    all.push(...res.results);
+    if (!res.next) break;
+  }
+  return { success: true, results: all, count: all.length };
+}
+
+export async function mergeSkill(id, targetId) {
+  try {
+    const response = await fetchWithAuth(`${API_BASE_URL}/accounts/admin/skills/${id}/merge/`, {
+      method: 'POST',
+      body: JSON.stringify({ target_id: targetId }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) return { success: false, message: data.detail || 'Failed to merge skills.' };
+    return { success: true, message: data.message };
+  } catch {
+    return { success: false, message: 'Network error. Please check server connection.' };
   }
 }
 

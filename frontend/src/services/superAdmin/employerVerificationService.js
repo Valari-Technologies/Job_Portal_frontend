@@ -53,3 +53,13 @@ export async function verifyEmployerDecisionService(employerId, payload) {
     };
   }
 }
+
+/** When anything in each tab last changed (for the red "new" dots). Null if it cannot be read. */
+export async function fetchEmployerVerificationActivity() {
+  try {
+    const response = await fetchWithAuth(`${API_BASE_URL}/accounts/admin/employer-verifications/activity/`);
+    return response.ok ? await response.json() : null;
+  } catch {
+    return null;
+  }
+}

@@ -7,11 +7,9 @@ export default function RecruiterJobsFilters({ searchQuery, setSearchQuery, sele
     { value: 'Draft', label: 'Draft' },
     { value: 'Pending Review', label: 'Pending Review' },
     { value: 'Published', label: 'Published' },
-    { value: 'Active', label: 'Active' },
     { value: 'Closed', label: 'Closed' },
     { value: 'Expired', label: 'Expired' },
-    { value: 'Rejected', label: 'Rejected' },
-    { value: 'Suspended', label: 'Suspended' }
+    { value: 'Rejected', label: 'Rejected' }
   ];
 
   return (

@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Pencil, Send, XCircle, RotateCcw, Copy, BookmarkPlus, Eye, MoreVertical, Users } from 'lucide-react';
+import { Pencil, Send, XCircle, RotateCcw, Copy, BookmarkPlus, Eye, MoreVertical, Users, CloudUpload, Trash2 } from 'lucide-react';
 import { saveJobTemplate } from '../../../services/engagementService';
 import RecruiterJobShare from './RecruiterJobShare';
-import { closeRecruiterJob, getRecruiterJobCloseImpact, submitRecruiterJob, getRecruiterJobForEdit } from '../../../services/recruiter/recruiterJobsService';
+import { closeRecruiterJob, getRecruiterJobCloseImpact, submitRecruiterJob, getRecruiterJobForEdit, isLocalOnlyJob, removeLocalRecruiterJob, retryLocalRecruiterJob } from '../../../services/recruiter/recruiterJobsService';
 import { showAlert, showConfirm, showPrompt } from '../../../utils/dialog';
 
 const BASE = 'w-full flex items-center gap-2 text-left px-3.5 py-2 transition-colors cursor-pointer disabled:opacity-50';
@@ -42,6 +42,7 @@ export default function RecruiterJobActions({ job, isExpired, onJobChanged, onVi
 
   // Drafts that never reached the server have a temporary id, so they can only be viewed.
   const isSaved = /^\d+$/.test(String(job.id));
+  const isLocal = isLocalOnlyJob(job);
 
   const status = String(job.status || '').toUpperCase().replace(/\s+/g, '_');
   // A draft or rejected job with an old deadline can still be edited and given a new one.
@@ -58,6 +59,24 @@ export default function RecruiterJobActions({ job, isExpired, onJobChanged, onVi
       showAlert(res.message);
       return;
     }
+    await onJobChanged?.();
+  };
+
+  const handleSaveToServer = async () => {
+    setIsBusy(true);
+    const res = await retryLocalRecruiterJob(job);
+    setIsBusy(false);
+    if (!res.success) {
+      showAlert(res.message);
+      return;
+    }
+    showAlert('Saved to the server. You can now edit and submit it.');
+    await onJobChanged?.();
+  };
+
+  const handleDeleteLocal = async () => {
+    if (!await showConfirm(`Delete "${job.title}" from this device? It was never saved to the server.`, { title: 'Delete this draft?', confirmLabel: 'Delete', danger: true })) return;
+    removeLocalRecruiterJob(job.id);
     await onJobChanged?.();
   };
 
@@ -134,6 +153,21 @@ export default function RecruiterJobActions({ job, isExpired, onJobChanged, onVi
             <Eye className="h-3.5 w-3.5" />
             <span>View Details</span>
           </button>
+
+          {isLocal && (
+            <>
+              {job._retry && (
+                <button type="button" onClick={handleSaveToServer} disabled={isBusy} className={ITEM}>
+                  <CloudUpload className="h-3.5 w-3.5" />
+                  <span>Save to Server</span>
+                </button>
+              )}
+              <button type="button" onClick={handleDeleteLocal} disabled={isBusy} className={DANGER}>
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete Draft</span>
+              </button>
+            </>
+          )}
 
           {isSaved && isOver && (
             <>

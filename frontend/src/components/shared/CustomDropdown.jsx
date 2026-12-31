@@ -338,7 +338,7 @@ export default function CustomDropdown({
             {filteredOptions.length === 0 ? (
               <div className="px-4 py-3 text-xs text-slate-400 text-center font-medium">
                 {onCreateOption
-                  ? (searchQuery.trim() ? 'Press Enter above to add this location' : 'No options yet — type to add')
+                  ? (searchQuery.trim() ? 'Press Enter above to add this' : 'No options yet — type to add')
                   : 'No matching options'}
               </div>
             ) : (

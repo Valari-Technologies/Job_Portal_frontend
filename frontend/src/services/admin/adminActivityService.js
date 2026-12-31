@@ -32,6 +32,7 @@ export async function getAdminActivities(params = {}) {
 
   return {
     results: [],
-    pagination: null
+    pagination: null,
+    loadFailed: true
   };
 }

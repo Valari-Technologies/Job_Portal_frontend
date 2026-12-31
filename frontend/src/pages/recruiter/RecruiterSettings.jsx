@@ -1,4 +1,7 @@
 import { useState, useEffect } from 'react';
+import usePageLoad from '../../utils/usePageLoad';
+import PageLoading from '../../components/common/PageLoading';
+import PageError from '../../components/common/PageError';
 import { useLocation, useNavigate } from 'react-router-dom';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import RecruiterSettingsHeader from '../../components/recruiter/settings/RecruiterSettingsHeader';
@@ -43,17 +46,13 @@ export default function RecruiterSettings() {
   const [generalData, setGeneralData] = useState(null);
   const [notificationData, setNotificationData] = useState(null);
 
-  // Load initial data from service boundary
-  useEffect(() => {
-    async function loadData() {
-      const general = await getGeneralSettings();
-      setGeneralData(general);
-
-      const notifs = await getNotificationPreferences();
-      setNotificationData(notifs);
-    }
-    loadData();
-  }, []);
+  // The forms open only with the real saved values, so a save can never overwrite them with blanks.
+  const { status, retry } = usePageLoad(async () => {
+    const [general, notifs] = await Promise.all([getGeneralSettings(), getNotificationPreferences()]);
+    if (general.loadFailed || !notifs) throw new Error('settings not loaded');
+    setGeneralData(general);
+    setNotificationData(notifs);
+  });
 
   const handleSaveGeneral = async (changes) => {
     const res = await updateGeneralSettings({
@@ -98,14 +97,19 @@ export default function RecruiterSettings() {
 
           {/* Active Tab Content */}
           <div className="w-full">
-            {activeTab === 'general' && (
+            {activeTab !== 'security' && status === 'loading' && <PageLoading label="Loading settings..." />}
+            {activeTab !== 'security' && status === 'error' && (
+              <PageError title="We couldn't load your settings" onRetry={retry} />
+            )}
+
+            {activeTab === 'general' && status === 'ready' && (
               <RecruiterGeneralSettings
                 serverSnapshot={generalData}
                 onSave={handleSaveGeneral}
               />
             )}
 
-            {activeTab === 'notifications' && (
+            {activeTab === 'notifications' && status === 'ready' && (
               <RecruiterNotificationSettings
                 serverSnapshot={notificationData}
                 onSave={handleSaveNotifications}

@@ -123,16 +123,23 @@ export function getRecruiterDashboardData() {
 }
 
 export async function fetchRecruiterDashboardFromApi() {
+  // The dashboard is built from the four lists below, so it fails when any of them fails.
+  let failed = false;
   try {
-    // 1. Fetch live backend jobs, applications, interviews, and commerce in parallel
-    await Promise.allSettled([
+    const results = await Promise.all([
       fetchRecruiterJobsFromApi(),
       fetchRecruiterApplicationsFromApi(),
       fetchRecruiterInterviewsFromApi(),
       fetchCommerceSummaryService()
     ]);
+    failed = results.some(r => r?.loadFailed);
+  } catch (err) {
+    console.warn("fetchRecruiterDashboardFromApi warning:", err);
+    failed = true;
+  }
 
-    // 2. Fetch aggregated dashboard API
+  // The summary numbers from the server are only a cached extra.
+  try {
     const response = await authenticatedFetch(`${API_BASE_URL}/accounts/recruiter/dashboard/`);
     if (response.ok) {
       const apiData = await response.json();
@@ -141,9 +148,11 @@ export async function fetchRecruiterDashboardFromApi() {
       }
     }
   } catch (err) {
-    console.warn("fetchRecruiterDashboardFromApi warning:", err);
+    console.warn("fetchRecruiterDashboardFromApi summary warning:", err);
   }
-  return getRecruiterDashboardData();
+
+  const data = getRecruiterDashboardData();
+  return failed ? { ...data, loadFailed: true } : data;
 }
 
 export async function createJobDraftService(jobPayload) {

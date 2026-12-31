@@ -3,9 +3,11 @@ import { useSearchParams, useLocation } from 'react-router-dom';
 import EmployerVerificationQueue from '../../../components/superAdmin/superAdminEmployerVerification/EmployerVerificationQueue';
 import EmployerVerificationReview from '../../../components/superAdmin/superAdminEmployerVerification/EmployerVerificationReview';
 import useEscapeKey from '../../../utils/useEscapeKey';
+import useNewTabDots from '../../../utils/useNewTabDots';
 import {
   fetchEmployerVerificationsService,
-  verifyEmployerDecisionService
+  verifyEmployerDecisionService,
+  fetchEmployerVerificationActivity
 } from '../../../services/superAdmin/employerVerificationService';
 
 export default function SuperAdminEmployerVerification({ onToast }) {
@@ -20,7 +22,8 @@ export default function SuperAdminEmployerVerification({ onToast }) {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
-  const [statusFilter, setStatusFilter] = useState('PENDING');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const { dots: newDots, leaveTab, acknowledge } = useNewTabDots('employer_verification', fetchEmployerVerificationActivity, statusFilter);
   const [searchQuery, setSearchQuery] = useState('');
   const [confirmModal, setConfirmModal] = useState({
     isOpen: false,
@@ -86,6 +89,7 @@ export default function SuperAdminEmployerVerification({ onToast }) {
   }, [loadVerificationQueue]);
 
   const handleStatusFilterChange = (newStatus) => {
+    leaveTab(statusFilter);
     setStatusFilter(newStatus);
     setPage(1);
   };
@@ -103,6 +107,7 @@ export default function SuperAdminEmployerVerification({ onToast }) {
       }
       handleBackToQueue();
       await loadVerificationQueue();
+      acknowledge(['ALL', 'PENDING', payload.decision, statusFilter]);
     }
     return res;
   };
@@ -155,6 +160,7 @@ export default function SuperAdminEmployerVerification({ onToast }) {
           onPageChange={(p) => setPage(p)}
           onRetry={loadVerificationQueue}
           statusFilter={statusFilter}
+          newDots={newDots}
           onStatusFilterChange={handleStatusFilterChange}
           searchQuery={searchQuery}
           onSearchChange={handleSearchChange}

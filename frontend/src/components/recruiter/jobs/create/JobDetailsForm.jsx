@@ -11,6 +11,7 @@ import { generateJobDraft } from '../../../../services/engagementService';
 import { checkRecruiterPlanStatus } from '../../../../services/recruiter/recruiterCommerceService';
 import { createJobDraftService, updateRecruiterJob } from '../../../../services/recruiter/recruiterJobsService';
 import { showConfirm, showAlert } from '../../../../utils/dialog';
+import { resolveTypedSkill, MAX_SKILLS } from '../../../../utils/skillNames';
 
 export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
   const navigate = useNavigate();
@@ -118,6 +119,8 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
       );
 
       if (!selectedInd?.id) {
+        // A new industry typed by the employer has no saved categories yet.
+        if (isMounted) setSubcategoriesList([]);
         return;
       }
 
@@ -172,6 +175,38 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
     }));
   };
 
+  // A name typed and added with Enter is used for this job and saved to the shared list
+  // (Super Admin > Job categories) when the job is saved, the same way new locations are.
+  const sameName = (a, b) => String(a || '').trim().toLowerCase() === String(b || '').trim().toLowerCase();
+  const withCurrent = (list, current) => {
+    const options = list.map((item) => ({ value: item.name, label: item.name }));
+    if (current && !options.some((o) => sameName(o.value, current))) options.push({ value: current, label: current });
+    return options;
+  };
+  const industryOptions = withCurrent(industriesList, formState.industry);
+  const categoryOptions = withCurrent(subcategoriesList, formState.category);
+
+  const handleCreateIndustry = (name) => {
+    const typed = name.trim();
+    if (!typed) return false;
+    const existing = industriesList.find((i) => sameName(i.name, typed));
+    handleIndustryChange(existing ? existing.name : typed);
+    return true;
+  };
+
+  const handleCreateCategory = (name) => {
+    const typed = name.trim();
+    if (!typed) return false;
+    const existing = subcategoriesList.find((c) => sameName(c.name, typed));
+    setFormState(prev => ({
+      ...prev,
+      category: existing ? existing.name : typed,
+      categoryId: existing?.id || null,
+    }));
+    setErrors(prev => ({ ...prev, category: null }));
+    return true;
+  };
+
   const handleAddResponsibility = () => {
     setFormState(prev => ({
       ...prev,
@@ -193,16 +228,24 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
     }));
   };
 
-  const handleAddSkill = () => {
-    if (!newSkillInput.trim()) return;
-    if (!formState.skills.includes(newSkillInput.trim())) {
-      setFormState(prev => ({
-        ...prev,
-        skills: [...prev.skills, newSkillInput.trim()]
-      }));
+  const handleAddSkill = async () => {
+    const typed = newSkillInput.trim();
+    if (!typed) return;
+    setIsSkillDropdownOpen(false);
+    if (formState.skills.length >= MAX_SKILLS) {
+      showAlert(`You can add up to ${MAX_SKILLS} skills.`);
+      return;
+    }
+    const name = await resolveTypedSkill(typed, {
+      catalogNames: activeMasterSkills.map((s) => s.name),
+      current: formState.skills,
+    });
+    if (name) {
+      setFormState(prev => (
+        prev.skills.includes(name) ? prev : { ...prev, skills: [...prev.skills, name] }
+      ));
     }
     setNewSkillInput('');
-    setIsSkillDropdownOpen(false);
   };
 
   const handleSelectMasterSkill = (skillName) => {
@@ -465,8 +508,10 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
               disabled={isLoadingIndustries}
               value={formState.industry}
               placeholder={isLoadingIndustries ? 'Loading industries...' : 'Select Industry'}
+              searchable={true}
               onChange={(e) => handleIndustryChange(e.target.value)}
-              options={industriesList.map((ind) => ({ value: ind.name, label: ind.name }))}
+              onCreateOption={(name) => handleCreateIndustry(name)}
+              options={industryOptions}
               error={!!errors.industry}
             />
             {errors.industry && <p className="text-xs text-red-500 font-semibold">{errors.industry}</p>}
@@ -478,12 +523,14 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
             <CustomDropdown
               id="category"
               disabled={!formState.industry || isLoadingSubcategories}
+              searchable={true}
               value={formState.category}
               placeholder={
                 !formState.industry 
                   ? 'Select Industry first' 
-                  : (isLoadingSubcategories ? 'Loading specializations...' : (subcategoriesList.length === 0 ? 'No specializations under this industry' : 'Select Job Category'))
+                  : (isLoadingSubcategories ? 'Loading specializations...' : 'Select or type a Job Category')
               }
+              onCreateOption={(name) => handleCreateCategory(name)}
               onChange={(e) => {
                 const val = e.target.value;
                 const matched = subcategoriesList.find(c => c.name === val || String(c.id) === String(val));
@@ -493,7 +540,7 @@ export default function JobDetailsForm({ editJobId, editNeedsReview = false }) {
                   categoryId: matched?.id || null
                 }));
               }}
-              options={subcategoriesList.map((cat) => ({ value: cat.name, label: cat.name }))}
+              options={categoryOptions}
               error={!!errors.category}
             />
             {errors.category && <p className="text-xs text-red-500 font-semibold">{errors.category}</p>}

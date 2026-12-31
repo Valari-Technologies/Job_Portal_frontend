@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Briefcase,
   FileText,
@@ -21,35 +21,32 @@ import RecruiterMetricCard from '../../components/recruiter/dashboard/RecruiterM
 import ApplicationDetailsDrawer from '../../components/recruiter/applications/ApplicationDetailsDrawer';
 import RecruiterPlanAlertModal from '../../components/recruiter/common/RecruiterPlanAlertModal';
 import { getRecruiterDashboardData, fetchRecruiterDashboardFromApi } from '../../services/recruiter/recruiterDashboardService';
-import { getRecruiterCommerceSummary, fetchCommerceSummaryService } from '../../services/recruiter/recruiterCommerceService';
+import { getRecruiterCommerceSummary } from '../../services/recruiter/recruiterCommerceService';
 import { updateApplicationStatusService, getRecruiterApplicationsData } from '../../services/recruiter/recruiterApplicationsService';
 import { useRecruiterUser } from '../../context/RecruiterUserContext';
 import RecruiterGetStarted from '../../components/recruiter/common/RecruiterGetStarted';
 import RecruiterVerificationBanner from '../../components/recruiter/common/RecruiterVerificationBanner';
 import { onActivateKey } from '../../utils/a11y';
+import usePageLoad, { assertLoaded } from '../../utils/usePageLoad';
+import PageLoading from '../../components/common/PageLoading';
+import PageError from '../../components/common/PageError';
+import { showAlert } from '../../utils/dialog';
 
 export default function RecruiterDashboard() {
   const { profile } = useRecruiterUser();
+  const navigate = useNavigate();
   const [data, setData] = useState(() => getRecruiterDashboardData());
   const [commerceSummary, setCommerceSummary] = useState(() => getRecruiterCommerceSummary());
   const [isCommerceLoaded, setIsCommerceLoaded] = useState(false);
   const [selectedApplication, setSelectedApplication] = useState(null);
 
-  useEffect(() => {
-    let isMounted = true;
-    fetchRecruiterDashboardFromApi().then(freshData => {
-      if (isMounted && freshData) {
-        setData(freshData);
-      }
-    });
-    fetchCommerceSummaryService().then(liveCommerce => {
-      if (isMounted) {
-        if (liveCommerce) setCommerceSummary(liveCommerce);
-        setIsCommerceLoaded(true);
-      }
-    });
-    return () => { isMounted = false; };
-  }, []);
+  // The page waits for the server. It shows a loading screen first and an error screen with
+  // Retry when the server cannot be reached, never old or zero numbers.
+  const { status, retry } = usePageLoad(async () => {
+    setData(assertLoaded(await fetchRecruiterDashboardFromApi()));
+    setCommerceSummary(getRecruiterCommerceSummary());
+    setIsCommerceLoaded(true);
+  });
 
   const handleReviewApplicant = (item) => {
     if (item.raw_app) {
@@ -66,13 +63,17 @@ export default function RecruiterDashboard() {
     if (selectedApplication && String(selectedApplication.id) === String(appId)) {
       setSelectedApplication(prev => ({ ...prev, status: newStatus }));
     }
-    try {
-      await updateApplicationStatusService(appId, newStatus);
-      setData(getRecruiterDashboardData());
-    } catch (err) {
-      console.error("Failed to update status", err);
+    // The service reports a refusal in its result instead of throwing, so read the result.
+    const res = await updateApplicationStatusService(appId, newStatus);
+    if (!res || res.success === false) {
       setSelectedApplication(previousSelected);
+      showAlert(res?.message || 'Could not update the status. Please try again.');
+      return false;
     }
+    // Reload from the server so the counts and lists are not the old browser copy.
+    const fresh = await fetchRecruiterDashboardFromApi();
+    if (fresh) setData(fresh);
+    return true;
   };
 
   const metrics = data?.metrics || {
@@ -88,6 +89,18 @@ export default function RecruiterDashboard() {
   const remainingCredits = commerceSummary?.credits?.available ?? metrics.job_credits ?? 0;
   const totalCredits = commerceSummary?.credits?.total_allowance ?? commerceSummary?.usage?.allowance ?? 0;
   const companyName = profile?.companySummary?.name || data?.company?.company_name || "My Company";
+
+  if (status !== 'ready') {
+    return (
+      <RecruiterLayout activeTab="dashboard">
+        <main className="p-4 md:p-8 max-w-7xl w-full mx-auto">
+          {status === 'loading'
+            ? <PageLoading label="Loading your dashboard..." />
+            : <PageError title="We couldn't load your dashboard" onRetry={retry} />}
+        </main>
+      </RecruiterLayout>
+    );
+  }
 
   return (
     <RecruiterLayout activeTab="dashboard">
@@ -199,7 +212,7 @@ export default function RecruiterDashboard() {
           />
           <RecruiterMetricCard 
             title="JOB CREDITS" 
-            value={metrics.job_credits} 
+            value={remainingCredits} 
             icon={Star} 
             iconBgClass="bg-purple-50"
             colorClass="text-purple-600"
@@ -237,8 +250,16 @@ export default function RecruiterDashboard() {
               </div>
             ) : (
               <div className="divide-y divide-slate-100 space-y-3 pt-1">
-                {data.interviews_today.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between pt-3">
+                {data.interviews_today.map((item) => (
+                  <div
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={onActivateKey}
+                    key={item.id}
+                    title="View interview"
+                    onClick={() => navigate(`/recruiter/interviews?open=${encodeURIComponent(item.id)}`)}
+                    className="flex items-center justify-between p-2 pt-3 rounded-xl hover:bg-slate-50/80 transition-colors cursor-pointer group"
+                  >
                     <div className="flex items-center gap-3">
                       <div className="h-9 w-9 rounded-full bg-slate-100 border border-slate-200 flex items-center justify-center text-slate-500">
                         <Clock className="h-4 w-4" />
@@ -279,9 +300,9 @@ export default function RecruiterDashboard() {
               </div>
             ) : (
               <div className="divide-y divide-slate-100 space-y-2 pt-1">
-                {data.recent_applications.map((item, idx) => (
+                {data.recent_applications.map((item) => (
                   <div role="button" tabIndex={0} onKeyDown={onActivateKey} 
-                    key={idx} 
+                    key={item.id} 
                     onClick={() => handleReviewApplicant(item)}
                     className="flex items-center justify-between p-2 rounded-xl hover:bg-slate-50/80 transition-colors cursor-pointer group"
                   >

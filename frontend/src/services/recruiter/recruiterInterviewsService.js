@@ -171,12 +171,14 @@ export async function fetchRecruiterInterviewsFromApi() {
       const apiInterviews = await response.json();
       if (Array.isArray(apiInterviews)) {
         localStorage.setItem(storageKey, JSON.stringify(apiInterviews));
+        return getRecruiterInterviewsData();
       }
     }
   } catch (err) {
     console.warn("Backend recruiter interviews fetch warning:", err);
   }
-  return getRecruiterInterviewsData();
+  // The server did not answer: say so, so the page can show its error screen.
+  return { ...getRecruiterInterviewsData(), loadFailed: true };
 }
 
 export async function scheduleInterviewService(payload) {

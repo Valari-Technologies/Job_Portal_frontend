@@ -20,6 +20,7 @@ export async function getAdminDashboardData() {
   // 2. Seamless live aggregation fallback from real recruiters
   try {
     const recruitersRes = await getAdminRecruiters();
+    if (recruitersRes?.loadFailed) return { loadFailed: true };
     const list = recruitersRes?.results || [];
     const counts = recruitersRes?.status_counts || {};
 
@@ -53,19 +54,6 @@ export async function getAdminDashboardData() {
     };
   } catch (err) {
     console.error("Failed to aggregate live admin dashboard data:", err);
-    return {
-      recruiter_metrics: {
-        total_recruiters: 0,
-        pending_activations: 0,
-        active_recruiters: 0,
-        suspended_recruiters: 0,
-        total_change_percent: '0%',
-        pending_change_percent: '0%',
-        active_change_percent: '0%',
-        suspended_change_percent: '0%'
-      },
-      recent_activity: [],
-      notification_count: 0
-    };
+    return { loadFailed: true };
   }
 }

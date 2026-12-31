@@ -9,6 +9,8 @@ import {
 import SavedReplies from '../../components/shared/SavedReplies';
 import { getRecruiterJobsData, fetchRecruiterJobsFromApi } from '../../services/recruiter/recruiterJobsService';
 import { showConfirm, showPrompt } from '../../utils/dialog';
+import PageLoading from '../../components/common/PageLoading';
+import PageError from '../../components/common/PageError';
 import useEscapeKey from '../../utils/useEscapeKey';
 
 const FIELD = 'w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-slate-800 placeholder:text-slate-400 focus:border-[#3B00FF] focus:bg-white focus:outline-none min-h-[38px]';
@@ -260,9 +262,13 @@ function RecruiterCandidateSearchInner({ initialQ, suggestId }) {
 
         {suggestId && poolError && <p role="alert" className="text-xs font-bold text-rose-700">{poolError}</p>}
         {notice && <p role="status" className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800">{notice}</p>}
-        {isLoading && <p className="text-sm font-semibold text-slate-500">Searching...</p>}
+        {isLoading && <PageLoading label={suggestId ? 'Finding suggestions...' : 'Searching...'} />}
         {!isLoading && result && !result.success && (
-          <p className="p-3.5 rounded-xl border text-xs font-extrabold bg-amber-50 border-amber-200 text-amber-900">{result.message}</p>
+          <PageError
+            title={suggestId ? "We couldn't load the suggestions" : "We couldn't load candidates"}
+            message={result.message}
+            onRetry={() => setQuery((prev) => ({ ...prev, run: prev.run + 1 }))}
+          />
         )}
 
         {!isLoading && data && (

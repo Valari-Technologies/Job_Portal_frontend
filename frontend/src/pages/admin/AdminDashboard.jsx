@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import AdminMetricCard from '../../components/admin/adminDashboard/AdminMetricCard';
 import AdminRecentActivity from '../../components/admin/adminDashboard/AdminRecentActivity';
@@ -6,22 +6,18 @@ import AdminQuickActions from '../../components/admin/adminDashboard/AdminQuickA
 import { getAdminDashboardData } from '../../services/admin/adminDashboardService';
 import { getAdminRecruiters } from '../../services/admin/adminRecruitersService';
 import { showAlert } from '../../utils/dialog';
+import usePageLoad, { assertLoaded } from '../../utils/usePageLoad';
+import PageLoading from '../../components/common/PageLoading';
+import PageError from '../../components/common/PageError';
+
 
 export default function AdminDashboard() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
 
-  const fetchDashboard = () => {
-    getAdminDashboardData().then((res) => {
-      setData(res);
-      setLoading(false);
-    });
-  };
-
-  useEffect(() => {
-    fetchDashboard();
-  }, []);
+  const { status, retry } = usePageLoad(async () => {
+    setData(assertLoaded(await getAdminDashboardData()));
+  });
 
   const handleExportReport = async () => {
     try {
@@ -68,13 +64,8 @@ export default function AdminDashboard() {
     }
   };
 
-  if (loading || !data) {
-    return (
-      <div className="flex h-[300px] w-full items-center justify-center bg-slate-50 font-sans text-xs text-slate-500">
-        Loading Admin Dashboard...
-      </div>
-    );
-  }
+  if (status === 'loading') return <PageLoading label="Loading Admin Dashboard..." />;
+  if (status === 'error' || !data) return <PageError title="We couldn't load the dashboard" onRetry={retry} />;
 
   const { recruiter_metrics, recent_activity } = data;
 
@@ -85,10 +76,7 @@ export default function AdminDashboard() {
       <div className="flex items-center justify-between">
         <h1 className="text-[26px] font-bold text-slate-900 tracking-tight">Dashboard</h1>
         <button
-          onClick={() => {
-            setLoading(true);
-            fetchDashboard();
-          }}
+          onClick={retry}
           className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 bg-indigo-50 border border-indigo-100 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
         >
           ↻ Refresh

@@ -73,6 +73,14 @@ export default function ApplicationBulkBar({ total, selectedCount, onToggleAll, 
               <button
                 type="button"
                 disabled={isBusy}
+                onClick={() => apply('UNDER_REVIEW')}
+                className="px-4 py-2 rounded-xl border border-slate-200 bg-white text-amber-700 text-xs font-black hover:bg-amber-50 transition-colors cursor-pointer disabled:opacity-50"
+              >
+                Under Review
+              </button>
+              <button
+                type="button"
+                disabled={isBusy}
                 onClick={() => apply('SHORTLISTED')}
                 className="px-4 py-2 rounded-xl bg-[#3B00FF] text-white text-xs font-black hover:bg-[#3000E0] transition-colors cursor-pointer disabled:opacity-50"
               >

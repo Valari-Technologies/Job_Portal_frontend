@@ -3,9 +3,11 @@ import { useSearchParams, useLocation } from 'react-router-dom';
 import JobReviewQueue from '../../../components/superAdmin/superAdminJobReview/JobReviewQueue';
 import JobReviewDetails from '../../../components/superAdmin/superAdminJobReview/JobReviewDetails';
 import useEscapeKey from '../../../utils/useEscapeKey';
+import useNewTabDots from '../../../utils/useNewTabDots';
 import {
   fetchJobReviewsService,
-  reviewJobDecisionService
+  reviewJobDecisionService,
+  fetchJobReviewActivity
 } from '../../../services/superAdmin/jobReviewService';
 
 export default function SuperAdminJobReview() {
@@ -20,7 +22,8 @@ export default function SuperAdminJobReview() {
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [totalCount, setTotalCount] = useState(0);
-  const [statusFilter, setStatusFilter] = useState('PENDING_REVIEW');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+  const { dots: newDots, leaveTab, acknowledge } = useNewTabDots('job_review', fetchJobReviewActivity, statusFilter);
   const [searchQuery, setSearchQuery] = useState('');
   const [confirmModal, setConfirmModal] = useState({
     isOpen: false,
@@ -78,6 +81,7 @@ export default function SuperAdminJobReview() {
   }, [loadJobQueue]);
 
   const handleStatusFilterChange = (newStatus) => {
+    leaveTab(statusFilter);
     setStatusFilter(newStatus);
     setPage(1);
   };
@@ -92,6 +96,7 @@ export default function SuperAdminJobReview() {
     if (res.success) {
       handleBackToQueue();
       loadJobQueue();
+      acknowledge(['ALL', 'PENDING_REVIEW', payload.action === 'APPROVED' ? 'PUBLISHED' : 'REJECTED', statusFilter]);
     }
     return res;
   };
@@ -144,6 +149,7 @@ export default function SuperAdminJobReview() {
           onPageChange={(p) => setPage(p)}
           onRetry={loadJobQueue}
           statusFilter={statusFilter}
+          newDots={newDots}
           onStatusFilterChange={handleStatusFilterChange}
           searchQuery={searchQuery}
           onSearchChange={handleSearchChange}

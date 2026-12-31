@@ -1,3 +1,4 @@
+import PageError from '../../components/common/PageError';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Bell, CheckCheck, FileText, Calendar, CreditCard, Briefcase, Building2, ChevronRight, Sparkles, Filter, X, Clock } from 'lucide-react';
@@ -165,21 +166,10 @@ function RecruiterNotificationsContent() {
         )}
       </div>
 
-      {/* Error State */}
-      {notificationError && (
-        <div className="p-4 rounded-2xl bg-red-50 border border-red-200 text-sm font-semibold text-red-700 flex items-center justify-between">
-          <span>{notificationError}</span>
-          <button
-            type="button"
-            onClick={() => refreshNotifications()}
-            className="px-3 py-1 bg-red-600 text-white text-xs font-extrabold rounded-lg hover:bg-red-700 transition-colors"
-          >
-            Retry
-          </button>
-        </div>
-      )}
-
       {/* Content Container */}
+      {notificationError ? (
+        <PageError title="We couldn't load your notifications" message={notificationError} onRetry={() => refreshNotifications()} />
+      ) : (
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
         {isLoadingNotifications ? (
           /* Loading Skeletons */
@@ -249,6 +239,7 @@ function RecruiterNotificationsContent() {
           </div>
         )}
       </div>
+      )}
 
       {/* Centered Notification Details Popup Modal */}
       {activeNotification && (

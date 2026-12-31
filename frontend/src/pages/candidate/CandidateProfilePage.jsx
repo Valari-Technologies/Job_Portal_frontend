@@ -17,6 +17,8 @@ import {
 } from '../../services/candidate/candidateProfileService';
 import CandidateLocationSelector from '../../components/candidate/profile/CandidateLocationSelector';
 import ProfileTips from '../../components/candidate/profile/ProfileTips';
+import CandidateSkillsInput from '../../components/candidate/profile/CandidateSkillsInput';
+import { fetchActivePublicSkills } from '../../services/superAdmin/categorySkillService';
 import { parseLocationString } from '../../data/indiaLocations';
 import { showConfirm } from '../../utils/dialog';
 import {
@@ -26,7 +28,6 @@ import {
   Star,
   Plus,
   Code2,
-  Cloud,
   Briefcase,
   GraduationCap,
   Award,
@@ -127,10 +128,17 @@ export default function CandidateProfilePage() {
     summary: ''
   });
 
-  const [skillsForm, setSkillsForm] = useState({
-    languagesStr: '',
-    technologiesStr: ''
-  });
+  const [skillsForm, setSkillsForm] = useState({ skills: [] });
+  const [skillCatalog, setSkillCatalog] = useState([]);
+
+  // Skills the platform already has, offered as suggestions.
+  useEffect(() => {
+    let active = true;
+    fetchActivePublicSkills().then((list) => {
+      if (active && Array.isArray(list)) setSkillCatalog(list);
+    });
+    return () => { active = false; };
+  }, []);
 
   const [experiencesForm, setExperiencesForm] = useState([]);
   const [educationForm, setEducationForm] = useState([]);
@@ -175,10 +183,7 @@ export default function CandidateProfilePage() {
       summary: data.summary || ''
     });
 
-    setSkillsForm({
-      languagesStr: (data.programmingLanguages || []).join(', '),
-      technologiesStr: (data.technologies || []).join(', ')
-    });
+    setSkillsForm({ skills: data.skillNames || [] });
 
     setExperiencesForm(data.experiences || []);
     setEducationForm(data.education || []);
@@ -396,14 +401,11 @@ export default function CandidateProfilePage() {
     setFormError('');
     setIsSaving(true);
     try {
-      const langs = skillsForm.languagesStr.split(',').map(s => s.trim()).filter(Boolean);
-      const techs = skillsForm.technologiesStr.split(',').map(s => s.trim()).filter(Boolean);
-
-      const res = await updateCandidateSkills(langs, techs);
+      const res = await updateCandidateSkills(skillsForm.skills);
       if (res.success) {
         setProfile(res.profile);
         refreshProfile();
-        triggerToast('Skills & Technologies updated!');
+        triggerToast('Skills updated!');
       } else {
         setFormError(res.message || 'Could not update skills. Please try again.');
       }
@@ -801,81 +803,40 @@ export default function CandidateProfilePage() {
             {/* ================= RIGHT COLUMN: SKILLS, EXPERIENCE, EDU, CERTS ================= */}
             <div className="lg:col-span-8 space-y-6">
               
-              {/* TOP ROW SKILLS GRID (Programming Languages & Technologies) */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-                
-                {/* PROGRAMMING LANGUAGES CARD */}
-                <div className="bg-white border border-slate-200 p-5 sm:p-6 rounded-3xl shadow-2xs space-y-3 font-sans">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Code2 className="h-4.5 w-4.5 text-[#3B00FF]" />
-                      <h3 className="text-xs font-black text-slate-900">
-                        Programming Languages
-                      </h3>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEditModal('skills')}
-                      className="p-1 text-slate-400 hover:text-[#3B00FF] transition-colors cursor-pointer"
-                      title="Edit Programming Languages"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
+              {/* SKILLS */}
+              <div className="bg-white border border-slate-200 p-5 sm:p-6 rounded-3xl shadow-2xs space-y-3 font-sans">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Code2 className="h-4.5 w-4.5 text-[#3B00FF]" />
+                    <h3 className="text-xs font-black text-slate-900">
+                      Skills
+                    </h3>
                   </div>
 
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {(profile?.programmingLanguages || []).length > 0 ? (
-                      profile.programmingLanguages.map((lang, idx) => (
-                        <span
-                          key={idx}
-                          className="px-3 py-1 rounded-full bg-slate-100/90 border border-slate-200 text-xs font-extrabold text-slate-800"
-                        >
-                          {lang}
-                        </span>
-                      ))
-                    ) : (
-                      <p className="text-xs text-slate-400 italic py-1">No programming languages added yet</p>
-                    )}
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenEditModal('skills')}
+                    className="p-1 text-slate-400 hover:text-[#3B00FF] transition-colors cursor-pointer"
+                    title="Edit Skills"
+                  >
+                    <Pencil className="h-3.5 w-3.5" />
+                  </button>
                 </div>
 
-                {/* TECHNOLOGIES CARD */}
-                <div className="bg-white border border-slate-200 p-5 sm:p-6 rounded-3xl shadow-2xs space-y-3 font-sans">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <Cloud className="h-4.5 w-4.5 text-[#3B00FF]" />
-                      <h3 className="text-xs font-black text-slate-900">
-                        Technologies
-                      </h3>
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => handleOpenEditModal('skills')}
-                      className="p-1 text-slate-400 hover:text-[#3B00FF] transition-colors cursor-pointer"
-                      title="Edit Technologies"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                  </div>
-
-                  <div className="flex flex-wrap gap-2 pt-1">
-                    {(profile?.technologies || []).length > 0 ? (
-                      profile.technologies.map((tech, idx) => (
-                        <span
-                          key={idx}
-                          className="px-3 py-1 rounded-full bg-slate-100/90 border border-slate-200 text-xs font-extrabold text-slate-800"
-                        >
-                          {tech}
-                        </span>
-                      ))
-                    ) : (
-                      <p className="text-xs text-slate-400 italic py-1">No technologies added yet</p>
-                    )}
-                  </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {(profile?.skillNames || []).length > 0 ? (
+                    profile.skillNames.map((skill) => (
+                      <span
+                        key={skill}
+                        className="px-3 py-1 rounded-full bg-slate-100/90 border border-slate-200 text-xs font-extrabold text-slate-800"
+                      >
+                        {skill}
+                      </span>
+                    ))
+                  ) : (
+                    <p className="text-xs text-slate-400 italic py-1">No skills added yet</p>
+                  )}
                 </div>
-
               </div>
 
               {/* EXPERIENCE TIMELINE SECTION (Matching Screenshot) */}
@@ -1060,7 +1021,7 @@ export default function CandidateProfilePage() {
               <div className="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto scrollbar-none">
                 {[
                   { id: 'personal', label: 'Personal Info' },
-                  { id: 'skills', label: 'Skills & Tech' },
+                  { id: 'skills', label: 'Skills' },
                   { id: 'experience', label: 'Experience' },
                   { id: 'education', label: 'Edu & Certs' },
                   { id: 'links', label: 'Links & Prefs' }
@@ -1162,27 +1123,12 @@ export default function CandidateProfilePage() {
                 <div className="space-y-4">
                   <div className="space-y-1">
                     <label className="text-xs font-extrabold text-slate-700 block">
-                      Programming Languages (comma separated)
+                      Your skills
                     </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. JavaScript / TS, Python, Go, Java"
-                      value={skillsForm.languagesStr}
-                      onChange={(e) => setSkillsForm({ ...skillsForm, languagesStr: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#3B00FF]"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label className="text-xs font-extrabold text-slate-700 block">
-                      Technologies & Frameworks (comma separated)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="e.g. React, AWS, Docker, Kubernetes"
-                      value={skillsForm.technologiesStr}
-                      onChange={(e) => setSkillsForm({ ...skillsForm, technologiesStr: e.target.value })}
-                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 focus:outline-none focus:border-[#3B00FF]"
+                    <CandidateSkillsInput
+                      value={skillsForm.skills}
+                      onChange={(skills) => setSkillsForm({ skills })}
+                      catalog={skillCatalog}
                     />
                   </div>
 

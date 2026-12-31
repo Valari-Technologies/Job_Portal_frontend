@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import PageError from '../../../components/common/PageError';
 import {
   fetchCandidatesService,
   deleteCandidateService,
@@ -10,7 +11,6 @@ import CandidateTable from '../../../components/superAdmin/superAdminCandidates/
 import CandidateSidePanel from '../../../components/superAdmin/superAdminCandidates/CandidateSidePanel';
 import SuperAdminPagination from '../../../components/superAdmin/common/SuperAdminPagination';
 import { downloadCsv } from '../../../utils/exportCsv';
-import { showAlert } from '../../../utils/dialog';
 import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function SuperAdminCandidates({ onToast }) {
@@ -20,6 +20,7 @@ export default function SuperAdminCandidates({ onToast }) {
   // We initialize candidates as an empty list to represent no data connected.
   const [candidates, setCandidates] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [pickedCandidate, setSelectedCandidate] = useState(null);
 
   // Search & filter state values
@@ -47,10 +48,11 @@ export default function SuperAdminCandidates({ onToast }) {
       // Ignore out-of-order responses from earlier filter selections
       if (requestId === requestIdRef.current) {
         setCandidates(data);
+        setLoadFailed(false);
       }
     } catch (err) {
       console.error("Failed to fetch candidates:", err);
-      if (requestId === requestIdRef.current) showAlert("Could not load the candidates list. Please check your connection and try again.");
+      if (requestId === requestIdRef.current) setLoadFailed(true);
     } finally {
       if (requestId === requestIdRef.current) {
         setIsLoading(false);
@@ -218,6 +220,10 @@ export default function SuperAdminCandidates({ onToast }) {
   const handleActionSubmit = (type, data) => {
     handleTriggerAction(type, data);
   };
+
+  if (loadFailed) {
+    return <PageError title="We couldn't load candidates" onRetry={loadCandidates} />;
+  }
 
   return (
     <div className="space-y-4 font-sans animate-fadeIn">

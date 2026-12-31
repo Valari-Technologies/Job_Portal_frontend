@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import PageLoading from '../../components/common/PageLoading';
+import PageError from '../../components/common/PageError';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import CustomDropdown from '../../components/shared/CustomDropdown';
 import AnalyticsSummary from '../../components/recruiter/analytics/AnalyticsSummary';
@@ -23,6 +25,8 @@ export default function RecruiterAnalytics() {
   // The last answer, tagged with the filters it was asked for.
   const [result, setResult] = useState({ key: null });
 
+  const [reloadKey, setReloadKey] = useState(0);
+
   const key = `${range}|${jobId}`;
   const isLoading = result.key !== key;
 
@@ -32,7 +36,12 @@ export default function RecruiterAnalytics() {
       if (!cancelled) setResult({ key: `${range}|${jobId}`, ...res });
     });
     return () => { cancelled = true; };
-  }, [range, jobId]);
+  }, [range, jobId, reloadKey]);
+
+  const retry = () => {
+    setResult({ key: null });
+    setReloadKey((n) => n + 1);
+  };
 
   const data = result.success ? result.data : null;
   const jobs = data?.jobs || [];
@@ -77,14 +86,10 @@ export default function RecruiterAnalytics() {
         </div>
 
         {result.key !== null && !result.success && (
-          <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700">
-            {result.message}
-          </div>
+          <PageError title="We couldn't load your analytics" message={result.message} onRetry={retry} />
         )}
 
-        {result.key === null && (
-          <p className="text-xs font-bold text-slate-400 text-center py-16">Loading analytics...</p>
-        )}
+        {result.key === null && <PageLoading label="Loading analytics..." />}
 
         {data && (
           <div className={`space-y-6 transition-opacity ${isLoading ? 'opacity-50' : ''}`}>

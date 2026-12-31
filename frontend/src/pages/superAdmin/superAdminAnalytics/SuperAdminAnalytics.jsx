@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import PageError from '../../../components/common/PageError';
 import AnalyticsMetricGrid from '../../../components/superAdmin/superAdminAnalytics/AnalyticsMetricGrid';
 import AnalyticsChartsSection from '../../../components/superAdmin/superAdminAnalytics/AnalyticsChartsSection';
 import CustomDropdown from '../../../components/shared/CustomDropdown';
@@ -117,6 +118,10 @@ export default function SuperAdminAnalytics({ onToast }) {
       onToast("Platform analytics report exported successfully.");
     }
   };
+
+  if (loadError && !analyticsData) {
+    return <PageError title="We couldn't load analytics" onRetry={loadAnalytics} />;
+  }
 
   return (
     <div className="space-y-6 font-sans animate-fadeIn">

@@ -242,7 +242,8 @@ export async function fetchRecruiterApplicationsFromApi() {
   } catch (err) {
     console.warn("Backend recruiter applications fetch warning:", err);
   }
-  return getRecruiterApplicationsData();
+  // The server did not answer: say so, so the page can show its error screen.
+  return { ...getRecruiterApplicationsData(), loadFailed: true };
 }
 
 function updateStoredApplications(ids, change) {

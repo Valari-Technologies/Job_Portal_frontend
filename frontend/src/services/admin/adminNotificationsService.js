@@ -66,6 +66,7 @@ export async function getAdminNotifications(params = {}) {
     unread_count: 0,
     total_count: 0,
     pagination: null,
+    loadFailed: true,
   };
 }
 

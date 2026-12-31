@@ -508,7 +508,7 @@ export async function submitCandidateApplication(payload) {
     profile_photo: fullProfile?.avatarUrl || candidateUser?.profilePhotoUrl || candidateUser?.profile_photo || null,
     profile_completion: completionPercentage,
     initials: (fullProfile?.fullName || candidateUser?.fullName || 'C').charAt(0).toUpperCase(),
-    skills: (fullProfile?.skills && fullProfile.skills.length > 0) ? fullProfile.skills : [],
+    skills: (fullProfile?.skillNames && fullProfile.skillNames.length > 0) ? fullProfile.skillNames : [],
     experiences: (fullProfile?.experiences && fullProfile.experiences.length > 0) ? fullProfile.experiences : [],
     education: (fullProfile?.education && fullProfile.education.length > 0) ? fullProfile.education : []
   };

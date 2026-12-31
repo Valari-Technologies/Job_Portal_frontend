@@ -7,13 +7,17 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000
 
 export async function getGeneralSettings() {
   let user = {};
+  let loadFailed = false;
   try {
     const response = await authenticatedFetch(`${API_BASE_URL}/accounts/me/`);
     if (response.ok) user = await response.json();
+    else loadFailed = true;
   } catch (err) {
     console.warn("getGeneralSettings error:", err);
+    loadFailed = true;
   }
   return {
+    loadFailed,
     avatar_url: user.company_logo || user.profile_photo || null,
     full_name: user.full_name || "",
     email: user.email || "",

@@ -58,10 +58,12 @@ export async function getAdminRecruiters(params = {}) {
     };
   } catch (error) {
     console.error("getAdminRecruiters error:", error);
+    // Not zeros: the page needs to know the server could not be reached.
     return {
       status_counts: { all: 0, active: 0, inactive: 0, pending_activation: 0, suspended: 0 },
       results: [],
-      pagination: null
+      pagination: null,
+      loadFailed: true
     };
   }
 }

@@ -6,27 +6,36 @@ import PaymentMethodCard from '../../components/recruiter/payments/PaymentMethod
 import BillingInfoCard from '../../components/recruiter/payments/BillingInfoCard';
 import TransactionHistoryTable from '../../components/recruiter/payments/TransactionHistoryTable';
 import JobCreditUsageTable from '../../components/recruiter/payments/JobCreditUsageTable';
+import usePageLoad, { assertLoaded } from '../../utils/usePageLoad';
+import PageLoading from '../../components/common/PageLoading';
+import PageError from '../../components/common/PageError';
 import { getRecruiterCommerceSummary, fetchCommerceSummaryService } from '../../services/recruiter/recruiterCommerceService';
 
 export default function RecruiterPayments() {
   const [commerceSummary, setCommerceSummary] = useState(() => getRecruiterCommerceSummary());
 
+  const { status, retry } = usePageLoad(async () => {
+    setCommerceSummary(assertLoaded(await fetchCommerceSummaryService()));
+  });
+
+  // A payment made elsewhere refreshes the figures shown here.
   useEffect(() => {
-    const handleUpdate = () => {
-      setCommerceSummary(getRecruiterCommerceSummary());
-    };
+    const handleUpdate = () => setCommerceSummary(getRecruiterCommerceSummary());
     window.addEventListener('recruiter_commerce_updated', handleUpdate);
-
-    fetchCommerceSummaryService().then(liveData => {
-      if (liveData) {
-        setCommerceSummary(liveData);
-      }
-    });
-
-    return () => {
-      window.removeEventListener('recruiter_commerce_updated', handleUpdate);
-    };
+    return () => window.removeEventListener('recruiter_commerce_updated', handleUpdate);
   }, []);
+
+  if (status !== 'ready') {
+    return (
+      <RecruiterLayout activeTab="payments">
+        <main className="p-4 md:p-8 max-w-7xl w-full mx-auto">
+          {status === 'loading'
+            ? <PageLoading label="Loading payments..." />
+            : <PageError title="We couldn't load your payments" onRetry={retry} />}
+        </main>
+      </RecruiterLayout>
+    );
+  }
 
   return (
     <RecruiterLayout activeTab="payments">

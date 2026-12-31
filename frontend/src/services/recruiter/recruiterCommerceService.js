@@ -83,9 +83,9 @@ export async function fetchCommerceSummaryService() {
       }
     }
   } catch {
-    // Fallback gracefully to offline/local storage
+    // The server did not answer; the caller is told below.
   }
-  return getRecruiterCommerceSummary();
+  return { ...getRecruiterCommerceSummary(), loadFailed: true };
 }
 
 /**

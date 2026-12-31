@@ -1,3 +1,6 @@
+import usePageLoad, { assertLoaded } from '../../utils/usePageLoad';
+import PageLoading from '../../components/common/PageLoading';
+import PageError from '../../components/common/PageError';
 import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Edit, X, Upload, CheckCircle2, RefreshCw, Trash2 } from 'lucide-react';
@@ -21,7 +24,6 @@ function fileToDataUrl(file) {
 
 export default function AdminRecruiters() {
   const navigate = useNavigate();
-  const [loading, setLoading] = useState(true);
   const [data, setData] = useState(null);
   const [activeTab, setActiveTab] = useState('all');
 
@@ -49,15 +51,18 @@ export default function AdminRecruiters() {
   const [isSendingDelete, setIsSendingDelete] = useState(false);
   const [pageMessage, setPageMessage] = useState(null);
 
+  // Later refreshes are quiet: if one fails, the list already on screen stays.
   const fetchRecruiters = useCallback(() => {
     getAdminRecruiters().then((res) => {
-      setData(res);
-      setLoading(false);
+      if (!res?.loadFailed) setData(res);
     });
   }, []);
 
+  const { status, retry } = usePageLoad(async () => {
+    setData(assertLoaded(await getAdminRecruiters()));
+  });
+
   useEffect(() => {
-    fetchRecruiters();
     const handleFocus = () => fetchRecruiters();
     window.addEventListener('focus', handleFocus);
     return () => window.removeEventListener('focus', handleFocus);
@@ -166,13 +171,8 @@ export default function AdminRecruiters() {
     }
   };
 
-  if (loading || !data) {
-    return (
-      <div className="flex h-[300px] w-full items-center justify-center bg-slate-50 font-sans text-sm font-medium text-slate-600">
-        Loading Recruiters...
-      </div>
-    );
-  }
+  if (status === 'loading') return <PageLoading label="Loading Recruiters..." />;
+  if (status === 'error' || !data) return <PageError title="We couldn't load the recruiters" onRetry={retry} />;
 
   const { status_counts, results } = data;
   const filteredResults = (results || []).filter(rec => {

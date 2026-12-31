@@ -46,6 +46,21 @@
   --color-teal-650: oklch(55.5% 0.107 185.548);
   --color-teal-850: oklch(41.2% 0.071 188.316);
   --color-yellow-150: oklch(95.9% 0.100 102.367);
+
+  /* Entrance animations the screens ask for (animate-fadeIn, animate-scaleUp, ...). Without
+     these the classes did nothing and modals, menus and panels just appeared. */
+  --animate-fadeIn: fadeIn 0.2s ease-out backwards;
+  --animate-scaleUp: scaleUp 0.2s ease-out backwards;
+  --animate-slideDown: slideDown 0.25s ease-out backwards;
+  --animate-slideUp: slideUp 0.25s ease-out backwards;
+  --animate-slideRight: slideRight 0.25s ease-out backwards;
+  --animate-slideInRight: slideRight 0.25s ease-out backwards;
+
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes scaleUp { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+  @keyframes slideDown { from { opacity: 0; transform: translateY(-0.75rem); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideUp { from { opacity: 0; transform: translateY(0.75rem); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes slideRight { from { opacity: 0; transform: translateX(1.5rem); } to { opacity: 1; transform: translateX(0); } }
 }
 
 @layer base {
@@ -166,3 +181,10 @@
   }
 }
 
+
+/* People who ask their phone to reduce motion get no entrance animations. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn, .animate-scaleUp, .animate-slideDown, .animate-slideUp, .animate-slideRight, .animate-slideInRight {
+    animation: none;
+  }
+}

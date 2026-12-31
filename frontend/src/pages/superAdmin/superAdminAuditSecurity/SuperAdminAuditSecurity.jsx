@@ -4,6 +4,7 @@ import SecurityStatusPanel from '../../../components/superAdmin/superAdminAuditS
 import SecurityKpiCards from '../../../components/superAdmin/superAdminAuditSecurity/SecurityKpiCards';
 import { fetchSecurityPosture } from '../../../services/superAdmin/auditSecurityService';
 import { RefreshCw } from 'lucide-react';
+import PageError from '../../../components/common/PageError';
 
 export default function SuperAdminAuditSecurity() {
   const [posture, setPosture] = useState(null);
@@ -25,6 +26,10 @@ export default function SuperAdminAuditSecurity() {
   useEffect(() => {
     loadPosture();
   }, [loadPosture]);
+
+  if (postureError && !posture) {
+    return <PageError title="We couldn't load audit & security" message={postureError} onRetry={loadPosture} />;
+  }
 
   return (
     <div className="space-y-6 font-sans animate-fadeIn">

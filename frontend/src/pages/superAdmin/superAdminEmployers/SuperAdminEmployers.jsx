@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import PageError from '../../../components/common/PageError';
 import { fetchEmployersService, updateEmployerTrustService, updateEmployerStatusService, deleteEmployerService } from '../../../services/superAdmin/superAdminService';
 import { getActionQueues } from '../superAdminOverview/superAdminOverviewService';
 import { useNavigate } from 'react-router-dom';
@@ -8,7 +9,6 @@ import EmployerSidePanel from '../../../components/superAdmin/superAdminEmployer
 import SuperAdminPagination from '../../../components/superAdmin/common/SuperAdminPagination';
 import DeletionRequests from '../../../components/superAdmin/superAdminEmployers/DeletionRequests';
 import { downloadCsv } from '../../../utils/exportCsv';
-import { showAlert } from '../../../utils/dialog';
 import useEscapeKey from '../../../utils/useEscapeKey';
 import { onActivateKey } from '../../../utils/a11y';
 
@@ -16,6 +16,7 @@ export default function SuperAdminEmployers({ onToast = () => {} }) {
   const navigate = useNavigate();
   const [employers, setEmployers] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
   // Filters dropdown state
@@ -73,10 +74,11 @@ export default function SuperAdminEmployers({ onToast = () => {} }) {
       // Ignore out-of-order responses from earlier filter selections
       if (requestId !== requestIdRef.current) return;
       setEmployers(data);
+      setLoadFailed(false);
       setSelectedEmployer((prev) => data.find((e) => e.id === prev?.id) || data[0] || null);
     } catch (err) {
       console.error("Failed to fetch employers:", err);
-      if (requestId === requestIdRef.current) showAlert("Could not load the employers list. Please check your connection and try again.");
+      if (requestId === requestIdRef.current) setLoadFailed(true);
     } finally {
       if (requestId === requestIdRef.current) {
         setIsLoading(false);
@@ -208,6 +210,10 @@ export default function SuperAdminEmployers({ onToast = () => {} }) {
     onToast(`Employer ${deleteTarget.company_name || deleteTarget.full_name || deleteTarget.email} deleted successfully.`);
     setDeleteTarget(null);
   };
+
+  if (loadFailed) {
+    return <PageError title="We couldn't load employers" onRetry={loadEmployers} />;
+  }
 
   return (
     <div className="space-y-4 font-sans animate-fadeIn">

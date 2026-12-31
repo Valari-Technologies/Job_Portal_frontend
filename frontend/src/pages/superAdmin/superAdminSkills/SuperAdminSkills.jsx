@@ -3,8 +3,9 @@ import { useNavigate } from 'react-router-dom';
 import SkillsTable from '../../../components/superAdmin/superAdminSkills/SkillsTable';
 import SkillDetailsPanel from '../../../components/superAdmin/superAdminSkills/SkillDetailsPanel';
 import SkillModal from '../../../components/superAdmin/superAdminSkills/SkillModal';
+import SkillMergeModal from '../../../components/superAdmin/superAdminSkills/SkillMergeModal';
 import SuperAdminPagination from '../../../components/superAdmin/common/SuperAdminPagination';
-import { fetchSkills, updateSkillStatus, deleteSkill, fetchAllCategoriesForSelect } from '../../../services/superAdmin/categorySkillService';
+import { fetchAllSkills, updateSkillStatus, deleteSkill, fetchAllCategoriesForSelect } from '../../../services/superAdmin/categorySkillService';
 import useEscapeKey from '../../../utils/useEscapeKey';
 
 export default function SuperAdminSkills({ onToast }) {
@@ -16,6 +17,9 @@ export default function SuperAdminSkills({ onToast }) {
 
   const [searchTerm, setSearchTerm] = useState('');
   const [categoryFilter, setCategoryFilter] = useState('all');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [sortBy, setSortBy] = useState('name');
+  const [skillToMerge, setSkillToMerge] = useState(null);
   const [categoriesList, setCategoriesList] = useState([]);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
 
@@ -29,7 +33,7 @@ export default function SuperAdminSkills({ onToast }) {
   // Reset to page 1 whenever filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, categoryFilter]);
+  }, [searchTerm, categoryFilter, statusFilter, sortBy]);
 
   const totalPages = Math.max(1, Math.ceil(skills.length / PAGE_SIZE));
   const safeCurrentPage = Math.min(currentPage, totalPages);
@@ -62,11 +66,11 @@ export default function SuperAdminSkills({ onToast }) {
   const loadSkillsData = useCallback(async () => {
     setLoading(true);
     setError(null);
-    const res = await fetchSkills({
+    const res = await fetchAllSkills({
       search: searchTerm,
-      status: 'all',
+      status: statusFilter,
       category_id: categoryFilter,
-      page_size: 100,
+      sort: sortBy,
     });
 
     if (res.success) {
@@ -79,11 +83,11 @@ export default function SuperAdminSkills({ onToast }) {
       setError(res.message || 'Failed to fetch skills.');
     }
     setLoading(false);
-  }, [searchTerm, categoryFilter, selectedSkill]);
+  }, [searchTerm, categoryFilter, statusFilter, sortBy, selectedSkill]);
 
   useEffect(() => {
     loadSkillsData();
-  }, [searchTerm, categoryFilter]);
+  }, [searchTerm, categoryFilter, statusFilter, sortBy]);
 
   const handleOpenAddModal = () => {
     setSkillToEdit(null);
@@ -190,6 +194,28 @@ export default function SuperAdminSkills({ onToast }) {
               ))}
             </select>
 
+            <select
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filter by status"
+              className="flex-1 sm:flex-none rounded-xl border border-slate-200 bg-white px-3 sm:px-4 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-teal-500 transition-colors cursor-pointer shadow-2xs"
+            >
+              <option value="all">All status</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
+            </select>
+
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              aria-label="Sort skills"
+              className="flex-1 sm:flex-none rounded-xl border border-slate-200 bg-white px-3 sm:px-4 py-2.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-teal-500 transition-colors cursor-pointer shadow-2xs"
+            >
+              <option value="name">A to Z</option>
+              <option value="recent">Recently added</option>
+              <option value="used">Most used</option>
+            </select>
+
             <button
               type="button"
               onClick={handleOpenAddModal}
@@ -216,10 +242,12 @@ export default function SuperAdminSkills({ onToast }) {
           }}
           onEditSkill={handleOpenEditModal}
           onDeleteSkill={handleDeleteClick}
+          onToggleStatus={handleToggleStatusClick}
+          onMergeSkill={setSkillToMerge}
           loading={loading}
           error={error}
           onRetry={loadSkillsData}
-          isFiltered={!!searchTerm || categoryFilter !== 'all'}
+          isFiltered={!!searchTerm || categoryFilter !== 'all' || statusFilter !== 'all'}
         />
           <SuperAdminPagination
             currentPage={safeCurrentPage}
@@ -265,6 +293,14 @@ export default function SuperAdminSkills({ onToast }) {
         onClose={() => setModalOpen(false)}
         skillToEdit={skillToEdit}
         onSuccess={() => loadSkillsData()}
+        onToast={onToast}
+      />
+
+      <SkillMergeModal
+        key={skillToMerge?.id ?? 'none'}
+        skill={skillToMerge}
+        onClose={() => setSkillToMerge(null)}
+        onDone={() => { setSkillToMerge(null); setSelectedSkill(null); loadSkillsData(); }}
         onToast={onToast}
       />
 

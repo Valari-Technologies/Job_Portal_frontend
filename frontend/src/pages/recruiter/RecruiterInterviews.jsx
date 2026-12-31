@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useMemo } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { CalendarClock, XCircle, X } from 'lucide-react';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import RecruiterInterviewsHeader from '../../components/recruiter/interviews/RecruiterInterviewsHeader';
@@ -7,6 +8,9 @@ import RecruiterInterviewWeeklySummary from '../../components/recruiter/intervie
 import RecruiterInterviewCard from '../../components/recruiter/interviews/RecruiterInterviewCard';
 import RecruiterInterviewEmptyState from '../../components/recruiter/interviews/RecruiterInterviewEmptyState';
 import RecruiterInterviewDetailsModal from '../../components/recruiter/interviews/RecruiterInterviewDetailsModal';
+import usePageLoad, { assertLoaded } from '../../utils/usePageLoad';
+import PageLoading from '../../components/common/PageLoading';
+import PageError from '../../components/common/PageError';
 import { showAlert, showConfirm } from '../../utils/dialog';
 import {
   getRecruiterInterviewsData,
@@ -22,6 +26,7 @@ export default function RecruiterInterviews() {
   const [modeFilter, setModeFilter] = useState('ALL');
   const [roleFilter, setRoleFilter] = useState('ALL');
   const [selectedInterview, setSelectedInterview] = useState(null);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [selectedIds, setSelectedIds] = useState([]);
   const [isBulkSubmitting, setIsBulkSubmitting] = useState(false);
   const [showBulkReschedule, setShowBulkReschedule] = useState(false);
@@ -29,14 +34,21 @@ export default function RecruiterInterviews() {
   const [bulkTime, setBulkTime] = useState('10:00');
   const [bulkFeedback, setBulkFeedback] = useState(null);
 
-  useEffect(() => {
-    fetchRecruiterInterviewsFromApi().then(freshData => {
-      if (freshData) setData(freshData);
-    });
-  }, []);
+  const { status, retry } = usePageLoad(async () => {
+    setData(assertLoaded(await fetchRecruiterInterviewsFromApi()));
+  });
 
   const summary = data?.summary || { completed: 0, upcoming: 0, rescheduled: 0 };
   const interviews = useMemo(() => data?.interviews || [], [data]);
+
+  // The dashboard sends ?open=<id> to show one interview straight away.
+  const openId = searchParams.get('open');
+  const openFromLink = openId ? interviews.find(i => String(i.id) === openId) : null;
+  const shownInterview = selectedInterview || openFromLink;
+  const closeDetails = () => {
+    setSelectedInterview(null);
+    if (openId) setSearchParams({}, { replace: true });
+  };
 
   const toLocalYmd = (dateObj) => {
     if (!dateObj) return '';
@@ -161,12 +173,24 @@ export default function RecruiterInterviews() {
       }
       setData(getRecruiterInterviewsData());
       setSelectedIds(prev => prev.filter(x => x !== String(id)));
-      setSelectedInterview(null);
+      closeDetails();
     } catch (err) {
       console.error("Failed to update interview", err);
       showAlert("Could not update the interview. Please check your connection and try again.");
     }
   };
+
+  if (status !== 'ready') {
+    return (
+      <RecruiterLayout activeTab="interviews">
+        <main className="p-4 md:p-8 max-w-7xl w-full mx-auto">
+          {status === 'loading'
+            ? <PageLoading label="Loading interviews..." />
+            : <PageError title="We couldn't load your interviews" onRetry={retry} />}
+        </main>
+      </RecruiterLayout>
+    );
+  }
 
   return (
     <RecruiterLayout activeTab="interviews">
@@ -434,10 +458,10 @@ export default function RecruiterInterviews() {
         )}
 
         {/* 3. Interview Details Modal */}
-        {selectedInterview && (
+        {shownInterview && (
           <RecruiterInterviewDetailsModal
-            interview={selectedInterview}
-            onClose={() => setSelectedInterview(null)}
+            interview={shownInterview}
+            onClose={closeDetails}
             onUpdateStatus={handleUpdateStatus}
           />
         )}

@@ -1,8 +1,8 @@
-import { Edit2, Trash2, Wrench } from 'lucide-react';
+import { Edit2, Trash2, Wrench, GitMerge, Power } from 'lucide-react';
 import TableActionMenu from '../../shared/TableActionMenu';
 import { onActivateKey } from '../../../utils/a11y';
 
-function ActionMenu({ item, onEdit, onDelete }) {
+function ActionMenu({ item, onEdit, onDelete, onMerge, onToggleStatus }) {
   return (
     <TableActionMenu
       items={[
@@ -10,6 +10,16 @@ function ActionMenu({ item, onEdit, onDelete }) {
           label: 'Edit',
           icon: <Edit2 className="h-3.5 w-3.5 text-slate-400" />,
           onClick: () => onEdit && onEdit(item),
+        },
+        {
+          label: 'Merge into...',
+          icon: <GitMerge className="h-3.5 w-3.5 text-slate-400" />,
+          onClick: () => onMerge && onMerge(item),
+        },
+        {
+          label: item.is_active ? 'Deactivate' : 'Activate',
+          icon: <Power className="h-3.5 w-3.5 text-slate-400" />,
+          onClick: () => onToggleStatus && onToggleStatus(item),
         },
         {
           label: 'Delete',
@@ -29,6 +39,7 @@ export default function SkillsTable({
   onSelectSkill,
   onEditSkill,
   onToggleStatus,
+  onMergeSkill,
   onDeleteSkill,
   loading = false,
   error = null,
@@ -69,18 +80,20 @@ export default function SkillsTable({
   return (
     <div className="w-full bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-xs">
       <div className="w-full overflow-x-auto no-scrollbar">
-        <table className="w-full text-left border-collapse min-w-[480px]">
+        <table className="w-full text-left border-collapse min-w-[640px]">
           <thead>
             <tr className="border-b border-slate-100 bg-slate-50/70 text-xs font-black text-slate-500 uppercase tracking-wider">
-              <th className="px-5 py-3 w-[44%]">Skill</th>
-              <th className="px-4 py-3 w-[38%]">Job Category</th>
-              <th className="px-5 py-3 text-right w-[18%]">Actions</th>
+              <th className="px-5 py-3 w-[28%]">Skill</th>
+              <th className="px-4 py-3 w-[24%]">Job Category</th>
+              <th className="px-4 py-3 w-[14%]">Status</th>
+              <th className="px-4 py-3 w-[20%]">Used by</th>
+              <th className="px-5 py-3 text-right w-[14%]">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {skills.length === 0 ? (
               <tr>
-                <td colSpan="3" className="px-6 py-16 text-center">
+                <td colSpan="5" className="px-6 py-16 text-center">
                   <div className="flex flex-col items-center justify-center space-y-3.5">
                     <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-50 border border-slate-200 text-slate-400">
                       <Wrench className="h-6 w-6" />
@@ -117,10 +130,22 @@ export default function SkillsTable({
                       </span>
                     )}
                   </td>
-                  <td className="px-5 py-3 text-right">
+                  <td className="px-4 py-3 text-xs font-bold">
+                    {s.is_active ? (
+                      <span className="inline-flex items-center rounded-md bg-emerald-50 px-2 py-0.5 text-emerald-700 border border-emerald-100">Active</span>
+                    ) : (
+                      <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-slate-500 border border-slate-200">Inactive</span>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-xs font-bold text-slate-600">
+                    {s.jobs_count || 0} {s.jobs_count === 1 ? 'job' : 'jobs'} · {s.candidates_count || 0} {s.candidates_count === 1 ? 'candidate' : 'candidates'}
+                  </td>
+                  <td className="px-5 py-3 text-right" onClick={(e) => e.stopPropagation()}>
                     <ActionMenu 
                       item={s}
                       onEdit={onEditSkill}
+                      onMerge={onMergeSkill}
+                      onToggleStatus={onToggleStatus}
                       onDelete={onDeleteSkill}
                     />
                   </td>

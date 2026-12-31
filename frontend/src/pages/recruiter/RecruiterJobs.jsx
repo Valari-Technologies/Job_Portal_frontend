@@ -6,6 +6,10 @@ import RecruiterJobsFilters from '../../components/recruiter/jobs/RecruiterJobsF
 import RecruiterJobsMetrics from '../../components/recruiter/jobs/RecruiterJobsMetrics';
 import RecruiterJobsList from '../../components/recruiter/jobs/RecruiterJobsList';
 import { getRecruiterJobsData, fetchRecruiterJobsFromApi } from '../../services/recruiter/recruiterJobsService';
+import usePageLoad, { assertLoaded } from '../../utils/usePageLoad';
+import PageLoading from '../../components/common/PageLoading';
+import PageError from '../../components/common/PageError';
+import { getRecruiterInterviewsData, fetchRecruiterInterviewsFromApi } from '../../services/recruiter/recruiterInterviewsService';
 
 export default function RecruiterJobs() {
   const location = useLocation();
@@ -16,19 +20,29 @@ export default function RecruiterJobs() {
   const [selectedStatus, setSelectedStatus] = useState('All Statuses');
   const [currentPage, setCurrentPage] = useState(1);
 
+  // Cancelled interviews are not counted, the same as on the dashboard.
+  const countInterviews = (result) =>
+    (result?.interviews || []).filter(i => String(i.status || '').toUpperCase() !== 'CANCELLED').length;
+  const [interviewCount, setInterviewCount] = useState(() => countInterviews(getRecruiterInterviewsData()));
+
+  // After an action on a job the list is refreshed quietly; a failed refresh keeps what is shown.
   const reloadJobs = () => fetchRecruiterJobsFromApi().then(freshData => {
-    if (freshData) setData(freshData);
+    if (freshData && !freshData.loadFailed) setData(freshData);
   });
 
-  useEffect(() => {
-    reloadJobs();
-  }, []);
+  const { status, retry } = usePageLoad(async () => {
+    const [jobs, interviews] = await Promise.all([fetchRecruiterJobsFromApi(), fetchRecruiterInterviewsFromApi()]);
+    assertLoaded(jobs);
+    assertLoaded(interviews);
+    setData(jobs);
+    setInterviewCount(countInterviews(interviews));
+  });
 
   useEffect(() => {
     setCurrentPage(1);
   }, [searchQuery, selectedStatus]);
 
-  const metrics = data?.metrics || { active_jobs: 0, total_applications: 0, interviews_scheduled: 0 };
+  const metrics = { ...(data?.metrics || { active_jobs: 0, total_applications: 0 }), interviews_scheduled: interviewCount };
   const allJobs = data?.jobs || [];
 
   const filteredJobs = useMemo(() => {
@@ -74,6 +88,18 @@ export default function RecruiterJobs() {
   const handlePageChange = (page) => {
     setCurrentPage(page);
   };
+
+  if (status !== 'ready') {
+    return (
+      <RecruiterLayout activeTab="jobs">
+        <main className="p-4 md:p-8 max-w-7xl w-full mx-auto">
+          {status === 'loading'
+            ? <PageLoading label="Loading your jobs..." />
+            : <PageError title="We couldn't load your jobs" onRetry={retry} />}
+        </main>
+      </RecruiterLayout>
+    );
+  }
 
   return (
     <RecruiterLayout activeTab="jobs">

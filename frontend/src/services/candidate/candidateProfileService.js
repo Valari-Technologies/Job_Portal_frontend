@@ -47,8 +47,7 @@ export function getInitialProfileForCurrentUser() {
     experiences: [],
     education: [],
     skills: [],
-    programmingLanguages: [],
-    technologies: [],
+    skillNames: [],
     certifications: [],
     links: { github: '', linkedin: '', portfolio: '', expectedSalary: '' },
     missingSections: []
@@ -193,8 +192,8 @@ export async function updateCandidateCertifications(certificationsList) {
   return updateCandidateProfile({ certifications: certificationsList });
 }
 
-export async function updateCandidateSkills(programmingLanguages, technologies) {
-  return updateCandidateProfile({ programmingLanguages, technologies });
+export async function updateCandidateSkills(skills) {
+  return updateCandidateProfile({ skills });
 }
 
 export async function updateCandidateLinks(linksPayload) {

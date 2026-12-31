@@ -1,5 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import usePageLoad from '../../utils/usePageLoad';
+import PageLoading from '../../components/common/PageLoading';
+import PageError from '../../components/common/PageError';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import CompanyProfileHeader from '../../components/recruiter/companyProfile/CompanyProfileHeader';
 import CompanySummaryCard from '../../components/recruiter/companyProfile/CompanySummaryCard';
@@ -13,18 +16,24 @@ export default function RecruiterCompanyProfile() {
   // Known only once the real profile has loaded, so the notice never flashes on stale data.
   const [missing, setMissing] = useState([]);
 
-  useEffect(() => {
-    let active = true;
-    async function loadData() {
-      const data = await fetchEmployerProfileService();
-      if (active && data) {
-        setProfile(getRecruiterCompanyProfileData(data));
-        setMissing(companyProfileMissing(data));
-      }
-    }
-    loadData();
-    return () => { active = false; };
-  }, []);
+  const { status, retry } = usePageLoad(async () => {
+    const data = await fetchEmployerProfileService();
+    if (!data) throw new Error('profile not loaded'); // null means the server could not be reached
+    setProfile(getRecruiterCompanyProfileData(data));
+    setMissing(companyProfileMissing(data));
+  });
+
+  if (status !== 'ready') {
+    return (
+      <RecruiterLayout activeTab="company-profile">
+        <main className="p-4 md:p-8 max-w-7xl w-full mx-auto">
+          {status === 'loading'
+            ? <PageLoading label="Loading company profile..." />
+            : <PageError title="We couldn't load your company profile" onRetry={retry} />}
+        </main>
+      </RecruiterLayout>
+    );
+  }
 
   return (
     <RecruiterLayout activeTab="company-profile">

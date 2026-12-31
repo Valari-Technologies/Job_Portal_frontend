@@ -8,6 +8,9 @@ import ApplicationGrid from '../../components/recruiter/applications/Application
 import ApplicationKanbanBoard from '../../components/recruiter/applications/ApplicationKanbanBoard';
 import { columnLabel } from '../../components/recruiter/applications/kanbanRules';
 import ApplicationDetailsDrawer from '../../components/recruiter/applications/ApplicationDetailsDrawer';
+import usePageLoad, { assertLoaded } from '../../utils/usePageLoad';
+import PageLoading from '../../components/common/PageLoading';
+import PageError from '../../components/common/PageError';
 import ApplicationBulkBar from '../../components/recruiter/applications/ApplicationBulkBar';
 import { fetchUnreadMessages, sendBulkMessage } from '../../services/engagementService';
 import { 
@@ -74,19 +77,16 @@ export default function RecruiterApplications() {
     return next;
   });
 
-  useEffect(() => {
-    fetchRecruiterApplicationsFromApi().then(freshData => {
-      if (freshData) {
-        setData(freshData);
-        setSelectedApplication(prev => {
-          if (!prev) return freshData.applications?.find(a => String(a.id) === openId) || null;
-          const updated = freshData.applications?.find(a => String(a.id) === String(prev.id));
-          return updated || prev;
-        });
-        if (openId) setSearchParams({}, { replace: true });
-      }
+  const { status, retry } = usePageLoad(async () => {
+    const freshData = assertLoaded(await fetchRecruiterApplicationsFromApi());
+    setData(freshData);
+    setSelectedApplication(prev => {
+      if (!prev) return freshData.applications?.find(a => String(a.id) === openId) || null;
+      const updated = freshData.applications?.find(a => String(a.id) === String(prev.id));
+      return updated || prev;
     });
-  }, [openId, setSearchParams]);
+    if (openId) setSearchParams({}, { replace: true });
+  });
 
   const metrics = data?.metrics || { total_active: 0, conversion_rate: null, average_time_to_hire_days: null };
   const statuses = data?.filters?.statuses || [];
@@ -192,6 +192,12 @@ export default function RecruiterApplications() {
       setNotice({ type: 'error', text: res.message });
       return;
     }
+    const label = { REJECTED: 'rejected', SHORTLISTED: 'shortlisted', UNDER_REVIEW: 'moved to Under Review' }[newStatus] || 'updated';
+    const stageName = { REJECTED: 'Rejected', SHORTLISTED: 'Shortlisted', UNDER_REVIEW: 'Under Review' }[newStatus] || 'that stage';
+    if (!res.updatedIds.length) {
+      setNotice({ type: 'error', text: `No change made. The selected applicant(s) are already ${stageName} or cannot be moved there from their current stage.` });
+      return;
+    }
     const updated = new Set(res.updatedIds);
     setData(prev => ({
       ...prev,
@@ -200,8 +206,8 @@ export default function RecruiterApplications() {
       ),
     }));
     setCheckedIds([]);
-    const done = `${res.updatedIds.length} applicant(s) ${newStatus === 'REJECTED' ? 'rejected' : 'shortlisted'}.`;
-    const skipped = res.skippedCount ? ` ${res.skippedCount} skipped because of their current status.` : '';
+    const done = `${res.updatedIds.length} applicant(s) ${label}.`;
+    const skipped = res.skippedCount ? ` ${res.skippedCount} skipped because they are already ${stageName} or cannot be moved there.` : '';
     setNotice({ type: 'success', text: done + skipped });
   };
 
@@ -239,6 +245,18 @@ export default function RecruiterApplications() {
     }));
     setSelectedApplication(prev => (prev && String(prev.id) === String(appId) ? addNote(prev) : prev));
   };
+
+  if (status !== 'ready') {
+    return (
+      <RecruiterLayout activeTab="applications">
+        <main className="p-4 md:p-8 max-w-7xl w-full mx-auto">
+          {status === 'loading'
+            ? <PageLoading label="Loading applications..." />
+            : <PageError title="We couldn't load your applications" onRetry={retry} />}
+        </main>
+      </RecruiterLayout>
+    );
+  }
 
   return (
     <RecruiterLayout activeTab="applications">

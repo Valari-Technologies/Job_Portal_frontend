@@ -141,7 +141,7 @@ export async function fetchCandidatesService(params = {}) {
     return list;
   } catch (error) {
     console.error("fetchCandidatesService error:", error);
-    return [];
+    throw error; // the page shows its Retry screen instead of an empty list
   }
 }
 
@@ -172,7 +172,7 @@ export async function fetchEmployersService(params = {}) {
     return list;
   } catch (error) {
     console.error("fetchEmployersService error:", error);
-    return [];
+    throw error; // the page shows its Retry screen instead of an empty list
   }
 }
 

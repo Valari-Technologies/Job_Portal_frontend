@@ -1,5 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams } from 'react-router-dom';
+import usePageLoad, { assertLoaded } from '../../utils/usePageLoad';
+import PageLoading from '../../components/common/PageLoading';
+import PageError from '../../components/common/PageError';
 import RecruiterLayout from '../../components/recruiter/common/RecruiterLayout';
 import CandidateDetailsHeader from '../../components/recruiter/candidates/details/CandidateDetailsHeader';
 import CandidateProfileCard from '../../components/recruiter/candidates/details/CandidateProfileCard';
@@ -15,21 +18,12 @@ export default function RecruiterCandidateDetails() {
   const { candidateId, applicationId } = useParams();
   
   const [candidateData, setCandidateData] = useState(null);
-  const [isLoading, setIsLoading] = useState(true);
   const [statusError, setStatusError] = useState('');
 
-  useEffect(() => {
-    let active = true;
-    async function loadCandidate() {
-      await fetchRecruiterApplicationsFromApi();
-      const details = await getCandidateDetailsData(candidateId, applicationId);
-      if (!active) return;
-      setCandidateData(details);
-      setIsLoading(false);
-    }
-    loadCandidate();
-    return () => { active = false; };
-  }, [candidateId, applicationId]);
+  const { status, retry } = usePageLoad(async () => {
+    assertLoaded(await fetchRecruiterApplicationsFromApi());
+    setCandidateData(await getCandidateDetailsData(candidateId, applicationId));
+  });
 
   const handleUpdateStatus = async (newStatus) => {
     setStatusError('');
@@ -44,11 +38,13 @@ export default function RecruiterCandidateDetails() {
     }));
   };
 
-  if (!candidateData) {
+  if (status !== 'ready' || !candidateData) {
     return (
-      <RecruiterLayout activeTab="candidates">
+      <RecruiterLayout activeTab="applications">
         <main className="p-4 md:p-8 max-w-7xl w-full mx-auto">
-          <p className="text-sm font-semibold text-slate-500">{isLoading ? 'Loading candidate...' : 'Candidate not found.'}</p>
+          {status === 'loading' && <PageLoading label="Loading candidate..." />}
+          {status === 'error' && <PageError title="We couldn't load this candidate" onRetry={retry} />}
+          {status === 'ready' && <p className="text-sm font-semibold text-slate-500">Candidate not found.</p>}
         </main>
       </RecruiterLayout>
     );
@@ -57,7 +53,7 @@ export default function RecruiterCandidateDetails() {
   const { candidate, application_status, resume_url, skills, experiences, educations, history } = candidateData;
 
   return (
-    <RecruiterLayout activeTab="candidates">
+    <RecruiterLayout activeTab="applications">
       <main className="p-4 md:p-8 space-y-6 max-w-7xl w-full mx-auto">
         {/* Header with Name, Current Stage & Dynamic Actions */}
         <CandidateDetailsHeader 

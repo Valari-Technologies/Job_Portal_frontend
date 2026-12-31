@@ -31,6 +31,43 @@ function getRecruiterCompanyLogo() {
   return auth?.logo || null;
 }
 
+// A job saved only in this browser (the server never got it) has a temporary id.
+export function isLocalOnlyJob(job) {
+  return String(job?.id ?? '').startsWith('job_');
+}
+
+function writeJobsEverywhere(jobs) {
+  const auth = getAuthenticatedRecruiterInfo();
+  localStorage.setItem(getRecruiterJobsStorageKey(auth), JSON.stringify(jobs));
+}
+
+// Delete a browser-only draft from this device.
+export function removeLocalRecruiterJob(jobId) {
+  const keep = (list) => list.filter(j => String(j.id) !== String(jobId));
+  writeJobsEverywhere(keep(getRecruiterJobsData().jobs || []));
+  try {
+    const globalJobs = JSON.parse(localStorage.getItem('tnjobz_recruiter_jobs') || '[]');
+    localStorage.setItem('tnjobz_recruiter_jobs', JSON.stringify(keep(globalJobs)));
+  } catch { /* the shared list is only a copy */ }
+  return { success: true };
+}
+
+// Send a browser-only draft to the server again.
+export async function retryLocalRecruiterJob(job) {
+  const retry = job?._retry;
+  if (!retry?.payload) {
+    return { success: false, message: 'This draft was saved before it could be sent again. Delete it and create the job again.' };
+  }
+  const res = await createJobDraftService(retry.payload, { isDraft: retry.isDraft !== false });
+  if (!res.success) return res;
+  if (isLocalOnlyJob(res.job)) {
+    removeLocalRecruiterJob(res.job.id); // the new attempt failed too, so keep only the first copy
+    return { success: false, message: 'Could not reach the server. Your draft is still saved on this device, so you can try again.' };
+  }
+  removeLocalRecruiterJob(job.id);
+  return { success: true };
+}
+
 export function getRecruiterJobsData() {
   try {
     const auth = getAuthenticatedRecruiterInfo();
@@ -66,7 +103,7 @@ export function getRecruiterJobsData() {
       }));
     }
 
-    const activeJobs = jobs.filter(j => j.status === 'PUBLISHED' || j.status === 'Published').length;
+    const activeJobs = jobs.filter(j => !isLocalOnlyJob(j) && (j.status === 'PUBLISHED' || j.status === 'Published')).length;
 
     return {
       metrics: {
@@ -109,7 +146,8 @@ export async function fetchRecruiterJobsFromApi() {
   } catch (err) {
     console.warn("fetchRecruiterJobsFromApi error:", err);
   }
-  return getRecruiterJobsData();
+  // The server did not answer: say so, so the page can show its error screen.
+  return { ...getRecruiterJobsData(), loadFailed: true };
 }
 
 export async function createJobDraftService(jobPayload, options = {}) {
@@ -242,6 +280,9 @@ export async function createJobDraftService(jobPayload, options = {}) {
         return { success: false, message: 'Network error. The job was not published.' };
       }
     }
+
+    // Keep what is needed to send it again if the server did not get it.
+    if (isLocalOnlyJob(newJob)) newJob._retry = { payload: jobPayload, isDraft };
 
     const storageKey = getRecruiterJobsStorageKey(auth);
     const updatedJobs = [newJob, ...existingJobs.filter(j => String(j.id) !== String(newJob.id))];
