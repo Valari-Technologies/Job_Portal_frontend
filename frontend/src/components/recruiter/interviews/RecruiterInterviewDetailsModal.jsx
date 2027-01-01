@@ -1,9 +1,15 @@
 import { useState } from 'react';
 import { X, Calendar, Clock, Video, MapPin, Phone, CheckCircle2 } from 'lucide-react';
 import useEscapeKey from '../../../utils/useEscapeKey';
+import MeetLinkField from './MeetLinkField';
+import { updateInterviewLinkService } from '../../../services/recruiter/recruiterInterviewsService';
+import { showAlert } from '../../../utils/dialog';
 
-export default function RecruiterInterviewDetailsModal({ interview, onClose, onUpdateStatus }) {
+export default function RecruiterInterviewDetailsModal({ interview, onClose, onUpdateStatus, onLinkSaved }) {
   useEscapeKey(true, onClose);
+  const [savedLink, setSavedLink] = useState(interview?.meeting_link || '');
+  const [linkDraft, setLinkDraft] = useState(interview?.meeting_link || '');
+  const [isSavingLink, setIsSavingLink] = useState(false);
   const [resultNote, setResultNote] = useState(interview?.internal_notes || '');
   const [selectedResult, setSelectedResult] = useState(interview?.result || 'PENDING');
 
@@ -12,6 +18,23 @@ export default function RecruiterInterviewDetailsModal({ interview, onClose, onU
   const candidate = interview.candidate || {};
   const job = interview.job || {};
   const isPast = Boolean(interview.isPast || interview.status === 'COMPLETED');
+
+  const canEditLink = interview.interview_type === 'ONLINE' && !isPast && interview.status !== 'CANCELLED';
+  const linkChanged = linkDraft.trim() !== savedLink;
+
+  const handleSaveLink = async () => {
+    if (isSavingLink || !linkChanged) return;
+    setIsSavingLink(true);
+    const res = await updateInterviewLinkService(interview.id, linkDraft);
+    setIsSavingLink(false);
+    if (!res.success) {
+      showAlert(res.message);
+      return;
+    }
+    setSavedLink(res.meetingLink);
+    setLinkDraft(res.meetingLink);
+    onLinkSaved?.(interview.id, res.meetingLink);
+  };
 
   const handleSaveResult = (e) => {
     e.preventDefault();
@@ -66,13 +89,48 @@ export default function RecruiterInterviewDetailsModal({ interview, onClose, onU
           </div>
 
           {/* Connection Info */}
-          {interview.interview_type === 'ONLINE' && interview.meeting_link && (
-            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center gap-2.5 text-xs font-semibold">
-              <Video className="h-4 w-4 text-indigo-600 shrink-0" />
-              <a href={interview.meeting_link} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline truncate">
-                {interview.meeting_link}
-              </a>
+          {canEditLink ? (
+            <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 space-y-3">
+              {savedLink ? (
+                <div className="flex items-center gap-2.5 text-xs font-semibold">
+                  <Video className="h-4 w-4 text-indigo-600 shrink-0" />
+                  <a href={savedLink} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline truncate">
+                    {savedLink}
+                  </a>
+                </div>
+              ) : (
+                <div className="rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-bold text-amber-800">
+                  No meeting link yet. The candidate sees "link will be shared". Add it before the interview.
+                </div>
+              )}
+              <MeetLinkField
+                id="details-meet-link"
+                label={savedLink ? 'Change meeting link' : 'Meeting link'}
+                value={linkDraft}
+                onChange={setLinkDraft}
+                disabled={isSavingLink}
+                showHint={false}
+              />
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={handleSaveLink}
+                  disabled={!linkChanged || isSavingLink}
+                  className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  {isSavingLink ? 'Saving...' : 'Save link'}
+                </button>
+              </div>
             </div>
+          ) : (
+            interview.interview_type === 'ONLINE' && savedLink && (
+              <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center gap-2.5 text-xs font-semibold">
+                <Video className="h-4 w-4 text-indigo-600 shrink-0" />
+                <a href={savedLink} target="_blank" rel="noopener noreferrer" className="text-indigo-600 hover:underline truncate">
+                  {savedLink}
+                </a>
+              </div>
+            )
           )}
           {interview.interview_type === 'IN_PERSON' && interview.location && (
             <div className="bg-slate-50 rounded-xl p-3 border border-slate-200 flex items-center gap-2.5 text-xs font-semibold text-slate-700">

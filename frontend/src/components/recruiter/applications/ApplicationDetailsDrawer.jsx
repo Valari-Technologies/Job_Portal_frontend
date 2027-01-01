@@ -18,6 +18,7 @@ import SlotsWaitingNotice from './SlotsWaitingNotice';
 import OfferModal from './OfferModal';
 import CandidateInterviewFeedbackCard from '../candidates/details/CandidateInterviewFeedbackCard';
 import useEscapeKey from '../../../utils/useEscapeKey';
+import MeetLinkField from '../interviews/MeetLinkField';
 
 const OFFER_LABEL = { PENDING: 'Pending', ACCEPTED: 'Accepted', DECLINED: 'Declined', WITHDRAWN: 'Withdrawn', EXPIRED: 'Expired' };
 
@@ -877,16 +878,11 @@ export default function ApplicationDetailsDrawer({ application, onClose, onUpdat
               </div>
 
               {interviewType === 'ONLINE' && (
-                <div>
-                  <label className="text-xs font-bold text-slate-700 block mb-1">Google Meet / Video Link</label>
-                  <input
-                    type="url"
-                    value={meetingLink}
-                    onChange={(e) => setMeetingLink(e.target.value)}
-                    required
-                    className="w-full rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none focus:border-[#3B00FF]"
-                  />
-                </div>
+                <MeetLinkField
+                  id="schedule-meet-link"
+                  value={meetingLink}
+                  onChange={setMeetingLink}
+                />
               )}
 
               {interviewType === 'IN_PERSON' && (

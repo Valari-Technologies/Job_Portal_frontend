@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Video, MapPin, Phone, ArrowLeft, CheckCircle } from 'lucide-react';
 import { scheduleInterviewService } from '../../../services/recruiter/recruiterInterviewsService';
+import MeetLinkField from './MeetLinkField';
 
 export default function RecruiterInterviewForm({ eligibleApplications = [], preselectedApplicationId }) {
   const navigate = useNavigate();
@@ -29,9 +30,6 @@ export default function RecruiterInterviewForm({ eligibleApplications = [], pres
     if (!scheduledDate) errs.scheduledDate = 'Date is required.';
     if (!scheduledTime) errs.scheduledTime = 'Time is required.';
 
-    if (interviewType === 'ONLINE' && !meetingLink.trim()) {
-      errs.meetingLink = 'Meeting link is required for online interviews.';
-    }
     if (interviewType === 'IN_PERSON' && !location.trim()) {
       errs.location = 'Physical location is required for in-person interviews.';
     }
@@ -221,17 +219,12 @@ export default function RecruiterInterviewForm({ eligibleApplications = [], pres
 
       {/* Conditional Inputs */}
       {interviewType === 'ONLINE' && (
-        <div className="space-y-1.5">
-          <label className="text-xs font-bold text-slate-700">Meeting Link (e.g. Google Meet / Zoom) *</label>
-          <input
-            type="url"
-            placeholder="https://meet.google.com/xyz"
-            value={meetingLink}
-            onChange={(e) => setMeetingLink(e.target.value)}
-            className="w-full rounded-xl border border-slate-200 p-3 text-xs font-medium text-slate-800 focus:outline-none focus:border-indigo-500"
-          />
-          {errors.meetingLink && <p className="text-xs font-bold text-red-500 mt-1">{errors.meetingLink}</p>}
-        </div>
+        <MeetLinkField
+          id="form-meet-link"
+          label="Meeting Link (Google Meet / Zoom)"
+          value={meetingLink}
+          onChange={setMeetingLink}
+        />
       )}
 
       {interviewType === 'IN_PERSON' && (

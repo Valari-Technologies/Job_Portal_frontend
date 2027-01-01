@@ -457,6 +457,7 @@ export default function RecruiterInterviews() {
             interview={shownInterview}
             onClose={closeDetails}
             onUpdateStatus={handleUpdateStatus}
+            onLinkSaved={() => setData(getRecruiterInterviewsData())}
           />
         )}
       </main>

@@ -107,7 +107,7 @@ export default function InterviewSlotsModal({ applicationId, candidateName, onCl
           </div>
           {type !== 'PHONE' && (
             <div>
-              <label className="text-xs font-bold text-slate-700 block mb-1">{type === 'ONLINE' ? 'Meeting link' : 'Address'}</label>
+              <label className="text-xs font-bold text-slate-700 block mb-1">{type === 'ONLINE' ? 'Meeting link' : 'Address'}{type === 'ONLINE' && <span className="font-semibold text-slate-400"> (optional, you can add it after the candidate picks a time)</span>}</label>
               <input
                 type={type === 'ONLINE' ? 'url' : 'text'}
                 value={place}

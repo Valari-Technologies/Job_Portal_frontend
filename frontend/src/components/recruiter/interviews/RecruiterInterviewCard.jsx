@@ -1,4 +1,4 @@
-import { Video, Phone, MapPin, UserCheck, CheckCircle2, ClipboardCheck } from 'lucide-react';
+import { Video, Phone, MapPin, UserCheck, CheckCircle2, ClipboardCheck, Link2 as LinkIcon } from 'lucide-react';
 import { onActivateKey } from '../../../utils/a11y';
 
 export default function RecruiterInterviewCard({
@@ -56,6 +56,14 @@ export default function RecruiterInterviewCard({
           <Video className="h-4 w-4" />
           <span>Join Interview</span>
         </a>
+      );
+    }
+    if (interviewType === 'ONLINE' && !meetingLink) {
+      return (
+        <div className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold min-h-[40px]">
+          <LinkIcon className="h-4 w-4" />
+          <span>Add meeting link</span>
+        </div>
       );
     }
     if (interviewType === 'PHONE' && phoneNumber) {

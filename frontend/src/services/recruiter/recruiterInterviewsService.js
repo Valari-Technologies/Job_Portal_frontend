@@ -354,3 +354,26 @@ export async function bulkUpdateInterviewsService({ interviewIds = [], action, s
     return { success: false, message: 'Network error while updating interviews.' };
   }
 }
+
+/**
+ * Adds or changes the meeting link of one interview.
+ * Returns { success, meetingLink } or { success: false, message }.
+ */
+export async function updateInterviewLinkService(interviewId, meetingLink) {
+  try {
+    const response = await authenticatedFetch(`${API_BASE_URL}/accounts/recruiter/interviews/${interviewId}/`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ meeting_link: String(meetingLink || '').trim() }),
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      return { success: false, message: data.detail || 'Could not save the meeting link.' };
+    }
+    await fetchRecruiterInterviewsFromApi();
+    return { success: true, meetingLink: data.meeting_link || '' };
+  } catch (err) {
+    console.warn('updateInterviewLinkService error:', err);
+    return { success: false, message: 'Network error while saving the meeting link.' };
+  }
+}
